@@ -1,0 +1,33 @@
+package com.mak.frieren;
+
+import com.mak.frieren.config.FrierenConfig;
+import com.mak.frieren.entity.FrierenEntities;
+import com.mak.frieren.item.FrierenItems;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Frieren: The Last Journey.
+ *
+ * A companion mod: an elf mage who travels with you, remembers what you did,
+ * fights beside you, and guides the souls of the fallen to their final rest.
+ */
+@Mod(FrierenMod.MOD_ID)
+public class FrierenMod {
+    public static final String MOD_ID = "frieren";
+    public static final Logger LOG = LoggerFactory.getLogger("Frieren");
+
+    public FrierenMod(IEventBus modBus, ModContainer container) {
+        FrierenEntities.ENTITY_TYPES.register(modBus);
+        FrierenItems.ITEMS.register(modBus);
+        FrierenItems.TABS.register(modBus);
+
+        container.registerConfig(ModConfig.Type.COMMON, FrierenConfig.SPEC);
+
+        LOG.info("Frieren is setting out on the road again.");
+    }
+}

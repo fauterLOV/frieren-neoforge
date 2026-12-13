@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "priority": 900,
+  "package": "com.mak.frieren.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.mak.frieren.mixin.FrierenMixinPlugin",
+  "mixins": [
+    "ZoltraakBeamMixin"
+  ],
+  "client": [
+    "PlayerAimPoseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

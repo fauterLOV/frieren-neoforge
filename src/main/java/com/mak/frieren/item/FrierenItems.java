@@ -1,0 +1,90 @@
+package com.mak.frieren.item;
+
+import com.mak.frieren.FrierenMod;
+import com.mak.frieren.entity.FrierenEntities;
+import com.mak.frieren.entity.FrierenEntity;
+import com.mak.frieren.entity.FrierenSpawner;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class FrierenItems {
+    public static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(FrierenMod.MOD_ID);
+
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FrierenMod.MOD_ID);
+
+    /** Summons her. One companion per player. */
+    public static final DeferredItem<Item> STARTER_GRIMOIRE = ITEMS.register("grimoire",
+            () -> new Item(new Item.Properties().stacksTo(1)) {
+                @Override
+                public InteractionResult useOn(UseOnContext ctx) {
+                    Level level = ctx.getLevel();
+                    BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
+                    if (!(level instanceof ServerLevel server)) {
+                        return InteractionResult.SUCCESS;
+                    }
+                    if (FrierenSpawner.exists(server)) {
+                        if (ctx.getPlayer() != null) {
+                            ctx.getPlayer().displayClientMessage(
+                                    com.mak.frieren.util.FrierenLang.line("frieren.spawn.already"), false);
+                        }
+                        return InteractionResult.CONSUME;
+                    }
+                    FrierenEntity f = FrierenSpawner.spawnAt(server, ctx.getPlayer(),
+                            new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5),
+                            ctx.getPlayer() == null ? 0 : ctx.getPlayer().getYRot());
+                    if (f == null) return InteractionResult.CONSUME;
+
+                    server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.0F, 0.8F);
+                    if (ctx.getPlayer() != null) {
+                        ctx.getPlayer().displayClientMessage(
+                                com.mak.frieren.util.FrierenLang.line("frieren.spawn.greeting"), false);
+                    }
+                    return InteractionResult.CONSUME;
+                }
+            });
+
+    /** Fallback reagent for her magic when Iron's Spells is not installed. */
+    /** Her staff: a real weapon item, so the hand holds it the vanilla way. */
+    public static final DeferredItem<Item> STAFF = ITEMS.register("staff", StaffItem::new);
+
+    public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
+            () -> new Item(new Item.Properties().stacksTo(16)));
+
+    /** Creative-only shortcut, so she can be placed without the recipe. */
+    public static final DeferredItem<Item> FRIEREN_SPAWN_EGG = ITEMS.register("frieren_spawn_egg",
+            () -> new DeferredSpawnEggItem(FrierenEntities.FRIEREN, 0xE9E6DF, 0x7FA98A,
+                    new Item.Properties()));
+
+    public static final net.neoforged.neoforge.registries.DeferredHolder<CreativeModeTab, CreativeModeTab> TAB =
+            TABS.register("main", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.frieren"))
+                    .icon(() -> new ItemStack(STARTER_GRIMOIRE.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(STARTER_GRIMOIRE.get());
+                        output.accept(ZOLTRAAK_CHARGE.get());
+                        output.accept(STAFF.get());
+                        output.accept(FRIEREN_SPAWN_EGG.get());
+                        // The addon's spells as ready scrolls, so her magic lives
+                        // in her own tab instead of Iron's.
+                        com.mak.frieren.compat.Compat.addSpellScrolls(output);
+                    })
+                    .build());
+
+    private FrierenItems() {}
+}

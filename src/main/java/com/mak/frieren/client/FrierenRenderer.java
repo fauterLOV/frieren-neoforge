@@ -1,0 +1,105 @@
+package com.mak.frieren.client;
+
+import com.mak.frieren.entity.FrierenEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.List;
+
+/**
+ * Renders her on the player skeleton: her own texture, her own pose.
+ * At rest she sits with raised knees and hands resting on them.
+ *
+ * Everything she says is drawn above her head as a bubble — no chat spam, and
+ * it reads like a manga panel.
+ */
+public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerModel<FrierenEntity>> {
+
+    /** She is shorter than the player, like in the anime. 1.0 = player height. */
+    public static final float SCALE = 0.78F;
+
+    private static final float BUBBLE_SCALE = 0.0225F;
+    private static final int BUBBLE_WIDTH = 150;
+
+    public FrierenRenderer(EntityRendererProvider.Context ctx, boolean slim) {
+        super(ctx, new FrierenModel(ctx.bakeLayer(slim ? FrierenModel.SLIM_LAYER : FrierenModel.CLASSIC_LAYER), slim), 0.5F);
+        this.addLayer(new CustomHeadLayer<>(this, ctx.getModelSet(), ctx.getItemInHandRenderer()));
+        this.addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()));
+        this.shadowRadius = 0.4F;
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(FrierenEntity entity) {
+        return FrierenSkinLoader.current();
+    }
+
+    @Override
+    public void render(FrierenEntity entity, float entityYaw, float partialTicks,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        poseStack.pushPose();
+        poseStack.scale(SCALE, SCALE, SCALE);
+        // Fold her down while she rests after being "defeated", or when the
+        // seated pose is forced by /frieren pose sit.
+        FrierenEntity.TestPose forced = entity.testPose();
+        if (forced == FrierenEntity.TestPose.SIT
+                || (forced == FrierenEntity.TestPose.OFF && entity.isKneeling())) {
+            // Derived from the hem and boot vertices, BEFORE the 0.78 scale.
+            // Lowering by a guessed constant left the whole seated mesh afloat.
+            poseStack.translate(0.0D, -FrierenPoseMath.sittingDrop(), 0.0D);
+        }
+        // Scoped, not a static flag: her pose must not be able to reach the
+        // player's staff, and a throw in the middle of the render must not leave
+        // either of them stuck with it.
+        StaffItemRenderer.pushHolder(true, entity.visualCastPhase(), entity.getId());
+        try {
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+        } finally {
+            StaffItemRenderer.popHolder();
+        }
+        poseStack.popPose();
+
+        if (entity.isSpeaking()) {
+            renderBubble(entity, poseStack, buffer, packedLight);
+        }
+    }
+
+
+
+
+    /** Her words, floating above her head and always facing the camera. */
+    private void renderBubble(FrierenEntity entity, PoseStack pose, MultiBufferSource buffer, int light) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.options.hideGui) return;
+
+        List<FormattedCharSequence> lines = minecraft.font.split(
+                Component.literal(entity.speech()), BUBBLE_WIDTH);
+
+        pose.pushPose();
+        pose.translate(0.0D, entity.getBbHeight() * SCALE + 0.55D, 0.0D);
+        pose.mulPose(minecraft.getEntityRenderDispatcher().cameraOrientation());
+        pose.scale(-BUBBLE_SCALE, -BUBBLE_SCALE, BUBBLE_SCALE);
+
+        float fade = entity.speechFade();
+        int textColor = ((int) (255 * fade) << 24) | 0xF2EEDF;
+        int background = ((int) (0x8C * fade) << 24);
+
+        float y = 0.0F;
+        for (FormattedCharSequence line : lines) {
+            float width = minecraft.font.width(line);
+            minecraft.font.drawInBatch(line, -width / 2.0F, y, textColor, false,
+                    pose.last().pose(), buffer, Font.DisplayMode.SEE_THROUGH, background, light);
+            y += 10.0F;
+        }
+        pose.popPose();
+    }
+}

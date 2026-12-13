@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "frieren:grimoire"
+    },
+    "title": {
+      "translate": "advancements.frieren.root.title"
+    },
+    "description": {
+      "translate": "advancements.frieren.root.description"
+    },
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "met": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frieren:grimoire"
+          }
+        ]
+      }
+    }
+  }
+}

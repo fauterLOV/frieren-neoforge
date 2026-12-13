@@ -1,0 +1,31 @@
+# Зависимости
+
+## Базовая установка
+
+Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net/) **21.1.268**. В метаданных мода указан минимум 21.1.248, но Curios из таблицы требует как минимум 21.1.265. Для полной сборки рекомендуется 21.1.268.
+
+## Полный набор для магии
+
+Выбирай файлы для **1.21.1 / NeoForge**. На сервере и клиентах используй одинаковые версии. Библиотеки из таблицы устанавливаются отдельно.
+
+| Мод | Версия | Зачем нужен |
+| --- | --- | --- |
+| [Iron’s Spells ’n Spellbooks](https://modrinth.com/mod/irons-spells-n-spellbooks/version/Gzh2DpBL) | 3.16.4 | Мана и магия посоха |
+| Frieren Spells — Iron’s Spells Addon (`frierenvoid`) | 1.11.7 | Зольтраак и защитная магия |
+| [Curios API](https://modrinth.com/mod/curios/version/8lywiRts) | 9.6.1 | Требуется Iron’s Spells |
+| [GeckoLib](https://modrinth.com/mod/geckolib/version/k7D9pAsm) | 4.9.6 | Требуется Iron’s Spells и Iron’s Lib |
+| Iron’s Lib (`irons_lib`) | 2.4.0 | Требуется Iron’s Spells |
+| [Player Animator](https://modrinth.com/mod/playeranimator/version/HJZB6bmA) | 2.0.4+1.21.1 | Требуется Iron’s Spells и клиенту Frieren Spells |
+
+Файлы аддона и библиотеки: `frierenvoid-1.21.1-neoforge-1.11.7.jar`, `irons_lib-1.21.1-2.4.0.jar`. Аддон 1.11.7 рассчитан на Iron’s Spells от 3.16.3 до 3.17 **не включительно**.
+
+## Для разработчиков
+
+Gradle Wrapper 8.14, NeoForge ModDev 2.0.107, JDK 21. Для компиляции Gradle получает Player Animator и Iron’s Spells через Modrinth Maven. Если сеть недоступна, можно положить в `libs/` точные локальные копии:
+
+```text
+irons_spellbooks-1.21.1-3.16.4.jar
+player-animation-lib-forge-2.0.4+1.21.1.jar
+```
+
+`compileOnly` не устанавливает библиотеки в игру. Для `runClient` с магией положи полный набор в `run/mods/`. Сам проект загружается из исходников, второй экземпляр `frieren-*.jar` в `run/mods/` не нужен.

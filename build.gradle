@@ -1,0 +1,115 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.107'
+}
+
+version = mod_version
+group = mod_group_id
+base {
+    archivesName = mod_id
+}
+
+// Optional for machines with a small system drive: -PfrierenBuildDir=...
+def altBuild = providers.gradleProperty('frierenBuildDir')
+if (altBuild.isPresent()) layout.buildDirectory.set(file(altBuild.get()))
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArguments.addAll '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+// ModDev wires Minecraft to main only. Geometry smoke tests also bake the
+// actual Minecraft ModelPart classes, so they need the same game classpath.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+
+tasks.named('test', Test).configure {
+    // The smoke test is a plain Java main, not a launched Minecraft process.
+    classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.main.compileClasspath
+}
+
+tasks.register('verifyModelGeometry', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.main.compileClasspath
+    mainClass = 'com.mak.frieren.ModelGeometrySmoke'
+    maxHeapSize = '512m'
+}
+tasks.named('check').configure { dependsOn tasks.named('verifyModelGeometry') }
+
+// A clean checkout uses pinned upstream releases. Local copies also work offline.
+// Frieren Spells is integrated by class name; its JAR is only needed in game.
+dependencies {
+    def animator = file('libs/player-animation-lib-forge-2.0.4+1.21.1.jar')
+    def iron = file('libs/irons_spellbooks-1.21.1-3.16.4.jar')
+    compileOnly(animator.isFile() ? files(animator) : 'maven.modrinth:gedNE4y2:HJZB6bmA')
+    compileOnly(iron.isFile() ? files(iron) : 'maven.modrinth:s4OWxYQQ:Gzh2DpBL')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                "Specification-Title"     : mod_id,
+                "Specification-Vendor"    : mod_authors,
+                "Specification-Version"   : "1",
+                "Implementation-Title"    : project.name,
+                "Implementation-Version"  : project.jar.archiveVersion,
+                "Implementation-Vendor"   : mod_authors,
+                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // No page file on this machine: compile inside the Gradle JVM.
+    options.fork = false
+}
+
+tasks.matching { it.name == 'runServer' }.configureEach {
+    maxHeapSize = '1g'
+}
