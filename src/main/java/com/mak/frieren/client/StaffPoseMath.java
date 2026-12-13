@@ -58,6 +58,14 @@ public final class StaffPoseMath {
         return shaft.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
     }
 
+    /** Pre-multiply in view space while keeping the visible palm welded in place. */
+    public static Matrix4f aimAtView(Matrix4f held, Vector3f grip, float weight) {
+        Quaternionf rotation = new Quaternionf().setFromUnnormalized(held).normalize();
+        Quaternionf align = new Quaternionf().rotateTo(axis(held), new Vector3f(0,0,-1));
+        Quaternionf blend = new Quaternionf().slerp(align, Math.clamp(weight,0F,1F));
+        return new Matrix4f().translation(grip).rotate(blend.mul(rotation));
+    }
+
     /** Intersect the real finite shaft with the sphere of an UNSTRETCHED arm. */
     public static Contact contact(Matrix4f shaft, Vector3f shoulder, float reach,
                                   float wanted, float minAlong, float maxAlong) {

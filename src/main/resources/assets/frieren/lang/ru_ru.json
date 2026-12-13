@@ -1,6 +1,8 @@
 {
   "item.frieren.grimoire": "Гримуар странника",
   "item.frieren.zoltraak_charge": "Заряд Зольтраака",
+  "item.frieren.flight_scroll": "Свиток полёта Фрирен",
+  "item.frieren.flight_scroll.tooltip": "ПКМ — изучить. С посохом: Shift + ПКМ — выбор, ПКМ — взлететь или завершить полёт.",
   "entity.frieren.frieren": "Фрирен",
   "itemGroup.frieren": "Фрирен: Последний путь",
   "frieren.spawn.greeting": "Фрирен: «Ты похож на того, кто много ходит пешком. Пожалуй, пойду с тобой. Я никуда не спешу.»",
@@ -161,5 +163,15 @@
   "frieren.line.fly.combat.calm": "Этот слишком силён для земли. Полечу.",
   "frieren.line.downed": "Не умирай. Я иду.",
   "frieren.line.revive": "Вставай. Тебе ещё рано.",
-  "item.frieren.staff": "Магический Посох Фрирен"
+  "item.frieren.staff": "Магический Посох Фрирен",
+  "frieren.flight.learned": "Изучено заклинание полёта. Выбери «Полёт Фрирен» в посохе и нажми ПКМ.",
+  "frieren.flight.already_learned": "Заклинание полёта уже изучено.",
+  "frieren.flight.locked": "Сначала изучи полёт, используя свиток.",
+  "frieren.flight.enabled": "Полёт: %s маны/с в воздухе. Пробел — вверх, Shift — вниз. Держи посох в руке.",
+  "frieren.flight.disabled": "Полёт выключен.",
+  "frieren.flight.requires_iron": "Для полёта нужен мод Iron's Spells 'n Spellbooks.",
+  "frieren.flight.no_mana": "Недостаточно маны для полёта.",
+  "frieren.flight.empty": "Мана закончилась — полёт прекращён.",
+  "frieren.flight.available": "Ты уже можешь летать без посоха.",
+  "frieren.flight.unavailable": "Магия полёта сейчас недоступна."
 }

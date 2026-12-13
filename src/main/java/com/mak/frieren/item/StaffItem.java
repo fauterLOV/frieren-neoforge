@@ -7,6 +7,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
@@ -15,15 +17,28 @@ import net.minecraft.world.item.Tiers;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.function.Consumer;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import com.mak.frieren.compat.Compat;
 import com.mak.frieren.config.StaffSpellConfig;
+import com.mak.frieren.network.StaffShotPayload;
+import com.mak.frieren.util.StaffAimState;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Her staff: a 3D weapon that also casts configured Iron's/addon spells. */
 public class StaffItem extends SwordItem {
 
     /** Last time the "cannot cast" hint was shown, so it cannot spam. */
-    private static long lastRefusalHint;
+    private static final String HINT_TICK = "frieren.staff_hint_tick";
+    // Server only. A held click owns exactly one action, even if Shift is released
+    // before the mouse button, or a command changes the selected slot mid-use.
+    private static final Map<ServerPlayer, Channel> CHANNELS = new WeakHashMap<>();
+    private static final class Channel {
+        final StaffSpellConfig.Slot slot;
+        boolean fired;
+        Channel(StaffSpellConfig.Slot slot) { this.slot = slot; }
+    }
 
     public StaffItem() {
         super(Tiers.IRON, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
@@ -36,62 +51,88 @@ public class StaffItem extends SwordItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-
-        if (!level.isClientSide() && player instanceof ServerPlayer server) {
-            StaffSpellConfig.load();
-            if (!StaffSpellConfig.enabled()) return InteractionResultHolder.fail(stack);
-
-            if (player.isShiftKeyDown()) {
-                StaffSpellConfig.Slot next = StaffSpellConfig.cycle();
-                player.displayClientMessage(Component.literal(
-                        next == null ? "Заклинаний в посохе нет." : "Заклинание: " + next.label()), false);
-                return InteractionResultHolder.fail(stack);
-            }
-
-            StaffSpellConfig.Slot slot = StaffSpellConfig.current();
-            if (slot == null) {
-                player.displayClientMessage(Component.literal("Заклинаний в посохе нет."), false);
-                return InteractionResultHolder.fail(stack);
-            }
-
-            if (!Compat.ironSpellsLoaded()) {
-                player.displayClientMessage(Component.literal(
-                        "Iron's Spells не установлен — посох работает как оружие."), false);
-                return InteractionResultHolder.fail(stack);
-            }
-
-            if (!Compat.hasSpell(slot.id())) {
-                player.displayClientMessage(Component.literal("Неизвестное заклинание: " + slot.id()), false);
-                return InteractionResultHolder.fail(stack);
-            }
-
-            // null means the spell actually started; anything else is Iron's own
-            // wording for why it did not ("не изучено", "перезарядка", ...).
-            String refusal = Compat.castFromStaff(server, stack, slot.id(), slot.level(), true,
-                    hand == InteractionHand.MAIN_HAND ? "mainhand" : "offhand");
-
-            if (refusal != null) {
-                // Was a chat line on every failed click, so holding the button
-                // buried the dialogue under four identical messages. The reason
-                // still matters, so it goes to the action bar and no more than
-                // once every two seconds.
-                long now = System.currentTimeMillis();
-                if (now - lastRefusalHint > 2000L) {
-                    lastRefusalHint = now;
-                    player.displayClientMessage(Component.literal(refusal), true);
-                }
-            }
-
-            // FAIL, not SUCCESS. A SUCCESS makes Minecraft swing the hand, and
-            // that swing drags the held item through
-            // applyItemArmAttackTransform — up to 80° of rotation over six ticks.
-            // On a two-block staff that reads as the shaft jerking wildly on
-            // every click, which is exactly what it looked like. The cast has its
-            // own beat in StaffItemRenderer; it does not need a sword swing too.
-            return InteractionResultHolder.fail(stack);
+        if (player.isUsingItem()) return InteractionResultHolder.consume(stack);
+        // Predict the same held input for every slot. Only the server knows the
+        // player's selected spell. Minecraft otherwise repeats a toggle every 4 ticks.
+        player.startUsingItem(hand);
+        if (!(player instanceof ServerPlayer server) || !player.isUsingItem()) {
+            return InteractionResultHolder.consume(stack);
         }
+        CHANNELS.remove(server);
+        StaffSpellConfig.Slot slot = StaffSpellConfig.current(server);
+        if (!StaffSpellConfig.enabled()) {
+            player.displayClientMessage(Component.literal("Заклинания посоха отключены в конфигурации."), true);
+        } else if (player.isShiftKeyDown()) {
+            var next = StaffSpellConfig.cycle(server);
+            player.displayClientMessage(Component.literal(
+                    next == null ? "Заклинаний в посохе нет." : "Заклинание: " + next.label()), true);
+        } else if (slot == null) {
+            player.displayClientMessage(Component.literal("Заклинаний в посохе нет."), true);
+        } else if (StaffFlightSpell.isSpell(slot.id())) {
+            StaffFlightSpell.toggle(server);
+        } else if (!Compat.ironSpellsLoaded()) {
+            player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
+        } else if (!Compat.hasSpell(slot.id())) {
+            player.displayClientMessage(Component.literal("Неизвестное заклинание: " + slot.id()), true);
+        } else {
+            CHANNELS.put(server, new Channel(slot));
+        }
+        return InteractionResultHolder.consume(stack);
+    }
 
-        return InteractionResultHolder.fail(stack);
+    @Override public int getUseDuration(ItemStack stack, LivingEntity entity) { return 72000; }
+    @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        Channel channel = CHANNELS.get(player);
+        if (channel == null) return;
+        StaffSpellConfig.Slot slot = channel.slot;
+        if (!player.isAlive() || player.isSpectator() || !StaffSpellConfig.enabled()
+                || !slot.equals(StaffSpellConfig.current(player))) {
+            player.stopUsingItem();
+            return;
+        }
+        int elapsed = getUseDuration(stack, entity) - remaining;
+        if (channel.fired) {
+            StaffAimState.sustain(player);
+            if (elapsed % 10 == 0) syncAim(player, true);
+        }
+        if (elapsed % 4 != 0) return;
+        boolean zoltraak = slot.id().equals("frierenvoid:zoltraak") || slot.id().equals("frierenvoid:black_zoltraak");
+        if (zoltraak && channel.fired && Compat.hasActiveZoltraak(player)) return;
+        // Zoltraak already gates its next shot while a beam is alive. It is a
+        // mana-limited firing series, not a five-second cooldown after each hit.
+        String refusal = Compat.castFromStaff(player, stack, slot.id(), slot.level(), !zoltraak,
+                player.getUsedItemHand() == InteractionHand.MAIN_HAND ? "mainhand" : "offhand");
+        if (refusal == null) {
+            channel.fired = true;
+            StaffAimState.shot(player);
+            syncAim(player, false);
+        } else {
+            long now = level.getGameTime();
+            var hints = player.getPersistentData();
+            if (!hints.contains(HINT_TICK) || now - hints.getLong(HINT_TICK) >= 40) {
+                hints.putLong(HINT_TICK, now);
+                player.displayClientMessage(Component.literal(refusal), true);
+            }
+        }
+    }
+
+    @Override
+    public void onStopUsing(ItemStack stack, LivingEntity entity, int remaining) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        Channel channel = CHANNELS.remove(player);
+        if (channel != null && channel.fired) {
+            StaffAimState.sustain(player);
+            syncAim(player, true); // count the last 1.5 seconds from button-up
+        }
+    }
+
+    private static void syncAim(ServerPlayer player, boolean sustain) {
+        if (!player.isFakePlayer()) PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new StaffShotPayload(player.getId(), sustain));
     }
 
     /**

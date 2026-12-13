@@ -1,0 +1,117 @@
+param(
+    [switch]$WithIntegrations,
+    [string]$Minecraft = "$env:APPDATA\.minecraft",
+    [string]$EulaFile = (Join-Path $PSScriptRoot '..\run\eula.txt'),
+    [switch]$Offline
+)
+$ErrorActionPreference = 'Stop'
+$project = Split-Path -Parent $PSScriptRoot
+$mode = if ($WithIntegrations) { 'integrations' } else { 'standalone' }
+if (!(Test-Path -LiteralPath $EulaFile) -or !(Select-String -LiteralPath $EulaFile -Pattern '^eula=true\s*$' -Quiet)) {
+    throw 'Provide your existing accepted Minecraft server eula.txt with -EulaFile.'
+}
+$run = Join-Path $env:TEMP ("frieren-verification\frieren-server-$mode-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+New-Item -ItemType Directory -Path (Join-Path $run 'mods') -Force | Out-Null
+# Reuse the acceptance already present in the project, not a new EULA decision.
+Copy-Item -LiteralPath $EulaFile -Destination (Join-Path $run 'eula.txt')
+@'
+server-ip=127.0.0.1
+server-port=0
+online-mode=true
+enable-query=false
+enable-rcon=false
+view-distance=2
+simulation-distance=2
+spawn-protection=0
+level-name=verification-world
+'@ | Set-Content -LiteralPath (Join-Path $run 'server.properties') -Encoding ASCII
+if ($WithIntegrations) {
+    $addons = Get-ChildItem -LiteralPath (Join-Path $Minecraft 'mods') -Filter '*.jar' |
+        Where-Object { $_.Name -match '^(curios-|geckolib-|irons_lib-|irons_spellbooks-|frierenvoid-|player-animation-lib-)' }
+    foreach ($addon in $addons) { Copy-Item -LiteralPath $addon.FullName -Destination (Join-Path $run 'mods') }
+}
+$runGradle = $run.Replace('\', '/').Replace("'", "\'")
+$smokeSources = $PSScriptRoot.Replace('\', '/').Replace("'", "\'")
+$init = @"
+allprojects {
+    afterEvaluate {
+        if ('$mode' != 'standalone') {
+            def smoke = sourceSets.create('serverSmoke') {
+                java.srcDir('$smokeSources')
+                java.include('StaffServerSmoke.java')
+                compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+                runtimeClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            }
+            neoForge.mods.named('frieren') { sourceSet(smoke) }
+        }
+        neoForge.runs.named('server') {
+            gameDirectory.set(file('$runGradle'))
+        }
+        tasks.matching { it.name == 'runServer' }.configureEach {
+            gameDirectory.set(file('$runGradle'))
+            maxHeapSize = '768m'
+            timeout = java.time.Duration.ofMinutes(4)
+            def commands = ('frieren pose\n' +
+                'execute in minecraft:overworld positioned 0 100 0 summon frieren:frieren run say FRIEREN_ENTITY_OK\n' +
+                'stop\n').getBytes('UTF-8')
+            // Feeding stdin before world creation caches a console source with
+            // a null level. Send the checks only on the server's ready message.
+            def input = new PipedInputStream()
+            def writer = new PipedOutputStream(input)
+            def sink = System.out
+            standardInput = input
+            standardOutput = new OutputStream() {
+                StringBuilder line = new StringBuilder()
+                boolean sent = false
+                @Override
+                void write(int b) {
+                    sink.write(b)
+                    if (b == 10) {
+                        if (!sent && line.toString().contains('Done (')) {
+                            sent = true
+                            writer.write(commands)
+                            writer.flush()
+                            writer.close()
+                        }
+                        line.setLength(0)
+                    } else { line.append((char)b) }
+                }
+                @Override
+                void flush() { sink.flush() }
+            }
+        }
+    }
+}
+"@
+$initPath = Join-Path $run 'verify.gradle'
+[IO.File]::WriteAllText($initPath, $init, [Text.UTF8Encoding]::new($false))
+$extra = @()
+if ($Offline) { $extra += '--offline' }
+$output = Join-Path $run 'gradle-run.log'
+Push-Location $project
+try {
+    # Windows PowerShell treats native stderr (including javac warnings) as
+    # NativeCommandError with Stop. Only the process exit code is authoritative.
+    $ErrorActionPreference = 'Continue'
+    & '.\gradlew.bat' runServer @extra --console=plain -I $initPath 2>&1 |
+        Tee-Object -FilePath $output | Select-String 'BUILD |PASS:|FLIGHT_REFERENCE:|error:|/ERROR|/FATAL|FAIL|AssertionError'
+    $exitCode = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($exitCode -ne 0) { throw "Server verification failed; see $output" }
+} finally { Pop-Location }
+$log = Get-Content -LiteralPath (Join-Path $run 'logs\latest.log') -Raw -Encoding UTF8
+if ($log -notmatch 'Done \(' -or $log -notmatch 'FRIEREN_ENTITY_OK') {
+    throw "Server started without completing the entity smoke test; see $output"
+}
+if ($log -match '/(?:ERROR|FATAL)\]') { throw "Server logged errors; see $output" }
+if ($WithIntegrations -and $log -notmatch 'irons_spellbooks') {
+    throw "Optional mods were not loaded; see $output"
+}
+if ($WithIntegrations -and $log -notmatch 'STAFF_RUNTIME_PASS:') {
+    throw "Staff runtime checks did not pass; see $output"
+}
+if ($WithIntegrations -and $log -notmatch 'FLIGHT_RUNTIME_PASS:') {
+    throw "Flight scroll/mana runtime checks did not pass; see $output"
+}
+Write-Output "SERVER PASS: $mode; registered commands, loaded fresh world, summoned Frieren, clean shutdown."
+Write-Output "Isolated log: $output"

@@ -1,6 +1,9 @@
 package com.mak.frieren.mixin;
 
-import net.minecraft.client.Minecraft;
+import com.mak.frieren.client.StaffGripPose;
+import com.mak.frieren.client.StaffHandFit;
+import com.mak.frieren.client.StaffPoseMath;
+import com.mak.frieren.item.StaffFlightSpell;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,60 +37,48 @@ public abstract class PlayerAimPoseMixin {
     private void frieren$raiseArmWhileCasting(LivingEntity entity, float limbSwing, float limbSwingAmount,
                                               float ageInTicks, float netHeadYaw, float headPitch,
                                               CallbackInfo ci) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft == null || entity != minecraft.player) return;
+        if (!(entity instanceof net.minecraft.world.entity.player.Player player)) return;
+        // Clear the previous entity's item matrix even when this player is idle.
+        StaffItemRenderer.thirdPersonPose(null);
 
         // Do not reset Fresh/other mods' pivots in ordinary play. This mixin
         // owns the bones only during an actual cast with OUR staff equipped.
         if (!entity.getMainHandItem().is(FrierenItems.STAFF.get())) return;
         if (!com.mak.frieren.client.StaffRenderConfig.castArmPose) return;
-        float phase = StaffItemRenderer.playerCastPhase();
-        if (phase <= 0.0F) return;
-
-        // Reset the solver's pivot every frame, including when casting is off or
-        // the staff is not equipped — otherwise the free hand stays displaced.
-        PlayerModel<?> poseModel = (PlayerModel<?>) (Object) this;
-        com.mak.frieren.client.StaffHandFit.resetPivot(poseModel.rightArm, false);
-        com.mak.frieren.client.StaffHandFit.resetPivot(poseModel.rightSleeve, false);
-        com.mak.frieren.client.StaffHandFit.resetPivot(poseModel.leftArm, true);
-        com.mak.frieren.client.StaffHandFit.resetPivot(poseModel.leftSleeve, true);
-        poseModel.rightSleeve.copyFrom(poseModel.rightArm);
-        poseModel.leftSleeve.copyFrom(poseModel.leftArm);
+        float phase = com.mak.frieren.util.StaffAimState.phase(entity, ageInTicks - entity.tickCount);
 
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
-        float eased = phase * phase * (3.0F - 2.0F * phase);
-
-        // One formula, shared with her model and with the staff transform.
-        com.mak.frieren.client.StaffRenderConfig.Pose shape =
-                com.mak.frieren.client.StaffRenderConfig.of(false);
-        model.rightArm.xRot = shape.armX(eased);
-        model.rightArm.yRot = -0.10F * eased;
-        model.rightArm.zRot = shape.armZ(eased);
-
-        model.rightSleeve.copyFrom(model.rightArm);
-
-        // Free hand across the shaft, mirroring Frieren's two-handed cast. Same
-        // formula, the player's own Pose numbers, so tuning one cannot move hers.
-        if (shape.leftHand) {
-            model.leftArm.xRot = shape.leftArmX(phase);
-            model.leftArm.yRot = shape.leftArmY(phase);
-            model.leftArm.zRot = shape.leftArmZ(phase);
-            // Same solver as her model: the fist is placed on the actual shaft
-            // instead of trusting three hand-picked angles to get close.
-            com.mak.frieren.client.StaffHandFit.fit(model.leftArm, model.rightArm,
-                    shape, false, phase);
-            model.leftSleeve.copyFrom(model.leftArm);
-            model.rightSleeve.copyFrom(model.rightArm);
+        StaffHandFit.resetPivot(model.rightArm, false);
+        StaffHandFit.resetPivot(model.leftArm, true);
+        boolean airborne = StaffFlightSpell.active(player) && !entity.onGround();
+        boolean slim = model.rightArm.getInitialPose().y > 2.25F;
+        var grip = StaffGripPose.thirdPerson(slim, phase,
+                (float) Math.toRadians(headPitch), (float) Math.toRadians(netHeadYaw),
+                com.mak.frieren.client.StaffRenderConfig.scale, airborne);
+        var right = StaffPoseMath.eulerZYX(grip.right());
+        var left = StaffPoseMath.eulerZYX(grip.left());
+        model.rightArm.setRotation(right.x, right.y, right.z);
+        if (phase > 0 || airborne) model.leftArm.setRotation(left.x, left.y, left.z);
+        float weight = StaffPoseMath.ease(phase);
+        model.body.xRot += .10F * weight;
+        model.body.yRot += StaffHandFit.torsoYaw(phase);
+        // Vanilla doesn't reset all the Z rotations between frames.
+        model.body.zRot = .025F * weight;
+        if (airborne) {
+            model.rightLeg.setRotation(.22F, 0, 0);
+            model.leftLeg.setRotation(.05F, 0, 0);
+        } else {
+            model.rightLeg.zRot = .10F * weight;
+            model.leftLeg.zRot = -.10F * weight;
+            model.rightLeg.xRot += .05F * weight;
+            model.leftLeg.xRot -= .035F * weight;
         }
-
-        // The torso turn her model does as well. Without it only the arm moves and
-        // the cast reads as a limb twitch; with it the whole upper body commits to
-        // the shot. The jacket is a copy of the body, and PlayerModel made that
-        // copy before this runs, so it has to be redone here.
-        model.body.xRot = 0.05F * eased;
-        model.body.yRot = -0.12F * eased
-                + com.mak.frieren.client.StaffHandFit.torsoYaw(phase);
         model.jacket.copyFrom(model.body);
+        model.rightPants.copyFrom(model.rightLeg);
+        model.leftPants.copyFrom(model.leftLeg);
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
+        StaffItemRenderer.thirdPersonPose(StaffGripPose.itemTransform(grip, slim));
 
         if (!frieren$reported) {
             frieren$reported = true;

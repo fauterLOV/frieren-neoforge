@@ -4,6 +4,7 @@ import com.mak.frieren.FrierenMod;
 import com.mak.frieren.config.FrierenConfig;
 import com.mak.frieren.entity.FrierenEntity;
 import com.mak.frieren.entity.FrierenSpawner;
+import com.mak.frieren.item.StaffFlightSpell;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
@@ -45,6 +46,11 @@ public final class FrierenEvents {
 
     private FrierenEvents() {}
 
+    @SubscribeEvent
+    public static void onServerStarting(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
+        com.mak.frieren.config.StaffSpellConfig.load();
+    }
+
     /** One companion per world, placed beside whoever arrives first. */
     @SubscribeEvent
     public static void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -67,6 +73,7 @@ public final class FrierenEvents {
      */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) StaffFlightSpell.tick(player);
         for (ServerLevel level : event.getServer().getAllLevels()) {
             com.mak.frieren.compat.Compat.tickProxies(level);
         }
@@ -136,10 +143,22 @@ public final class FrierenEvents {
                 .orElse(null);
     }
 
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) StaffFlightSpell.stop(player);
+    }
+
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer player) StaffFlightSpell.stop(player);
+    }
+
     /** After a respawn she is either beside you or in the wrong world entirely. */
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        StaffFlightSpell.stop(player);
 
         FrierenEntity frieren = nearby(player);
         if (frieren == null) {
@@ -210,16 +229,6 @@ public final class FrierenEvents {
         player.displayClientMessage(Component.literal("Ты падаешь. Она рядом — продержись.")
                 .withStyle(net.minecraft.ChatFormatting.RED), false);
         frieren.sayKeyToChat(player, "frieren.line.downed");
-    }
-
-    /** While down, nothing can finish them off early. */
-    /** Starts the staff's own pose animation when the player right-clicks it. */
-    @SubscribeEvent
-    @net.neoforged.api.distmarker.OnlyIn(Dist.CLIENT)
-    public static void onStaffUse(PlayerInteractEvent.RightClickItem event) {
-        if (event.getItemStack().is(com.mak.frieren.item.FrierenItems.STAFF.get())) {
-            com.mak.frieren.client.StaffItemRenderer.beginPlayerCast();
-        }
     }
 
     /** Vanilla hands mob aggro to the player; nearby hostiles pick her instead. */

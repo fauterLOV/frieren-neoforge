@@ -322,7 +322,7 @@ public final class FrierenCommands {
         for (int i = 0; i < slots.size(); i++) {
             final int index = i;
             final StaffSpellConfig.Slot slot = slots.get(i);
-            final String mark = index == StaffSpellConfig.selectedIndex() ? " › " : "   ";
+            final String mark = index == StaffSpellConfig.selectedIndex(ctx.getSource().getPlayer()) ? " › " : "   ";
             ctx.getSource().sendSuccess(() -> Component.literal(
                     mark + (index + 1) + ". " + slot.label() + "  [" + slot.id() + "  lvl " + slot.level() + "]"), false);
         }
@@ -341,7 +341,7 @@ public final class FrierenCommands {
 
     private static int staffNext(CommandContext<CommandSourceStack> ctx) {
         StaffSpellConfig.load();
-        StaffSpellConfig.Slot slot = StaffSpellConfig.cycle();
+        StaffSpellConfig.Slot slot = StaffSpellConfig.cycle(ctx.getSource().getPlayer());
         ctx.getSource().sendSuccess(() -> Component.literal(
                 slot == null ? "Заклинаний в посохе нет." : "Выбрано: " + slot.label()), false);
         return 1;
@@ -424,10 +424,12 @@ public final class FrierenCommands {
         return 1;
     }
 
-    private static int staffSelect(CommandContext<CommandSourceStack> ctx) {        StaffSpellConfig.load();
+    private static int staffSelect(CommandContext<CommandSourceStack> ctx) {
+        StaffSpellConfig.load();
         int index = IntegerArgumentType.getInteger(ctx, "slot") - 1;
-        StaffSpellConfig.select(index);
-        StaffSpellConfig.Slot slot = StaffSpellConfig.current();
+        ServerPlayer player = ctx.getSource().getPlayer();
+        StaffSpellConfig.select(player, index);
+        StaffSpellConfig.Slot slot = StaffSpellConfig.current(player);
         ctx.getSource().sendSuccess(() -> Component.literal(
                 slot == null ? "Заклинаний в посохе нет." : "Выбрано: " + slot.label()), false);
         return 1;

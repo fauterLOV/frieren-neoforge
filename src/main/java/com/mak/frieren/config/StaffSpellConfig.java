@@ -3,7 +3,9 @@ package com.mak.frieren.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mak.frieren.FrierenMod;
+import com.mak.frieren.item.StaffFlightSpell;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.InputStreamReader;
@@ -33,7 +35,8 @@ public final class StaffSpellConfig {
             .disableHtmlEscaping()
             .create();
 
-    private static Config config = new Config();
+    private static final String PLAYER_SLOT = "frieren:staff_slot";
+    private static Config config = defaults();
 
     private StaffSpellConfig() {}
 
@@ -57,10 +60,19 @@ public final class StaffSpellConfig {
                 config = loaded != null && loaded.spells != null ? loaded : defaults();
             }
 
-            if (config.spells.isEmpty()) config = defaults();
             config.spells.removeIf(slot -> slot == null || slot.id() == null
                     || ResourceLocation.tryParse(slot.id()) == null || slot.level() < 1 || slot.level() > 100);
+            if (config.spells.isEmpty()) config.spells = defaults().spells;
             if (config.selected < 0 || config.selected >= config.spells.size()) config.selected = 0;
+            // Supply the built-in slot to older packs without rewriting their JSON on use.
+            if (config.spells.stream().noneMatch(slot -> StaffFlightSpell.isSpell(slot.id()))) {
+                int insertAt = 1;
+                for (int i = 0; i < config.spells.size(); i++) {
+                    if (config.spells.get(i).id().equals("frierenvoid:zoltraak")) { insertAt = i + 1; break; }
+                }
+                config.spells.add(insertAt, flightSlot());
+                if (config.selected >= insertAt) config.selected++;
+            }
 
         } catch (Exception e) {
             FrierenMod.LOG.warn("Could not read staff spells, using defaults", e);
@@ -84,26 +96,42 @@ public final class StaffSpellConfig {
         return List.copyOf(config.spells);
     }
 
-    public static int selectedIndex() {
+    public static int selectedIndex(Player player) {
+        if (player != null) {
+            var data = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+            if (data.contains(PLAYER_SLOT)) {
+                int index = data.getInt(PLAYER_SLOT);
+                if (index >= 0 && index < config.spells.size()) return index;
+            }
+        }
         return config.selected;
     }
 
-    public static Slot current() {
+    public static Slot current(Player player) {
         if (config.spells.isEmpty()) return null;
-        int i = Math.max(0, Math.min(config.selected, config.spells.size() - 1));
-        return config.spells.get(i);
+        return config.spells.get(selectedIndex(player));
     }
 
-    public static void select(int index) {
+    public static void select(Player player, int index) {
         if (config.spells.isEmpty()) return;
-        config.selected = ((index % config.spells.size()) + config.spells.size()) % config.spells.size();
-        save();
+        index = Math.floorMod(index, config.spells.size());
+        if (player == null) {
+            config.selected = index;
+            save();
+        } else {
+            var data = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+            data.putInt(PLAYER_SLOT, index);
+            player.getPersistentData().put(Player.PERSISTED_NBT_TAG, data);
+        }
     }
 
-    public static Slot cycle() {
-        if (config.spells.isEmpty()) return null;
-        select(config.selected + 1);
-        return current();
+    public static Slot cycle(Player player) {
+        select(player, selectedIndex(player) + 1);
+        return current(player);
+    }
+
+    private static Slot flightSlot() {
+        return new Slot(StaffFlightSpell.SPELL_ID, 1, "Полёт Фрирен");
     }
 
     private static void save() {
@@ -120,7 +148,8 @@ public final class StaffSpellConfig {
         c.enabled = true;
         c.selected = 0;
         c.spells = new ArrayList<>();
-        c.spells.add(new Slot("frierenvoid:zoltraak", 1, "Цольтраак"));
+        c.spells.add(new Slot("frierenvoid:zoltraak", 1, "Зольтраак"));
+        c.spells.add(flightSlot());
         c.spells.add(new Slot("frierenvoid:defense", 1, "Защитная магия"));
         c.spells.add(new Slot("irons_spellbooks:fireball", 1, "Огненный шар"));
         c.spells.add(new Slot("irons_spellbooks:magic_missile", 1, "Магическая стрела"));

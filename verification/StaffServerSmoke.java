@@ -1,0 +1,291 @@
+package com.mak.frieren.verify;
+
+import com.mak.frieren.FrierenMod;
+import com.mak.frieren.compat.Compat;
+import com.mak.frieren.config.StaffSpellConfig;
+import com.mak.frieren.item.FrierenItems;
+import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.util.StaffAimState;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+/** Test-only source set. Never packaged into the distributed mod JAR. */
+@EventBusSubscriber(modid = FrierenMod.MOD_ID)
+public final class StaffServerSmoke {
+    private static int checks;
+
+    @SubscribeEvent
+    public static void started(ServerStartedEvent event) {
+        if (!Compat.zoltraakAddonLoaded()) return;
+        try {
+            verifyFlight(event);
+            FrierenMod.LOG.info("FLIGHT_RUNTIME_PASS: {} checks; scroll learning, staff activation, mana drain, cleanup", checks);
+            verify(event);
+            FrierenMod.LOG.info("STAFF_RUNTIME_PASS: {} checks; real spell pipeline, mana, repeat, refusal, release, aim timeout", checks);
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("STAFF_RUNTIME_FAIL", failure);
+        }
+    }
+
+    private static void verify(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var player = FakePlayerFactory.getMinecraft(world);
+        player.setGameMode(GameType.SURVIVAL);
+        var spawn = world.getSharedSpawnPos();
+        world.getChunkAt(spawn);
+        // Stay inside an already loaded spawn chunk. A fake player does not
+        // create the chunk tickets a real connected player normally supplies.
+        player.moveTo((spawn.getX() >> 4) * 16 + 8, spawn.getY() + 16,
+                (spawn.getZ() >> 4) * 16 + 8, 0, 0);
+        ItemStack stack = new ItemStack(FrierenItems.STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        StaffSpellConfig.load();
+        StaffSpellConfig.select(player, 0);
+        var spell = SpellRegistry.getSpell("frierenvoid:zoltraak");
+        int cost = spell.getManaCost(1);
+        var data = MagicData.getPlayerMagicData(player);
+        data.setMana(cost * 2F);
+        player.tickCount = 100;
+        var staff = FrierenItems.STAFF.get();
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        check(player.isUsingItem(), "right click must begin held use");
+        staff.onUseTick(world, player, stack, 72000);
+        near(data.getMana(), cost, "one payment for first shot");
+        check(beamCount(world) == 1, "first shot must spawn a real addon beam");
+        player.tickCount = 104;
+        near(StaffAimState.phase(player), .5F, "halfway through initial eight-tick lift");
+        staff.onUseTick(world, player, stack, 71996);
+        near(data.getMana(), cost, "active-beam refusal must not cost mana");
+        check(beamCount(world) == 1, "active-beam refusal must not duplicate shot");
+        removeBeams(world);
+        player.tickCount = 108;
+        near(StaffAimState.phase(player), 1, "aim raised before repeat");
+        staff.onUseTick(world, player, stack, 71992);
+        near(data.getMana(), 0, "second shot consumes remaining mana once");
+        check(beamCount(world) == 1, "repeat must spawn real beam without five-second cooldown");
+        near(StaffAimState.phase(player), 1, "repeat must not restart lift");
+        removeBeams(world);
+        player.tickCount = 112;
+        staff.onUseTick(world, player, stack, 71988);
+        near(data.getMana(), 0, "no negative mana");
+        check(beamCount(world) == 0, "no shot without mana");
+        for (int i = 113; i <= 160; i++) {
+            player.tickCount = i;
+            staff.onUseTick(world, player, stack, 72000 - (i - 100));
+            near(StaffAimState.phase(player), 1, "hold through long wait without mana");
+        }
+        player.stopUsingItem();
+        check(!player.isUsingItem(), "release stops held use");
+        player.tickCount = 190;
+        near(StaffAimState.phase(player), 1, "release leaves 1.5 seconds of hold");
+        player.tickCount = 195;
+        near(StaffAimState.phase(player), .5F, "smoothing after release");
+        player.tickCount = 200;
+        near(StaffAimState.phase(player), 0, "release timeout");
+        // The addon has its own double-cost LARGE mode. A rejected LARGE shot
+        // must not be acknowledged as success by the staff's animation clock.
+        player.getPersistentData().putInt("FrierenZoltraakMode", 2);
+        data.setMana(cost);
+        player.tickCount = 200;
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        staff.onUseTick(world, player, stack, 72000);
+        player.tickCount = 208;
+        player.stopUsingItem();
+        near(StaffAimState.phase(player), 0, "LARGE refusal must not restart aim");
+        String refusal = Compat.castFromStaff(player, stack, "frierenvoid:zoltraak", 1, false, "mainhand");
+        check(refusal != null, "addon LARGE insufficient mana must report refusal");
+        near(data.getMana(), cost, "LARGE refusal must not charge");
+        check(beamCount(world) == 0, "LARGE refusal must not spawn beam");
+        player.getPersistentData().putInt("FrierenZoltraakMode", 0);
+        verifyFrieren(world, player);
+    }
+
+    private static void verifyFlight(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var player = FakePlayerFactory.getMinecraft(world);
+        player.setGameMode(GameType.SURVIVAL);
+        var spawn = world.getSharedSpawnPos();
+        world.getChunkAt(spawn);
+        player.moveTo((spawn.getX() >> 4) * 16 + 8, spawn.getY() + 16,
+                (spawn.getZ() >> 4) * 16 + 8, 0, 0);
+
+        var staff = FrierenItems.STAFF.get();
+        ItemStack staffStack = new ItemStack(staff);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staffStack);
+        StaffSpellConfig.load();
+        StaffSpellConfig.select(player, 0);
+        player.setShiftKeyDown(true);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.setShiftKeyDown(false);
+        for (int i = 0; i < 15; i++) staff.onUseTick(world, player, staffStack, 72000 - i);
+        player.stopUsingItem();
+        check(StaffFlightSpell.isSpell(StaffSpellConfig.current(player).id()), "one Shift click selects flight after Zoltraak");
+        check(StaffSpellConfig.selectedIndex(null) == 0, "personal selection leaves default intact");
+        var data = MagicData.getPlayerMagicData(player);
+        data.setMana(100);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        check(!StaffFlightSpell.active(player), "flight cannot start before learning");
+
+        ItemStack scroll = new ItemStack(FrierenItems.FLIGHT_SCROLL.get(), 2);
+        player.setItemInHand(InteractionHand.OFF_HAND, scroll);
+        FrierenItems.FLIGHT_SCROLL.get().use(world, player, InteractionHand.OFF_HAND);
+        check(StaffFlightSpell.learned(player), "scroll teaches flight");
+        check(scroll.getCount() == 1, "learning consumes one scroll in survival");
+        FrierenItems.FLIGHT_SCROLL.get().use(world, player, InteractionHand.OFF_HAND);
+        check(scroll.getCount() == 1, "duplicate learning does not consume a scroll");
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        var wings = SpellRegistry.ANGEL_WINGS_SPELL.get();
+        int seconds = (int)wings.getSpellPower(1, player);
+        int price = wings.getManaCost(1);
+        float rate = (float)price / seconds;
+        FrierenMod.LOG.info("FLIGHT_REFERENCE: Angel Wings I: {} mana / {} s = {} mana/s", price, seconds, rate);
+        check(rate > 0 && Float.isFinite(rate), "valid real spell cost");
+        near(Compat.flightRate(player), rate, "runtime rate matches installed Angel Wings");
+        player.setOnGround(false);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        check(StaffFlightSpell.active(player), "staff activates learned flight");
+        check(player.mayFly() && player.getAbilities().flying && !player.getAbilities().mayfly,
+                "flight enables controls via attribute only");
+        for (int i = 0; i < 10; i++) {
+            staff.onUseTick(world, player, staffStack, 72000 - i);
+            StaffFlightSpell.tick(player);
+        }
+        player.stopUsingItem();
+        near(data.getMana(), 100 - rate / 2, "held toggle bills only a half second of flight");
+        StaffSpellConfig.select(player, 0);
+        for (int i = 0; i < 10; i++) StaffFlightSpell.tick(player);
+        near(data.getMana(), 100 - rate, "changing slots does not cancel or duplicate mana drain");
+        check(StaffFlightSpell.active(player), "can switch to Zoltraak while hovering");
+
+        player.setOnGround(true);
+        for (int i = 0; i < 60; i++) StaffFlightSpell.tick(player);
+        near(data.getMana(), 100 - rate, "flight does not charge while grounded");
+        player.setOnGround(false);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        StaffFlightSpell.tick(player);
+        check(!StaffFlightSpell.active(player), "putting away staff ends flight");
+        check(!player.mayFly() && !player.getAbilities().flying,
+                "ending flight restores the player's previous abilities");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, staffStack);
+        StaffSpellConfig.select(player, 1);
+        data.setMana(rate);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        for (int i = 0; i < 19; i++) StaffFlightSpell.tick(player);
+        near(data.getMana(), rate / 20, "one airborne tick remains");
+        check(StaffFlightSpell.active(player), "hover lasts the paid time");
+        StaffFlightSpell.tick(player);
+        check(!StaffFlightSpell.active(player), "empty mana ends flight");
+        near(data.getMana(), 0, "last mana is paid exactly once");
+        check(!player.mayFly() && !player.getAbilities().flying,
+                "mana exhaustion restores flight abilities");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, staffStack);
+        data.setMana(0.0F);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        check(!StaffFlightSpell.active(player), "flight cannot start without mana");
+        data.setMana(100);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        check(!StaffFlightSpell.active(player) && !player.mayFly(), "second click toggles flight off");
+        player.getAbilities().mayfly = true;
+        player.getAbilities().flying = true;
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        StaffFlightSpell.stop(player);
+        check(!StaffFlightSpell.active(player) && player.mayFly() && player.getAbilities().flying,
+                "pre-existing flight is not owned by this spell");
+        player.getAbilities().mayfly = false;
+        player.getAbilities().flying = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+    }
+
+    private static void verifyFrieren(net.minecraft.server.level.ServerLevel world, net.minecraft.server.level.ServerPlayer player) {
+        var frieren = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+        check(frieren != null, "Frieren entity registration");
+        frieren.setNoAi(true);
+        frieren.moveTo(player.getX(), player.getY(), player.getZ(), 160, 40);
+        var target = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+        check(target != null, "test target");
+        target.moveTo(player.getX(), player.getY() + 5, player.getZ() + 12, 0, 0);
+        try {
+            var face = frieren.getClass().getDeclaredMethod("facePoint", net.minecraft.world.phys.Vec3.class);
+            var aim = frieren.getClass().getDeclaredMethod("aimAt", net.minecraft.world.entity.LivingEntity.class);
+            var cast = frieren.getClass().getDeclaredMethod("castZoltraak", net.minecraft.world.entity.LivingEntity.class);
+            var staff = frieren.getClass().getDeclaredMethod("updateStaff");
+            face.setAccessible(true); aim.setAccessible(true); cast.setAccessible(true); staff.setAccessible(true);
+            face.invoke(frieren, frieren.position().add(-10, 0, 0)); // old social-looking lock
+            for (int tick = 0; tick < 80; tick++) aim.invoke(frieren, target);
+            check(frieren.getLookAngle().dot(target.getEyePosition().subtract(frieren.getEyePosition()).normalize()) > .995,
+                    "grounded aim must converge despite previous face lock");
+            check(frieren.beamAim().distanceTo(target.getEyePosition()) < .01,
+                    "synced beam target follows actual target");
+            frieren.tickCount = 100;
+            cast.invoke(frieren, target);
+            check(beamCount(world) == 1, "Frieren launches addon beam, not silent fallback");
+            frieren.tickCount = 108;
+            near(frieren.castPose(), 1, "Frieren server aim clock begins on shot");
+            removeBeams(world);
+            for (var pose : com.mak.frieren.entity.FrierenEntity.TestPose.values()) {
+                frieren.setTestPose(pose);
+                staff.invoke(frieren);
+                boolean expected = pose == com.mak.frieren.entity.FrierenEntity.TestPose.CAST
+                        || pose == com.mak.frieren.entity.FrierenEntity.TestPose.FLY
+                        || pose == com.mak.frieren.entity.FrierenEntity.TestPose.OFF;
+                check(frieren.hasStaffOut() == expected, "test pose staff state " + pose);
+                near(frieren.visualCastPhase(), pose == com.mak.frieren.entity.FrierenEntity.TestPose.CAST
+                        || pose == com.mak.frieren.entity.FrierenEntity.TestPose.OFF ? 1 : 0, "test pose phase " + pose);
+            }
+            frieren.setTestPose(com.mak.frieren.entity.FrierenEntity.TestPose.OFF);
+            frieren.setKneeling(true);
+            staff.invoke(frieren);
+            check(!frieren.hasStaffOut(), "actual sitting hides staff even during old combat timer");
+            near(frieren.visualCastPhase(), 0, "sitting suppresses lingering cast pose");
+            frieren.setKneeling(false);
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError("Frieren runtime probe", failure);
+        } finally {
+            frieren.discard(); target.discard();
+        }
+    }
+
+    private static int beamCount(net.minecraft.server.level.ServerLevel world) {
+        int count = 0;
+        for (var entity : world.getAllEntities()) {
+            if (entity.getClass().getName().equals("com.frierenvoid.ZoltraakEntity") && !entity.isRemoved()) count++;
+        }
+        return count;
+    }
+
+    private static void removeBeams(net.minecraft.server.level.ServerLevel world) {
+        var beams = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        for (var entity : world.getAllEntities()) {
+            if (entity.getClass().getName().equals("com.frierenvoid.ZoltraakEntity")) beams.add(entity);
+        }
+        beams.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static void check(boolean pass, String why) {
+        checks++;
+        if (!pass) throw new AssertionError(why);
+    }
+
+    private static void near(float value, float expected, String why) {
+        check(Float.isFinite(value) && Math.abs(value - expected) < .001F,
+                why + ": " + value + " != " + expected);
+    }
+}

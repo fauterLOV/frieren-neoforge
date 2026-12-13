@@ -1,0 +1,87 @@
+param(
+    [string]$Minecraft = "$env:APPDATA\.minecraft",
+    [switch]$Offline
+)
+$ErrorActionPreference = 'Stop'
+$project = Split-Path -Parent $PSScriptRoot
+$scratch = Join-Path $env:TEMP 'frieren-verification'
+# Reuse only the throwaway world of a successful integrated server probe.
+$seed = Get-ChildItem -LiteralPath $scratch -Directory -Filter 'frieren-server-integrations-*' |
+    Sort-Object LastWriteTime -Descending | Where-Object {
+        $log = Join-Path $_.FullName 'logs\latest.log'
+        (Test-Path -LiteralPath (Join-Path $_.FullName 'verification-world\level.dat')) -and
+        (Test-Path -LiteralPath $log) -and
+        (Select-String -LiteralPath $log -SimpleMatch 'STAFF_RUNTIME_PASS:' -Quiet) -and
+        (Select-String -LiteralPath $log -SimpleMatch 'All dimensions are saved' -Quiet)
+    } | Select-Object -First 1
+if (!$seed) { throw 'First run verify_server.ps1 -WithIntegrations.' }
+$run = Join-Path $scratch ('frieren-client-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+New-Item -ItemType Directory -Path $run | Out-Null
+foreach ($sub in 'saves','config\frieren\staff','screenshots','mods') {
+    New-Item -ItemType Directory -Path (Join-Path $run $sub) -Force | Out-Null
+}
+Copy-Item -LiteralPath (Join-Path $seed.FullName 'verification-world') -Destination (Join-Path $run 'saves') -Recurse
+foreach ($name in 'frieren.png','staff_render.json','staff\staff.json','staff\staff.png') {
+    $rel = "config\frieren\$name"
+    if (Test-Path -LiteralPath (Join-Path $Minecraft $rel)) {
+        Copy-Item -LiteralPath (Join-Path $Minecraft $rel) -Destination (Join-Path $run $rel)
+    }
+}
+Get-ChildItem -LiteralPath (Join-Path $seed.FullName 'mods') -Filter '*.jar' |
+    Where-Object { $_.Name -match '^(curios-|geckolib-|irons_lib-|irons_spellbooks-|frierenvoid-|player-animation-lib-)' } |
+    Copy-Item -Destination (Join-Path $run 'mods')
+@'
+version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+soundCategory_master:0.0
+renderDistance:4
+simulationDistance:5
+maxFps:45
+enableVsync:false
+guiScale:2
+'@ | Set-Content (Join-Path $run 'options.txt') -Encoding ASCII
+$dir = $run.Replace('\','/').Replace("'", "\'")
+$src = $PSScriptRoot.Replace('\','/').Replace("'", "\'")
+$init = Join-Path $run 'verify.gradle'
+$scriptText = @"
+allprojects {
+    afterEvaluate {
+        def smoke = sourceSets.create('clientSmoke') {
+            java.srcDir('$src')
+            java.include('StaffClientSmoke.java')
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        }
+        neoForge.mods.named('frieren') { sourceSet(smoke) }
+        neoForge.runs.named('client') {
+            gameDirectory.set(file('$dir'))
+            programArguments.addAll '--quickPlaySingleplayer', 'verification-world', '--width', '1120', '--height', '700'
+            systemProperty 'frieren.clientSmoke', '$dir'
+        }
+        tasks.named('runClient') {
+            gameDirectory.set(file('$dir'))
+            maxHeapSize = '2304m'
+            timeout = java.time.Duration.ofMinutes(4)
+        }
+    }
+}
+"@
+[IO.File]::WriteAllText($init, $scriptText, [Text.UTF8Encoding]::new($false))
+Write-Output "Isolated client: $run"
+$extra = @()
+if ($Offline) { $extra += '--offline' }
+Push-Location $project
+try {
+    $ErrorActionPreference = 'Continue'
+    & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
+        Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
+        Select-String 'CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PASS|CLIENT_FAIL|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+    $result = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+} finally { Pop-Location }
+if ($result -ne 0 -or !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'CLIENT_PASS:' -Quiet)) {
+    throw "Client probe did not pass. See $run\gradle-run.log"
+}
+Write-Output "Client frames: $run\screenshots"

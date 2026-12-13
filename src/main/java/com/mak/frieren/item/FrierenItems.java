@@ -63,6 +63,9 @@ public final class FrierenItems {
     /** Her staff: a real weapon item, so the hand holds it the vanilla way. */
     public static final DeferredItem<Item> STAFF = ITEMS.register("staff", StaffItem::new);
 
+    /** Teaches the player the staff's personal flight spell. */
+    public static final DeferredItem<Item> FLIGHT_SCROLL = ITEMS.register("flight_scroll", FlightScrollItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -79,6 +82,7 @@ public final class FrierenItems {
                         output.accept(STARTER_GRIMOIRE.get());
                         output.accept(ZOLTRAAK_CHARGE.get());
                         output.accept(STAFF.get());
+                        output.accept(FLIGHT_SCROLL.get());
                         output.accept(FRIEREN_SPAWN_EGG.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.

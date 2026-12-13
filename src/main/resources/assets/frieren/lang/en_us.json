@@ -1,6 +1,8 @@
 {
   "item.frieren.grimoire": "Starter's Grimoire",
   "item.frieren.zoltraak_charge": "Zoltraak Charge",
+  "item.frieren.flight_scroll": "Frieren's Flight Scroll",
+  "item.frieren.flight_scroll.tooltip": "Use to learn. With staff: sneak + use to select, use to toggle flight.",
   "entity.frieren.frieren": "Frieren",
   "itemGroup.frieren": "Frieren: The Last Journey",
   "frieren.spawn.greeting": "Frieren: \"You look like someone who walks a lot. I suppose I'll come along. I'm in no hurry.\"",
@@ -159,5 +161,15 @@
   "frieren.line.fly.combat": "This one is too strong for the ground. I'll fly.",
   "frieren.line.downed": "Don't die. I'm coming.",
   "frieren.line.revive": "Get up. It's too early for you.",
-  "item.frieren.staff": "Frieren's Magic Staff"
+  "item.frieren.staff": "Frieren's Magic Staff",
+  "frieren.flight.learned": "Flight learned. Select “Frieren's Flight” on the staff, then right-click.",
+  "frieren.flight.already_learned": "You have already learned flight.",
+  "frieren.flight.locked": "Learn flight first by using the scroll.",
+  "frieren.flight.enabled": "Flight: %s mana/s airborne. Jump to ascend, sneak to descend. Keep the staff in hand.",
+  "frieren.flight.disabled": "Flight disabled.",
+  "frieren.flight.requires_iron": "Iron's Spells must be installed to fly.",
+  "frieren.flight.no_mana": "Not enough mana to fly.",
+  "frieren.flight.empty": "Out of mana — flight ended.",
+  "frieren.flight.available": "You can already fly without the staff.",
+  "frieren.flight.unavailable": "Flight magic is currently unavailable."
 }

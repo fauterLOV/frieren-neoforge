@@ -25,6 +25,7 @@ public class FrierenMod {
         FrierenEntities.ENTITY_TYPES.register(modBus);
         FrierenItems.ITEMS.register(modBus);
         FrierenItems.TABS.register(modBus);
+        modBus.addListener(com.mak.frieren.network.StaffShotPayload::register);
 
         container.registerConfig(ModConfig.Type.COMMON, FrierenConfig.SPEC);
 

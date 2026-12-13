@@ -8,7 +8,6 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,8 +32,25 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
 
     public FrierenRenderer(EntityRendererProvider.Context ctx, boolean slim) {
         super(ctx, new FrierenModel(ctx.bakeLayer(slim ? FrierenModel.SLIM_LAYER : FrierenModel.CLASSIC_LAYER), slim), 0.5F);
-        this.addLayer(new CustomHeadLayer<>(this, ctx.getModelSet(), ctx.getItemInHandRenderer()));
-        this.addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()));
+        // HumanoidMobRenderer already installs the head, elytra and hand layers.
+        // Replace only the vanilla hand pass; otherwise the fallback and the
+        // solved pose draw two different staffs and both write the gem anchor.
+        this.layers.removeIf(layer -> layer.getClass() == ItemInHandLayer.class);
+        this.addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()) {
+            @Override
+            public void render(PoseStack pose, MultiBufferSource buffers, int light,
+                               FrierenEntity entity, float swing, float amount, float partial,
+                               float age, float yaw, float pitch) {
+                // setupAnim only calculates geometry. Scope the item override to
+                // the held-item layer, so head/inventory draws cannot inherit it.
+                StaffItemRenderer.thirdPersonPose(((FrierenModel) getParentModel()).heldStaffTransform());
+                try {
+                    super.render(pose, buffers, light, entity, swing, amount, partial, age, yaw, pitch);
+                } finally {
+                    StaffItemRenderer.thirdPersonPose(null);
+                }
+            }
+        });
         this.shadowRadius = 0.4F;
     }
 
@@ -61,12 +77,13 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
         // player's staff, and a throw in the middle of the render must not leave
         // either of them stuck with it.
         StaffItemRenderer.pushHolder(true, entity.visualCastPhase(), entity.getId());
+        StaffItemRenderer.thirdPersonPose(null);
         try {
             super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
         } finally {
             StaffItemRenderer.popHolder();
+            poseStack.popPose();
         }
-        poseStack.popPose();
 
         if (entity.isSpeaking()) {
             renderBubble(entity, poseStack, buffer, packedLight);

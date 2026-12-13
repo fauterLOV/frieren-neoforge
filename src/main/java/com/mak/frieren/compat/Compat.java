@@ -77,6 +77,26 @@ public final class Compat {
         }
     }
 
+    public static float flightRate(net.minecraft.server.level.ServerPlayer player) {
+        if (!ironSpellsLoaded()) return 0;
+        try {
+            return IronSpellsCompat.flightRate(player);
+        } catch (Throwable t) {
+            FrierenMod.LOG.warn("Could not read the flight mana rate", t);
+            return 0;
+        }
+    }
+
+    public static boolean flightMana(net.minecraft.server.level.ServerPlayer player, float cost, boolean spend) {
+        if (!ironSpellsLoaded()) return false;
+        try {
+            return IronSpellsCompat.flightMana(player, cost, spend);
+        } catch (Throwable t) {
+            FrierenMod.LOG.warn("Could not access flight mana", t);
+            return false;
+        }
+    }
+
     /**
      * A mimic is anything a pack says is one, plus anything whose registry name
      * says so — that covers every mimic mod without hard-coding any of them.
@@ -157,6 +177,18 @@ public final class Compat {
             return false;
         }
         return false;
+    }
+
+    /** A rapid channel can start successfully before its first beam is spawned. */
+    public static boolean hasActiveZoltraak(net.minecraft.world.entity.LivingEntity caster) {
+        if (hasActiveBeam(caster)) return true;
+        if (!zoltraakAddonLoaded() || !(caster instanceof net.minecraft.server.level.ServerPlayer player)) return false;
+        try {
+            return (Boolean) Class.forName("com.frierenvoid.RapidZoltraakChannel")
+                    .getMethod("active", net.minecraft.server.level.ServerPlayer.class).invoke(null, player);
+        } catch (ReflectiveOperationException absent) {
+            return false;
+        }
     }
 
     private static java.lang.reflect.Method muzzleMethod;

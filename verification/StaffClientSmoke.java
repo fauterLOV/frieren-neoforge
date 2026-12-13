@@ -1,0 +1,294 @@
+package com.mak.frieren.verify;
+
+import com.mak.frieren.FrierenMod;
+import com.mak.frieren.client.StaffItemRenderer;
+import com.mak.frieren.config.StaffSpellConfig;
+import com.mak.frieren.entity.FrierenEntities;
+import com.mak.frieren.entity.FrierenEntity;
+import com.mak.frieren.entity.FrierenEntity.TestPose;
+import com.mak.frieren.item.FrierenItems;
+import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.util.StaffAimState;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Only compiled by verify_client.ps1. Captures Minecraft's colour buffer, never the desktop. */
+@EventBusSubscriber(modid = FrierenMod.MOD_ID, value = Dist.CLIENT)
+public final class StaffClientSmoke {
+    private record View(String name, TestPose pose, float yaw, float pitch) {}
+    private static final View[] VIEWS = {
+            new View("sit-front", TestPose.SIT, 180, 20), new View("sit-side", TestPose.SIT, 95, 20),
+            new View("stand", TestPose.STAND, 180, 14), new View("walk", TestPose.WALK, 150, 14),
+            new View("fly", TestPose.FLY, 145, 5), new View("cast", TestPose.CAST, 105, 14),
+            new View("cast-front", TestPose.CAST, 160, 14), new View("off", TestPose.OFF, 180, 14)
+    };
+    private static final String RUN = System.getProperty("frieren.clientSmoke");
+    private static final AtomicInteger shots = new AtomicInteger();
+    private static final long started = System.nanoTime();
+    private static volatile int actorId = -1, ready = -1;
+    private static volatile Throwable serverFailure;
+    private static int stage, age, captured;
+    private static boolean requested, finished, confirmed;
+    private static float minimumAim = 1;
+    private static int seriesTicks;
+    private static double floorY;
+    private static volatile float lastMana;
+    private static int shotsBeforeFlight;
+    private static String pending;
+
+    private static String key(Component component) {
+        return component.getContents() instanceof TranslatableContents text ? text.getKey() : "";
+    }
+
+    /** QuickPlay opens exactly one disposable server-world copy in this test process. */
+    private static void confirmExperiment(Minecraft mc) throws java.io.IOException {
+        if (confirmed || requested || mc.level != null || mc.screen == null || mc.getOverlay() != null) return;
+        String title = key(mc.screen.getTitle());
+        String action;
+        if (mc.screen instanceof BackupConfirmScreen && title.equals("selectWorld.backupQuestion.experimental")) {
+            action = "selectWorld.backupJoinSkipButton"; // The seed is preserved in the server workspace.
+        } else if (mc.screen instanceof ConfirmScreen && title.equals("selectWorld.warning.experimental.title")) {
+            action = "gui.yes";
+        } else return;
+        Path run = Path.of(RUN).toRealPath();
+        Path world = run.resolve("saves/verification-world");
+        if (!run.getFileName().toString().startsWith("frieren-client-")
+                || !run.equals(mc.gameDirectory.toPath().toRealPath()) || !world.toRealPath().equals(world)
+                || !Files.isRegularFile(world.resolve("level.dat"))) throw new AssertionError("wrong QuickPlay directory");
+        for (var child : mc.screen.children()) {
+            if (child instanceof Button button && button.active && button.visible && action.equals(key(button.getMessage()))) {
+                confirmed = true;
+                FrierenMod.LOG.info("CLIENT_AUTO_CONFIRM: {} in {}", title, world);
+                button.onPress();
+                return;
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void joined(EntityJoinLevelEvent event) {
+        if (RUN != null && requested && !event.getLevel().isClientSide()
+                && event.getEntity().getClass().getName().equals("com.frierenvoid.ZoltraakEntity")) {
+            shots.incrementAndGet();
+        }
+    }
+
+    private static void prepare(ServerPlayer player, int index) {
+        var world = player.serverLevel();
+        if (index == 0) {
+            int x = player.getBlockX(), z = player.getBlockZ(), y = world.getMaxBuildHeight() - 48;
+            for (int i = -8; i <= 8; i++) for (int j = -8; j <= 10; j++) {
+                world.setBlockAndUpdate(new BlockPos(x+i, y-1, z+j), Blocks.SMOOTH_STONE.defaultBlockState());
+            }
+            world.setDayTime(6000);
+            world.setWeatherParameters(6000, 0, false, false);
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(world, x+.5, y, z+.5, 0, 20);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            FrierenEntity f = FrierenEntities.FRIEREN.get().create(world);
+            f.setNoAi(true);
+            f.setNoGravity(true);
+            f.moveTo(x+.5, y, z+3.5, 180, 0);
+            if (!world.addFreshEntity(f)) throw new AssertionError("spawn");
+            actorId = f.getId();
+        }
+        FrierenEntity f = (FrierenEntity) world.getEntity(actorId);
+        if (index == VIEWS.length) {
+            f.discard();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            MagicData.getPlayerMagicData(player).setMana(100F);
+        } else {
+            View v = VIEWS[index];
+            f.moveTo(player.getX() + (v.pose == TestPose.CAST ? .65 : 0), player.getY() + (v.pose == TestPose.FLY ? .5 : 0),
+                    player.getZ() + (v.pose == TestPose.SIT ? 2.55 : 3.25), v.yaw, 0);
+            f.setTestPose(v.pose);
+        }
+        ready = index;
+    }
+
+    private static void flightSetup(ServerPlayer player, int phase) {
+        var world = player.serverLevel();
+        var data = MagicData.getPlayerMagicData(player);
+        if (phase == 5) {
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FrierenItems.FLIGHT_SCROLL.get()));
+            FrierenItems.FLIGHT_SCROLL.get().use(world, player, InteractionHand.OFF_HAND);
+            if (!StaffFlightSpell.learned(player)) throw new AssertionError("could not learn flight");
+            StaffSpellConfig.select(player, 1);
+            if (!StaffFlightSpell.isSpell(StaffSpellConfig.current(player).id())) throw new AssertionError("wrong flight slot");
+            data.setMana(100);
+        } else if (phase == 6) {
+            if (!StaffFlightSpell.active(player) || player.onGround() || !player.getAbilities().flying)
+                throw new AssertionError("server did not sustain hover");
+            lastMana = data.getMana();
+            StaffSpellConfig.select(player, 0);
+        } else if (phase == 7) {
+            if (!StaffFlightSpell.active(player)) throw new AssertionError("casting ended flight");
+            StaffSpellConfig.select(player, 1);
+        }
+        ready = VIEWS.length + phase;
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        if (RUN == null || finished || pending != null) return;
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            confirmExperiment(mc);
+            if (mc.player == null || mc.level == null || mc.screen != null || mc.getOverlay() != null) return;
+            var server = mc.getSingleplayerServer();
+            if (server == null || !server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize()
+                    .equals(Path.of(RUN, "saves", "verification-world").toAbsolutePath().normalize())) {
+                throw new AssertionError("wrong test world");
+            }
+            if (serverFailure != null) throw new AssertionError(serverFailure);
+            if (stage <= VIEWS.length && ready != stage) {
+                if (!requested || ready == stage - 1) {
+                    requested = true;
+                    ready = -2;
+                    int index = stage;
+                    var uuid = mc.player.getUUID();
+                    server.execute(() -> {
+                        try { prepare(server.getPlayerList().getPlayer(uuid), index); }
+                        catch (Throwable t) { serverFailure = t; }
+                    });
+                }
+                return;
+            }
+            mc.player.setYRot(0);
+            mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
+            mc.options.hideGui = stage < VIEWS.length;
+            if (stage < VIEWS.length) {
+                if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
+                if (++age < (stage == 0 ? 40 : 12)) return;
+                if (stage == 0) {
+                    var renderer = mc.getEntityRenderDispatcher().getRenderer(f);
+                    var field = LivingEntityRenderer.class.getDeclaredField("layers");
+                    field.setAccessible(true);
+                    var layers = (List<?>) field.get(renderer);
+                    if (layers.stream().filter(ItemInHandLayer.class::isInstance).count() != 1
+                            || layers.stream().filter(CustomHeadLayer.class::isInstance).count() != 1)
+                        throw new AssertionError("duplicated or missing hand/head layer");
+                }
+                if (f.hasStaffOut() && StaffItemRenderer.getBeamAnchorAge(actorId) > 2) return;
+                pending = VIEWS[stage].name;
+                return;
+            }
+            if (!mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) return;
+            int phase = stage - VIEWS.length;
+            if (phase >= 5 && ready != stage) {
+                mc.options.keyUse.setDown(false);
+                if (ready == stage - 1 && !mc.player.isUsingItem()) {
+                    ready = -2;
+                    var uuid = mc.player.getUUID();
+                    if (phase == 5) {
+                        floorY = mc.player.getY();
+                        shotsBeforeFlight = shots.get();
+                    }
+                    server.execute(() -> {
+                        try { flightSetup(server.getPlayerList().getPlayer(uuid), phase); }
+                        catch (Throwable t) { serverFailure = t; }
+                    });
+                } else if (phase == 5 && ready == VIEWS.length) ready = stage - 1;
+                return;
+            }
+            mc.options.setCameraType(phase == 2 || phase == 5 || phase == 6
+                    ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+            mc.options.keyUse.setDown(phase == 1 || phase == 2 || phase == 6
+                    || ((phase == 5 || phase == 7) && age < 9));
+            float aim = StaffAimState.phase(mc.player);
+            ++age;
+            if (phase >= 5 && (age == 5 || age == 20 || age == 40)) {
+                FrierenMod.LOG.info("CLIENT_PROBE: phase={} t={} height={} velocity={} grounded={} using={} staffFlight={} mayFly={} flying={}",
+                        phase, age, mc.player.getY() - floorY, mc.player.getDeltaMovement().y,
+                        mc.player.onGround(), mc.player.isUsingItem(), StaffFlightSpell.active(mc.player),
+                        mc.player.mayFly(), mc.player.getAbilities().flying);
+            }
+            if (phase == 0 && age >= 15) pending = "fp-rest";
+            if (phase == 1 && aim == 1 && shots.get() > 0 && age >= 12) pending = "fp-aim";
+            if (phase == 2) {
+                minimumAim = Math.min(minimumAim, aim);
+                seriesTicks++;
+                if (aim == 1 && shots.get() >= 2 && age >= 65) {
+                    FrierenMod.LOG.info("CLIENT_PROBE: held series {} ticks, minimum aim={}", seriesTicks, minimumAim);
+                    if (minimumAim < .999F) throw new AssertionError("aim dropped between confirmed shots: " + minimumAim);
+                    pending = "tp-aim";
+                }
+            }
+            if (phase == 3 && age >= 4 && !mc.player.isUsingItem() && aim == 1) pending = "fp-hold";
+            if (phase == 4 && age >= 40 && aim == 0 && !mc.player.isUsingItem()) pending = "fp-released";
+            if (phase == 5 && age >= 30 && !mc.player.isUsingItem() && StaffFlightSpell.active(mc.player)
+                    && mc.player.getAbilities().flying && mc.player.getY() > floorY + .05 && aim == 0) {
+                FrierenMod.LOG.info("CLIENT_PROBE: hovered {} blocks above platform", mc.player.getY() - floorY);
+                pending = "tp-hover";
+            }
+            if (phase == 6 && age >= 15 && shots.get() > shotsBeforeFlight && aim == 1
+                    && StaffFlightSpell.active(mc.player) && mc.player.getAbilities().flying) {
+                FrierenMod.LOG.info("CLIENT_PROBE: mana at end of hover {}, cast while flying", lastMana);
+                pending = "tp-hover-cast";
+            }
+            if (phase == 7 && age >= 30 && !mc.player.isUsingItem() && !StaffFlightSpell.active(mc.player)
+                    && !mc.player.mayFly() && !mc.player.getAbilities().flying && mc.player.onGround()) pending = "fp-landed";
+            if (age > 170) throw new AssertionError("stage=" + stage + " aim=" + aim + " shots=" + shots);
+        } catch (Throwable t) { fail(mc, t); }
+    }
+
+    @SubscribeEvent
+    public static void frame(RenderFrameEvent.Post event) {
+        if (RUN == null || finished) return;
+        var mc = Minecraft.getInstance();
+        try {
+            if (System.nanoTime() - started > 120_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
+            if (pending == null) return;
+            if (stage >= VIEWS.length && StaffItemRenderer.getBeamAnchorAge(mc.player.getId()) > 2)
+                throw new AssertionError("no player crystal in " + pending);
+            try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                image.writeToFile(Path.of(RUN, "screenshots", pending + ".png"));
+            }
+            FrierenMod.LOG.info("CLIENT_PROBE: {} aim={} shots={}", pending, StaffAimState.phase(mc.player), shots);
+            ++captured;
+            pending = null;
+            ++stage;
+            age = 0;
+            if (stage == VIEWS.length + 8) {
+                finished = true;
+                FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} server shots, held aim, release, takeoff, cast in flight and landing", captured, shots);
+                mc.stop();
+            }
+        } catch (Throwable t) { fail(mc, t); }
+    }
+
+    private static void fail(Minecraft mc, Throwable t) {
+        finished = true;
+        mc.options.keyUse.setDown(false);
+        FrierenMod.LOG.error("CLIENT_FAIL at stage " + stage + ": " + t, t);
+        mc.stop();
+    }
+}

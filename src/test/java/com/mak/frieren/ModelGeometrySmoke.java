@@ -2,6 +2,7 @@ package com.mak.frieren;
 
 import com.mak.frieren.client.FrierenModel;
 import com.mak.frieren.client.FrierenPoseMath;
+import com.mak.frieren.client.StaffGripPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
@@ -73,25 +74,72 @@ public final class ModelGeometrySmoke {
             check(!model.rightLeg.getChild("lower_leg").visible,"second shin drawn in standing pose");
             var reset=FrierenModel.class.getDeclaredMethod("resetSeatedGeometry");
             reset.setAccessible(true);
-            for (String next : new String[]{"holdStandPose", "holdAirbornePose"}) {
+            for (String next : new String[]{"holdStandPose", "holdAirbornePose", "holdCastPose", "holdWalkPose"}) {
                 sitting.invoke(model);
                 reset.invoke(model);
-                var action=FrierenModel.class.getDeclaredMethod(next);
+                var action = next.equals("holdCastPose")
+                        ? FrierenModel.class.getDeclaredMethod(next, float.class)
+                        : next.equals("holdWalkPose")
+                        ? FrierenModel.class.getDeclaredMethod(next, float.class, float.class)
+                        : FrierenModel.class.getDeclaredMethod(next);
                 action.setAccessible(true);
-                action.invoke(model);
+                if (next.equals("holdCastPose")) action.invoke(model, 1F);
+                else if (next.equals("holdWalkPose")) action.invoke(model, 5F, .65F);
+                else action.invoke(model);
                 check(model.body.y==0 && model.body.z==0,"seated torso offset leaked to "+next);
                 check(model.head.y==0 && model.head.z==0,"seated head offset leaked to "+next);
                 check(model.rightLeg.y==12 && model.leftLeg.y==12,"seated hips leaked to "+next);
                 check(model.rightArm.x==-5 && model.leftArm.x==5,"seated shoulder offset leaked to "+next);
                 check(!model.rightLeg.skipDraw && !model.rightArm.skipDraw,"seated segment flags leaked to "+next);
                 check(!model.rightLeg.getChild("lower_leg").visible,"seated shin leaked to "+next);
+                check(samePose(model.hat, model.head), "hair pose leaked to " + next);
+                check(samePose(model.rightSleeve, model.rightArm), "right sleeve detached in " + next);
+                check(samePose(model.leftSleeve, model.leftArm), "left sleeve detached in " + next);
+            }
+            // Actual vanilla translateToHand -> ItemInHandLayer -> ItemRenderer
+            // chain, not a separately authored 2D simulation.
+            var cast = FrierenModel.class.getDeclaredMethod("holdCastPose", float.class, float.class, float.class);
+            cast.setAccessible(true);
+            for (float pitch : new float[]{-70, 0, 70}) for (float yaw : new float[]{-60, 0, 60}) {
+                reset.invoke(model);
+                cast.invoke(model, 1F, pitch, yaw);
+                PoseStack item = new PoseStack();
+                model.translateToHand(net.minecraft.world.entity.HumanoidArm.RIGHT, item);
+                item.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+                item.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
+                item.translate(1F/16, .125F, -.625F);
+                item.translate(-.5F,-.5F,-.5F); // ItemRenderer
+                item.translate(.5F,.5F,.5F);    // BEWLR cancellation
+                item.mulPose(model.heldStaffTransform());
+                PoseStack hand = new PoseStack();
+                model.rightArm.translateAndRotate(hand);
+                Vector3f rp = hand.last().pose().transformPosition(StaffGripPose.palm(false,slim));
+                Vector3f main = new Matrix4f(item.last().pose()).invert().transformPosition(rp);
+                check(Math.abs(main.x)<1e-5 && Math.abs(main.z)<1e-5
+                                && main.y>=StaffGripPose.SHAFT_MIN && main.y<=StaffGripPose.SHAFT_MAX,
+                        "actual right hand/item chain detached");
+                hand = new PoseStack();
+                model.leftArm.translateAndRotate(hand);
+                Vector3f lp = hand.last().pose().transformPosition(StaffGripPose.palm(true,slim));
+                Vector3f local = new Matrix4f(item.last().pose()).invert().transformPosition(lp);
+                check(Math.abs(local.x)<1e-5 && Math.abs(local.z)<1e-5
+                        && local.y > main.y && local.y <= StaffGripPose.SHAFT_MAX,
+                        "support hand must touch the forward section of the staff");
+                check(lp.distance(rp) > .28F, "fists overlap in final pose");
+                check(model.leftArm.yScale == 1.0F, "casting arm stretched");
+                check(model.leftArm.x==5 && model.rightArm.x==-5,"cast moved shoulder pivots");
             }
             System.out.println("MODEL PASS: " + (slim ? "Alex" : "Steve")
-                    + " baked, elbows/knees/sleeves/hat/scales and sit-to-stand/fly reset verified");
+                    + " baked; all seated exits, cloth/hair, actual item chain and angled two-hand grip verified");
         }
     }
 
     private static void check(boolean pass, String why) {
         if (!pass) throw new AssertionError(why);
+    }
+
+    private static boolean samePose(ModelPart a, ModelPart b) {
+        return a.x==b.x && a.y==b.y && a.z==b.z
+                && a.xRot==b.xRot && a.yRot==b.yRot && a.zRot==b.zRot;
     }
 }

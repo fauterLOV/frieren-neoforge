@@ -14,7 +14,7 @@ Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net
 | Frieren Spells — Iron’s Spells Addon (`frierenvoid`) | 1.11.7 | Зольтраак и защитная магия |
 | [Curios API](https://modrinth.com/mod/curios/version/8lywiRts) | 9.6.1 | Требуется Iron’s Spells |
 | [GeckoLib](https://modrinth.com/mod/geckolib/version/k7D9pAsm) | 4.9.6 | Требуется Iron’s Spells и Iron’s Lib |
-| Iron’s Lib (`irons_lib`) | 2.4.0 | Требуется Iron’s Spells |
+| [Iron’s Lib](https://modrinth.com/mod/irons-lib/version/26w23ufT) (`irons_lib`) | 2.4.0 | Требуется Iron’s Spells |
 | [Player Animator](https://modrinth.com/mod/playeranimator/version/HJZB6bmA) | 2.0.4+1.21.1 | Требуется Iron’s Spells и клиенту Frieren Spells |
 
 Файлы аддона и библиотеки: `frierenvoid-1.21.1-neoforge-1.11.7.jar`, `irons_lib-1.21.1-2.4.0.jar`. Аддон 1.11.7 рассчитан на Iron’s Spells от 3.16.3 до 3.17 **не включительно**.

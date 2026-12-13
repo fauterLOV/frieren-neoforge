@@ -1,7 +1,6 @@
 package com.mak.frieren.compat;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.magic.MagicHelper;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastResult;
@@ -42,7 +41,9 @@ final class IronSpellsCompat {
         if (data == null) return "нет магических данных";
         if (data.isCasting()) return "уже идёт каст";
 
-        CastResult result = spell.canBeCastedBy(level, CastSource.SWORD, data, player);
+        // A staff is a mana focus, not a sword proc. Respect learning, mana,
+        // adventure restrictions and any existing cooldowns through Iron's API.
+        CastResult result = spell.canBeCastedBy(level, CastSource.SPELLBOOK, data, player);
         if (result == null || !result.isSuccess()) {
             if (result != null && result.message != null) return result.message.getString();
             return "каст отклонён";
@@ -53,15 +54,19 @@ final class IronSpellsCompat {
             // broken staff, so it has to say so.
             return "заряд ещё в полёте";
         }
+        var preCast = new io.redspace.ironsspellbooks.api.events.SpellPreCastEvent(
+                player, spell.getSpellId(), level, spell.getSchoolType(), CastSource.SPELLBOOK);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(preCast).isCanceled()) {
+            return "каст отменён";
+        }
 
-        // Mana and cooldown stay Iron's business; only the animation is ours.
-        if (CastSource.SWORD.consumesMana()) {
-            data.setMana(Math.max(0.0F, data.getMana() - spell.getManaCost(level)));
-        }
-        spell.castSpell(player.level(), level, player, CastSource.SWORD, false);
-        if (triggerCooldown) {
-            MagicHelper.MAGIC_MANAGER.addCooldown(player, spell, CastSource.SWORD);
-        }
+        // castSpell owns payment, event modifiers, creative rules and mana sync.
+        // Do NOT subtract mana here: that used to charge twice for each shot.
+        spell.castSpell(player.level(), level, player, CastSource.SPELLBOOK, triggerCooldown);
+        // The addon's void castSpell can reject LARGE's double mana cost after
+        // canBeCastedBy passed. A returned method is not proof of a fired shot.
+        if ((id.equals("frierenvoid:zoltraak") || id.equals("frierenvoid:black_zoltraak"))
+                && !Compat.hasActiveZoltraak(player)) return "каст отклонён: заряд не создан";
         return null;
     }
 
@@ -69,6 +74,31 @@ final class IronSpellsCompat {
         if (id == null || ResourceLocation.tryParse(id) == null) return false;
         AbstractSpell spell = SpellRegistry.getSpell(id);
         return spell != null && spell != SpellRegistry.none();
+    }
+
+    // Iron's 3.16.4 Angel Wings lasts floor(spell power) seconds. Use its
+    // configured level-one price over that time, without casting a second spell.
+    static float flightRate(ServerPlayer player) {
+        if (player.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.ADVENTURE
+                && io.redspace.ironsspellbooks.config.ServerConfigs.DISABLE_ADVENTURE_MODE_CASTING.get()) return 0;
+        AbstractSpell wings = SpellRegistry.ANGEL_WINGS_SPELL.get();
+        int seconds = (int) wings.getSpellPower(1, player);
+        return seconds > 0 ? wings.getManaCost(1) / (float) seconds : 0;
+    }
+
+    static boolean flightMana(ServerPlayer player, float cost, boolean spend) {
+        MagicData data = MagicData.getPlayerMagicData(player);
+        if (data == null || !Float.isFinite(cost) || cost <= 0) return false;
+        float before = data.getMana();
+        if (!Float.isFinite(before) || before <= 0) return false;
+        if (!spend) return before >= cost;
+        data.setMana(Math.max(0, before - cost));
+        float after = data.getMana();
+        // setMana posts ChangeManaEvent but doesn't send the HUD update.
+        if (!player.isFakePlayer() && (int) after != (int) before)
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new io.redspace.ironsspellbooks.network.SyncManaPacket(data));
+        return after > 0.0001F && after < before;
     }
 
     /**

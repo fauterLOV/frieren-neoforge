@@ -259,7 +259,8 @@ public class FrierenEntity extends PathfinderMob {
 
     /** A safe phase for the model when a cast is forced by the test command. */
     public float visualCastPhase() {
-        return testPose() == TestPose.CAST ? 1.0F : castPose();
+        TestPose test = testPose();
+        return test == TestPose.CAST ? 1.0F : test == TestPose.OFF && !isKneeling() ? castPose() : 0;
     }
 
     public boolean isKneeling() {
@@ -480,6 +481,7 @@ public class FrierenEntity extends PathfinderMob {
                 this.setHealth(this.getMaxHealth());
             }
             setIntent(Intent.REST);
+            updateStaff();
             return;
         }
 
@@ -818,6 +820,7 @@ public class FrierenEntity extends PathfinderMob {
         if (target == null || !target.isAlive()) return;
 
         Vec3 p = aimPoint(target);
+        this.entityData.set(BEAM_AIM, new org.joml.Vector3f((float)p.x, (float)p.y, (float)p.z));
         double dx = p.x - this.getX();
         double dy = p.y - this.getEyeY();
         double dz = p.z - this.getZ();
@@ -834,6 +837,7 @@ public class FrierenEntity extends PathfinderMob {
 
         this.setYHeadRot(this.getYRot());
         this.yBodyRot = this.getYRot();
+        this.aimLockTicks = 0;
     }
 
     // ---------------------------------------------------------------- flight
@@ -886,10 +890,10 @@ public class FrierenEntity extends PathfinderMob {
         TestPose test = testPose();
         boolean wanted = test != TestPose.OFF
                 ? test == TestPose.CAST || test == TestPose.FLY
-                : (combatTarget() != null)
+                : !isKneeling() && ((combatTarget() != null)
                     || this.tickCount - lastCastTick < 100
                     || isFlying()
-                    || wantsFlight();
+                    || wantsFlight());
 
         boolean out = hasStaffOut();
         if (wanted == out) return;
@@ -1342,6 +1346,7 @@ public class FrierenEntity extends PathfinderMob {
         lastFaceTick = this.tickCount;
         spellCooldown = 60;
         this.lastCastTick = this.tickCount;
+        com.mak.frieren.util.StaffAimState.shot(this);
         this.entityData.set(CASTING_STAMP, ++castCounter);
 
         Vec3 aim = aimPoint(target);
@@ -1506,7 +1511,6 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private int clientCastStamp = -1;
-    private int clientCastUntil;
     private int castCounter;
 
     /** True for a few ticks around a cast, so the arms and staff come up. */
@@ -1516,7 +1520,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     public boolean isCastingNow() {
-        return this.tickCount < this.clientCastUntil;
+        return visualCastPhase() > 0.0F;
     }
 
     /**
@@ -1524,13 +1528,7 @@ public class FrierenEntity extends PathfinderMob {
      * the same beat for her arms and for the staff, so they never disagree.
      */
     public float castPose() {
-        int left = this.clientCastUntil - this.tickCount;
-        if (left <= 0 || left > 14) return 0.0F;
-
-        int elapsed = 14 - left;
-        if (elapsed < 4) return elapsed / 4.0F;          // lift
-        if (elapsed < 8) return 1.0F;                    // hold and fire
-        return (14 - elapsed) / 6.0F;                    // settle
+        return com.mak.frieren.util.StaffAimState.phase(this);
     }
 
     public String speech() {
@@ -1587,8 +1585,8 @@ public class FrierenEntity extends PathfinderMob {
 
         int cast = this.entityData.get(CASTING_STAMP);
         if (cast != clientCastStamp) {
+            if (clientCastStamp >= 0) com.mak.frieren.util.StaffAimState.shot(this);
             clientCastStamp = cast;
-            clientCastUntil = this.tickCount + 14;
         }
 
         if (isKneeling()) {

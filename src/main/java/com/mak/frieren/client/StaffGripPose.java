@@ -1,0 +1,87 @@
+package com.mak.frieren.client;
+
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/** Canonical grip in model/view coordinates. Neither arm is scaled or detached. */
+public final class StaffGripPose {
+    // Bundled mesh body bounds, in blocks before the holder's uniform scale.
+    public static final float SHAFT_MIN = -0.55F;
+    public static final float SHAFT_MAX = 1.11F;
+    public record Pose(Quaternionf right, Quaternionf left, Matrix4f staff,
+                       Vector3f rightPalm, Vector3f leftPalm, float supportGap) {}
+
+    private StaffGripPose() {}
+
+    public static Vector3f palm(boolean left, boolean slim) {
+        return new Vector3f((left ? 1 : -1) * (slim ? 0.5F : 1.0F) / 16.0F, 9.0F / 16.0F, 0);
+    }
+
+    public static Matrix4f arm(boolean left, boolean slim, Quaternionf rotation) {
+        return new Matrix4f().translation((left ? 5 : -5) / 16.0F,
+                (slim ? 2.5F : 2.0F) / 16.0F, 0).rotate(rotation);
+    }
+
+    public static Pose thirdPerson(boolean slim, float phase, float pitch, float yaw, float size) {
+        return thirdPerson(slim, phase, pitch, yaw, size, false);
+    }
+
+    public static Pose thirdPerson(boolean slim, float phase, float pitch, float yaw, float size, boolean airborne) {
+        float weight = StaffPoseMath.ease(phase);
+        float catchWeight = airborne ? 1 : StaffPoseMath.ease(phase / .75F);
+        float armY = (slim ? 2.5F : 2.0F) / 16.0F;
+        Vector3f rightShoulder = new Vector3f(-5 / 16.0F, armY, 0);
+        Vector3f leftShoulder = new Vector3f(5 / 16.0F, armY, 0);
+        Vector3f rp = palm(false, slim), lp = palm(true, slim);
+        // Interpolate the actual direction, including at straight up/down, where
+        // shortest-arc rotationTo(+Y, -Y) has no unique axis of rotation.
+        float restPitch = airborne ? -.26F : -(float) Math.PI / 2;
+        float restYaw = airborne ? -1.26F : -.55F;
+        Quaternionf staffRotation = new Quaternionf().rotationY(restYaw + (yaw - restYaw) * weight)
+                .rotateX(restPitch + (pitch - restPitch) * weight - (float) Math.PI / 2);
+        Vector3f axis = new Vector3f(0, 1, 0).rotate(staffRotation).normalize();
+
+        // Require L = R + spacing * axis. The right wrist must then be on BOTH
+        // reach spheres (left shoulder shifted back by the spacing). The common
+        // circle gives two real contacts with no root swap or overlapping fists.
+        float spacing = Math.min(.31F + (airborne ? .23F * (1 - weight) : 0), 1.1F * size);
+        Vector3f normal = new Vector3f(leftShoulder).sub(rightShoulder).fma(-spacing, axis);
+        float radius = (float) Math.sqrt(rp.lengthSquared() - normal.lengthSquared() * .25F);
+        Vector3f centre = new Vector3f(rightShoulder).fma(.5F, normal);
+        normal.normalize();
+        Vector3f forward = new Vector3f(0, .36F + (airborne ? .68F * (1 - weight) : 0), -1);
+        forward.fma(-forward.dot(normal), normal).normalize();
+        Vector3f rightTarget = centre.fma(radius, forward);
+        Vector3f leftTarget = new Vector3f(rightTarget).fma(spacing, axis);
+        Quaternionf restRight = new Quaternionf().rotationZYX(0.08F, 0, -0.12F);
+        Quaternionf restLeft = new Quaternionf().rotationZYX(-0.06F, 0, -0.05F);
+        Quaternionf right = restRight.slerp(aim(rp, rightTarget.sub(rightShoulder)), catchWeight);
+        Quaternionf left = restLeft.slerp(aim(lp, leftTarget.sub(leftShoulder)), catchWeight);
+        Vector3f rightPalm = new Vector3f(rp).rotate(right).add(rightShoulder);
+        Vector3f leftPalm = new Vector3f(lp).rotate(left).add(leftShoulder);
+        float restGrip = airborne ? -.22F : Math.min(.15F, SHAFT_MIN + .77F / size);
+        float gripAlong = restGrip + (SHAFT_MIN + .045F / size - restGrip) * weight;
+        // Turn the ring edge-on to the ground as the staff levels out.
+        staffRotation.rotateY(-1.35F * weight - (airborne ? .85F * (1 - weight) : 0));
+        Matrix4f staff = new Matrix4f().translation(rightPalm).rotate(staffRotation)
+                .scale(size).translate(0, -gripAlong, 0);
+        Vector3f delta = new Vector3f(leftPalm).sub(rightPalm);
+        float along = delta.dot(axis);
+        float gap = new Vector3f(delta).fma(-along, axis).length();
+        return new Pose(right, left, staff, rightPalm, leftPalm, gap);
+    }
+
+    private static Quaternionf aim(Vector3f palm, Vector3f direction) {
+        return new Quaternionf().rotationTo(new Vector3f(palm).normalize(), direction.normalize());
+    }
+
+    /** Relative to the exact vanilla item frame, including Alex's half-pixel shift. */
+    public static Matrix4f itemTransform(Pose pose, boolean slim) {
+        Matrix4f hand = arm(false, slim, pose.right());
+        if (slim) hand.m30(hand.m30() + 0.5F / 16.0F);
+        Matrix4f item = hand.rotateX((float) (-Math.PI / 2)).rotateY((float) Math.PI)
+                .translate(1 / 16.0F, 0.125F, -0.625F);
+        return item.invert().mul(pose.staff());
+    }
+}

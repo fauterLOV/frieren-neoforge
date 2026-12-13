@@ -20,39 +20,6 @@ import net.minecraft.world.item.ItemStack;
 public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     /**
-     * Set while her entity is being drawn. Item rendering has no entity reference,
-     * so this is how the staff knows it is in the middle of a cast.
-     */
-    /**
-     * Client-side cast clock for the player holding the staff.
-     *
-     * The shape lives in StaffRenderConfig (castRise/castHold/castFall) so it can
-     * be changed and inspected without a rebuild: "the staff jerks" used to be a
-     * question only a recompile could answer.
-     */
-    private static int playerCastStart = -1000;
-
-    private static int beatRise() { return Math.max(1, StaffRenderConfig.castRise); }
-    private static int beatHold() { return Math.max(0, StaffRenderConfig.castHold); }
-    private static int beatFall() { return Math.max(1, StaffRenderConfig.castFall); }
-    private static int beatTotal() { return beatRise() + beatHold() + beatFall(); }
-
-    public static void beginPlayerCast() {
-        if (!StaffRenderConfig.castBeat) return;
-
-        net.minecraft.world.entity.player.Player player = Minecraft.getInstance().player;
-        if (player == null) return;
-
-        // A second click while the beat is still playing must not restart it.
-        // Spamming the button is normal here: the addon refuses a new Zoltraak
-        // while the previous beam is still in the air, so the player clicks
-        // again and again, and every one of those clicks used to rewind the
-        // animation to upright.
-        if (player.tickCount - playerCastStart < beatTotal()) return;
-        playerCastStart = player.tickCount;
-    }
-
-    /**
      * 0 at rest, 1 while the shaft is levelled; smooth at both ends.
      *
      * Public because the player's arm has to lift with it: her model raises the
@@ -61,22 +28,14 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
      * was spinning on its own. PlayerAimPoseMixin applies the same numbers.
      */
     public static float playerCastPhase() {
-        if (!StaffRenderConfig.castBeat) return 0.0F;
+        Minecraft minecraft = Minecraft.getInstance();
+        float partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        return playerCastPhase(partial);
+    }
 
+    public static float playerCastPhase(float partial) {
         net.minecraft.world.entity.player.Player player = Minecraft.getInstance().player;
-        if (player == null) return 0.0F;
-
-        int rise = beatRise();
-        int hold = beatHold();
-        int fall = beatFall();
-        int total = rise + hold + fall;
-
-        int elapsed = player.tickCount - playerCastStart;
-        if (elapsed < 0 || elapsed >= total) return 0.0F;
-
-        if (elapsed < rise) return elapsed / (float) rise;
-        if (elapsed < rise + hold) return 1.0F;
-        return (total - elapsed) / (float) fall;
+        return player == null ? 0 : com.mak.frieren.util.StaffAimState.phase(player, partial);
     }
 
     /**
@@ -93,7 +52,6 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (minecraft == null) return "Посох: настройки рендера доступны только на клиенте";
 
         net.minecraft.client.player.LocalPlayer player = minecraft.player;
-        int elapsed = player == null ? -1 : player.tickCount - playerCastStart;
         float phase = playerCastPhase();
 
         StaffModel mesh = StaffModel.peek();
@@ -105,11 +63,10 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
                 + " rest=" + StaffRenderConfig.PLAYER.restTilt + "° cast=" + StaffRenderConfig.PLAYER.castTilt + "°"
                 + " сдвиг=(" + StaffRenderConfig.PLAYER.tpX + ", " + StaffRenderConfig.PLAYER.tpY + ", "
                 + StaffRenderConfig.PLAYER.tpZ + ")"
-                + " | beat=" + (StaffRenderConfig.castBeat
-                        ? beatRise() + "/" + beatHold() + "/" + beatFall() + " тик"
-                        : "выключен")
+                + " | прицел=" + com.mak.frieren.util.StaffAimClock.RISE_TICKS + "/"
+                + com.mak.frieren.util.StaffAimClock.HOLD_TICKS + "/"
+                + com.mak.frieren.util.StaffAimClock.FALL_TICKS + " тик (успешные выстрелы продлевают)"
                 + " | сейчас: фаза=" + String.format(java.util.Locale.ROOT, "%.2f", phase)
-                + " тик=" + elapsed
                 + " | 1 лицо: scale=" + StaffRenderConfig.fpScale
                 + " сдвиг=(" + StaffRenderConfig.fpX + ", " + StaffRenderConfig.fpY + ", "
                 + StaffRenderConfig.fpZ + ")"
@@ -131,6 +88,12 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
     private record Holder(boolean frieren, float phase, int entityId) {}
 
     private static final ThreadLocal<Holder> HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<org.joml.Matrix4f> THIRD_PERSON_POSE = new ThreadLocal<>();
+
+    public static void thirdPersonPose(org.joml.Matrix4f transform) {
+        if (transform == null) THIRD_PERSON_POSE.remove();
+        else THIRD_PERSON_POSE.set(new org.joml.Matrix4f(transform));
+    }
 
     public static void pushHolder(boolean frieren, float phase, int entityId) {
         HOLDER.set(new Holder(frieren, phase, entityId));
@@ -138,6 +101,7 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     public static void popHolder() {
         HOLDER.remove();
+        THIRD_PERSON_POSE.remove();
     }
 
     /** True while her staff is the one being drawn. */
@@ -406,7 +370,9 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
         reportDraw(frieren, context, shape);
 
         // This exact matrix also drives StaffHandFit and the Java pose tests.
-        pose.mulPose(StaffPoseMath.meshTransform(placement(shape, frieren), phase));
+        org.joml.Matrix4f held = THIRD_PERSON_POSE.get();
+        if (held != null && !left) pose.mulPose(held);
+        else pose.mulPose(StaffPoseMath.meshTransform(placement(shape, frieren), phase));
 
         // Capture the gem in world space before drawing. The matrix here already
         // includes her body transform and the wrist pose, so this is exactly where

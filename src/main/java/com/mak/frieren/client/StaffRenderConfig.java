@@ -175,12 +175,11 @@ public final class StaffRenderConfig {
 
     /**
      * Grip point inside the animated hand, measured along the arm part's own axes.
-     * The part origin is near the shoulder; the visible hand is about twelve model
-     * pixels down the arm, hence the 12/16 default. These ride the same matrix as
-     * the arm, so changing the view cannot make the staff slip out of the hand.
+     * Additive offsets from the actual visible palm (9/16 down the arm). These
+     * ride the same matrix as the arm, so looking around cannot detach the grip.
      */
     public static float fpGripX = 0.0F;
-    public static float fpGripY = 12.0F / 16.0F;
+    public static float fpGripY = 0.0F;
     public static float fpGripZ = 0.0F;
 
     /**

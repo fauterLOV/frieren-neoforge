@@ -15,7 +15,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -37,8 +36,8 @@ public final class OwnFirstPersonArm {
     private static int logTick;
     private static int skipLog;
 
-    /** Shoulder to fist on the player arm, twelve model pixels in blocks. */
-    private static final float FIST_ALONG_ARM = 12.0F / 16.0F;
+    /** Centre of the last pixels of the unchanged vanilla arm cube. */
+    private static final float FIST_ALONG_ARM = 9.0F / 16.0F;
 
     private OwnFirstPersonArm() {}
 
@@ -61,7 +60,7 @@ public final class OwnFirstPersonArm {
             return;
         }
 
-        float phase = StaffItemRenderer.playerCastPhase();
+        float phase = StaffItemRenderer.playerCastPhase(event.getPartialTick().getGameTimeDeltaPartialTick(false));
         float eased = phase * phase * (3.0F - 2.0F * phase);
 
         if (!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer renderer)) {
@@ -99,7 +98,7 @@ public final class OwnFirstPersonArm {
         // the middle of the screen instead of parking it against the right edge.
         PoseStack pose = new PoseStack();
         pose.mulPose(event.getCamera().rotation());
-        rightArmChain(pose);
+        rightArmChain(pose, phase);
 
         ResourceLocation skin = mc.player.getSkin().texture();
         var buffers = mc.renderBuffers().bufferSource();
@@ -120,26 +119,17 @@ public final class OwnFirstPersonArm {
         // The same chain WITHOUT the camera rotation, so the grip and the shaft
         // axis are measured in view space and stay fixed as the head turns.
         PoseStack local = new PoseStack();
-        rightArmChain(local);
+        rightArmChain(local, phase);
         local.pushPose();
         model.rightArm.translateAndRotate(local);
         // The staff is held by the fist, not by the shoulder-side part origin.
         local.translate(0.0F, FIST_ALONG_ARM, 0.0F);
+        float handX = model.rightArm.getInitialPose().y > 2.25F ? -0.5F / 16.0F : -1.0F / 16.0F;
+        local.translate(handX, 0, 0);
         local.translate(StaffRenderConfig.fpGripX, StaffRenderConfig.fpGripY,
                 StaffRenderConfig.fpGripZ);
         Vector3f grip = local.last().pose().getTranslation(new Vector3f());
         local.popPose();
-
-        // The visible right fist is twelve model pixels down the arm from the
-        // part origin. The staff is drawn from the origin, but both hands must
-        // be measured at the fist or they will sit beside the shaft.
-        PoseStack rightProbe = new PoseStack();
-        rightArmChain(rightProbe);
-        rightProbe.pushPose();
-        model.rightArm.translateAndRotate(rightProbe);
-        rightProbe.translate(0.0F, FIST_ALONG_ARM, 0.0F);
-        Vector3f rightFist = rightProbe.last().pose().getTranslation(new Vector3f());
-        rightProbe.popPose();
 
         // Staff angle: upright at rest, laid along the forearm during the cast.
         float staffX = StaffRenderConfig.fpStaffRestRotX
@@ -152,6 +142,7 @@ public final class OwnFirstPersonArm {
         local.pushPose();
         model.rightArm.translateAndRotate(local);
         local.translate(0.0F, FIST_ALONG_ARM, 0.0F);
+        local.translate(handX, 0, 0);
         local.translate(StaffRenderConfig.fpGripX, StaffRenderConfig.fpGripY,
                 StaffRenderConfig.fpGripZ);
         local.mulPose(Axis.ZP.rotationDegrees(staffZ));
@@ -164,19 +155,12 @@ public final class OwnFirstPersonArm {
         // upper-left corner while the simulation (which rotated in view space)
         // insisted it pointed at the crosshair.
         Matrix4f staffLocalMatrix = new Matrix4f(local.last().pose());
-        Quaternionf staffRot = new Quaternionf()
-                .setFromUnnormalized(staffLocalMatrix).normalize();
         if (phase > 0.0F && StaffRenderConfig.fpStaffAim > 0.0F) {
-            Vector3f axis = new Vector3f(0.0F, 1.0F, 0.0F).rotate(staffRot).normalize();
-            Quaternionf align = new Quaternionf().rotateTo(axis, new Vector3f(0.0F, 0.0F, -1.0F));
-            Quaternionf blend = new Quaternionf().slerp(align,
-                    eased * StaffRenderConfig.fpStaffAim);
-            staffRot = blend.mul(staffRot);
             // Rebuild T(grip) * R: the grip must not rotate around the origin.
-            staffLocalMatrix = new Matrix4f().translation(grip).rotate(staffRot);
+            staffLocalMatrix = StaffPoseMath.aimAtView(staffLocalMatrix, grip, eased * StaffRenderConfig.fpStaffAim);
         }
 
-        Vector3f shaft = new Vector3f(0.0F, 1.0F, 0.0F).rotate(staffRot).normalize();
+        Vector3f shaft = StaffPoseMath.axis(staffLocalMatrix);
         local.popPose();
 
         // Draw the staff: camera rotation first, then the view-space matrix.
@@ -201,20 +185,20 @@ public final class OwnFirstPersonArm {
                     + (StaffRenderConfig.fpLeftCastYaw - StaffRenderConfig.fpLeftRestYaw) * gripW;
             float lt = StaffRenderConfig.fpLeftRestTwist
                     + (StaffRenderConfig.fpLeftCastTwist - StaffRenderConfig.fpLeftRestTwist) * gripW;
+            // The mirrored first-person chain makes local Z the sweep across
+            // the screen and local Y the twist around the arm's long axis.
             model.leftArm.xRot = (float) Math.toRadians(lp);
-            model.leftArm.yRot = (float) Math.toRadians(ly);
-            model.leftArm.zRot = (float) Math.toRadians(lt);
+            model.leftArm.yRot = (float) Math.toRadians(lt);
+            model.leftArm.zRot = (float) Math.toRadians(ly);
             if (model.leftSleeve != null) model.leftSleeve.copyFrom(model.leftArm);
 
-            // Where the FIST would sit on the untouched mirrored chain. The part
-            // origin is at the shoulder; the visible hand is twelve model pixels
-            // down the arm, so placing the origin on the shaft leaves the fist
-            // 0.75 blocks short — which is exactly what "не дотягивается" was.
+            // Probe the visible palm, not the end of an imaginary longer cube.
             PoseStack probe = new PoseStack();
             leftArmChain(probe);
             probe.pushPose();
             model.leftArm.translateAndRotate(probe);
             probe.translate(0.0F, FIST_ALONG_ARM, 0.0F);
+            probe.translate(-handX, 0, 0);
             Vector3f naturalFist = probe.last().pose().getTranslation(new Vector3f());
             probe.popPose();
 
@@ -228,13 +212,13 @@ public final class OwnFirstPersonArm {
                     StaffRenderConfig.fpLeftStowX,
                     StaffRenderConfig.fpLeftStowY,
                     StaffRenderConfig.fpLeftStowZ));
-            float approach = StaffRenderConfig.catchCurve
-                    ? StaffCatch.reach(phase, StaffRenderConfig.catchWindup) : phase;
-            approach = Math.max(0.0F, Math.min(1.0F, approach));
+            float approach = StaffPoseMath.ease(phase);
             Vector3f target = stow.lerp(onShaft, approach);
+            // The support offsets describe the entry path only. Keeping an X
+            // offset at full aim left the visible fist beside the real shaft.
             Vector3f shift = target.sub(naturalFist).add(new Vector3f(
                     StaffRenderConfig.fpLeftX, StaffRenderConfig.fpLeftY,
-                    StaffRenderConfig.fpLeftZ));
+                    StaffRenderConfig.fpLeftZ).mul(1.0F - approach));
 
             PoseStack left = new PoseStack();
             left.mulPose(event.getCamera().rotation());
@@ -296,16 +280,15 @@ public final class OwnFirstPersonArm {
     }
 
     /** Vanilla first-person arm placement for the main hand. */
-    private static void rightArmChain(PoseStack pose) {
+    private static void rightArmChain(PoseStack pose, float phase) {
         // At rest the hand sits on the right, where vanilla keeps it. Only the
         // cast pulls it inward to the staff grip, smoothly with the beat.
-        float beat = StaffItemRenderer.playerCastPhase();
-        float smooth = beat * beat * (3.0F - 2.0F * beat);
+        float smooth = StaffPoseMath.ease(phase);
         float armX = StaffRenderConfig.fpArmX
                 + (StaffRenderConfig.fpArmXCast - StaffRenderConfig.fpArmX) * smooth;
         pose.translate(0.64F + armX + StaffRenderConfig.fpSceneX,
-                -0.6F + StaffRenderConfig.fpArmY,
-                -0.72F + StaffRenderConfig.fpArmZ);
+                -0.6F + StaffRenderConfig.fpArmY + .14F * smooth,
+                -0.72F + StaffRenderConfig.fpArmZ - .16F * (1 - smooth));
         pose.mulPose(Axis.YP.rotationDegrees(45.0F));
         pose.translate(-1.0F / 16.0F, 3.6F / 16.0F, 3.5F / 16.0F);
         pose.mulPose(Axis.ZP.rotationDegrees(120.0F));

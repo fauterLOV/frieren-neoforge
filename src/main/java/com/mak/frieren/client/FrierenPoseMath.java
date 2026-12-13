@@ -49,7 +49,7 @@ public final class FrierenPoseMath {
         float sign = left ? 1.0F : -1.0F;
         Vector3f shoulder = torso().transformPosition(new Vector3f(sign * 5.0F / 16.0F,
                 (slim ? 2.5F : 2.0F) / 16.0F, 0.0F)).mul(16.0F);
-        Vector3f target = new Vector3f(sign * LEG_X, KNEE_Y - 3.5F, KNEE_Z);
+        Vector3f target = new Vector3f(sign * LEG_X, KNEE_Y - 2.65F, KNEE_Z - 0.30F);
         Vector3f palm = palmLocal(left, slim);
         Vector3f direction = new Vector3f(target).sub(shoulder);
         float distance = direction.length();
@@ -57,7 +57,9 @@ public final class FrierenPoseMath {
         float along = (ELBOW_Y * ELBOW_Y - palm.lengthSquared() + distance * distance)
                 / (2.0F * distance);
         float height = (float) Math.sqrt(Math.max(0.0F, ELBOW_Y * ELBOW_Y - along * along));
-        Vector3f pole = new Vector3f(sign * 0.55F, 1.0F, 0.15F);
+        // Elbows outside the knees, not below them: the old downward pole made
+        // both forearms point up toward the mouth like a praying pose.
+        Vector3f pole = new Vector3f(sign, 0.15F, 0.0F);
         pole.sub(new Vector3f(direction).mul(pole.dot(direction))).normalize();
         Vector3f elbow = new Vector3f(shoulder).fma(along, direction).fma(height, pole);
         Quaternionf upper = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),

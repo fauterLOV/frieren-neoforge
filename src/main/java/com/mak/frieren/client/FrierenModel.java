@@ -34,6 +34,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
     private final ModelPart rightSeatedSleeve;
     private final ModelPart leftSeatedSleeve;
     private final boolean slimArms;
+    private org.joml.Matrix4f heldStaff;
     private static int sitHeartbeat;
 
     /** Same skin/skeleton as PlayerModel, but each arm has an actual elbow. */
@@ -107,6 +108,8 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         // Restore the baked skeleton, including the new elbow children. Sitting
         // may move the hips, but none of those changes may leak into fly/cast.
         resetSeatedGeometry();
+        heldStaff = null;
+        StaffRenderConfig.ensureLoaded();
 
         // Test poses reuse the exact same animation methods as the real
         // actions. They only force the state that would normally come from
@@ -116,9 +119,8 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         if (forced != com.mak.frieren.entity.FrierenEntity.TestPose.OFF) {
             boolean testWalk = forced == FrierenEntity.TestPose.WALK;
             float testSwing = testWalk ? 0.65F : 0.0F;
-            super.setupAnim(entity, testWalk ? ageInTicks * 0.65F : 0.0F,
-                    testSwing, ageInTicks, 0.0F, 0.0F);
-            restoreArmPivots();
+            holdStandPose();
+            if (testWalk) holdWalkPose(ageInTicks * 0.65F, testSwing);
             switch (forced) {
                 case STAND -> holdStandPose();
                 case WALK -> { }
@@ -127,6 +129,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
                 case FLY -> holdAirbornePose();
                 default -> { }
             }
+            syncClothing();
             return;
         }
 
@@ -151,25 +154,33 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         }
 
         if (entity.isCastingNow()) {
-            float phase = entity.visualCastPhase();
-            // Legs and the free arm first. This used to run *last* and overwrite
-            // the casting arm with the hovering pose, so an airborne Frieren
-            // rotated the staff with an arm still hanging at her side — the staff
-            // looked like it was floating in front of her chest.
-            if (entity.isAirborne()) holdAirbornePose();
-
-            holdCastPose(phase);
+            float phase = com.mak.frieren.util.StaffAimState.phase(entity, ageInTicks - entity.tickCount);
+            if (entity.isAirborne()) {
+                holdAirborneLegs();
+                holdStaffPose(phase, headPitch, netHeadYaw, true);
+                braceTorso(phase);
+            } else holdCastPose(phase, headPitch, netHeadYaw);
+            syncClothing();
             return;
         }
 
         if (entity.isAirborne()) {
             holdAirbornePose();
+        } else if (entity.hasStaffOut()) {
+            holdStaffPose(0, headPitch, 0, false);
         }
+        syncClothing();
     }
 
     private void resetSeatedGeometry() {
         this.body.resetPose();
         this.head.resetPose();
+        this.hat.resetPose();
+        this.jacket.resetPose();
+        this.rightArm.resetPose();
+        this.leftArm.resetPose();
+        this.rightSleeve.resetPose();
+        this.leftSleeve.resetPose();
         for (ModelPart leg : new ModelPart[]{this.rightLeg, this.leftLeg, this.rightPants, this.leftPants}) {
             leg.resetPose();
             leg.getChild("lower_leg").resetPose();
@@ -194,6 +205,17 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.rightSleeve.copyFrom(this.rightArm);
         this.leftSleeve.copyFrom(this.leftArm);
     }
+
+    private void syncClothing() {
+        this.hat.copyFrom(this.head);
+        this.jacket.copyFrom(this.body);
+        this.rightSleeve.copyFrom(this.rightArm);
+        this.leftSleeve.copyFrom(this.leftArm);
+        this.rightPants.copyFrom(this.rightLeg);
+        this.leftPants.copyFrom(this.leftLeg);
+    }
+
+    public org.joml.Matrix4f heldStaffTransform() { return heldStaff; }
 
     private void setSeatedArms(boolean seated) {
         this.rightArm.skipDraw = this.leftArm.skipDraw = seated;
@@ -246,27 +268,44 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.hat.copyFrom(this.head);
     }
 
-    /** Shared by real casting and its phase-1 inspection pose. */
-    private void holdCastPose(float phase) {
-        float eased = StaffPoseMath.ease(phase);
-        StaffRenderConfig.Pose shape = StaffRenderConfig.of(true);
-        this.rightArm.xRot = shape.armX(eased);
-        this.rightArm.yRot = -0.10F * eased;
-        this.rightArm.zRot = shape.armZ(eased);
-        this.rightSleeve.copyFrom(this.rightArm);
+    private void holdWalkPose(float swing, float amount) {
+        this.rightLeg.xRot = (float) Math.cos(swing * 0.6662F) * 1.4F * amount;
+        this.leftLeg.xRot = (float) Math.cos(swing * 0.6662F + Math.PI) * 1.4F * amount;
+        this.rightArm.xRot = (float) Math.cos(swing * 0.6662F + Math.PI) * amount;
+        this.leftArm.xRot = (float) Math.cos(swing * 0.6662F) * amount;
+        syncClothing();
+    }
 
-        if (shape.leftHand) {
-            this.leftArm.xRot = shape.leftArmX(phase);
-            this.leftArm.yRot = shape.leftArmY(phase);
-            this.leftArm.zRot = shape.leftArmZ(phase);
-            StaffHandFit.fit(this.leftArm, this.rightArm, shape, true, phase);
-            this.leftSleeve.copyFrom(this.leftArm);
-            this.rightSleeve.copyFrom(this.rightArm);
-        }
-        this.body.xRot = 0.05F * eased;
-        this.body.yRot = -0.12F * eased + StaffHandFit.torsoYaw(phase);
-        this.jacket.copyFrom(this.body);
-        this.hat.copyFrom(this.head);
+    /** Shared by real casting and its phase-1 inspection pose. */
+    private void holdCastPose(float phase) { holdCastPose(phase, 0, 0); }
+
+    private void holdCastPose(float phase, float pitch, float yaw) {
+        holdStaffPose(phase, pitch, yaw, false);
+        braceTorso(phase);
+        float weight = StaffPoseMath.ease(phase);
+        this.rightLeg.zRot = 0.10F * weight;
+        this.leftLeg.zRot = -0.10F * weight;
+        this.rightLeg.xRot += 0.05F * weight;
+        this.leftLeg.xRot -= 0.035F * weight;
+        syncClothing();
+    }
+
+    private void braceTorso(float phase) {
+        float weight = StaffPoseMath.ease(phase);
+        this.body.xRot = .10F * weight;
+        this.body.yRot = StaffHandFit.torsoYaw(phase);
+        this.body.zRot = .025F * weight;
+    }
+
+    private void holdStaffPose(float phase, float pitch, float yaw, boolean airborne) {
+        StaffGripPose.Pose grip = StaffGripPose.thirdPerson(this.slimArms, phase,
+                (float) Math.toRadians(pitch), (float) Math.toRadians(yaw),
+                StaffRenderConfig.scale / FrierenRenderer.SCALE, airborne);
+        org.joml.Vector3f r = StaffPoseMath.eulerZYX(grip.right());
+        org.joml.Vector3f l = StaffPoseMath.eulerZYX(grip.left());
+        this.rightArm.setRotation(r.x, r.y, r.z);
+        this.leftArm.setRotation(l.x, l.y, l.z);
+        this.heldStaff = StaffGripPose.itemTransform(grip, this.slimArms);
     }
 
     /**
@@ -332,6 +371,12 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
 
     /** A still, slightly tucked stance: nothing swings, nothing twitches. */
     private void holdAirbornePose() {
+        holdAirborneLegs();
+        holdStaffPose(0, 0, 0, true);
+        syncClothing();
+    }
+
+    private void holdAirborneLegs() {
         this.rightLeg.xRot = 0.22F;
         this.leftLeg.xRot = 0.05F;
         this.rightLeg.yRot = 0.0F;
@@ -339,30 +384,6 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.rightLeg.zRot = 0.0F;
         this.leftLeg.zRot = 0.0F;
 
-        this.rightArm.xRot = -0.35F;
-        this.leftArm.xRot = -0.35F;
-        this.rightArm.yRot = -0.10F;
-        this.leftArm.yRot = 0.10F;
-        this.rightArm.zRot = 0.16F;
-        this.leftArm.zRot = -0.16F;
-
-        // Flying is not casting: both arms must have normal, equal length.
-        this.rightArm.yScale = 1.0F;
-        this.leftArm.yScale = 1.0F;
-        this.rightSleeve.yScale = 1.0F;
-        this.leftSleeve.yScale = 1.0F;
-
-        this.rightSleeve.xRot = this.rightArm.xRot;
-        this.rightSleeve.zRot = this.rightArm.zRot;
-        this.rightSleeve.yRot = this.rightArm.yRot;
-        this.leftSleeve.yRot = this.leftArm.yRot;
-        this.leftSleeve.xRot = this.leftArm.xRot;
-        this.leftSleeve.zRot = this.leftArm.zRot;
-        this.rightPants.xRot = this.rightLeg.xRot;
-        this.leftPants.xRot = this.leftLeg.xRot;
-        this.rightPants.yRot = 0.0F;
-        this.leftPants.yRot = 0.0F;
-        this.rightPants.zRot = 0.0F;
-        this.leftPants.zRot = 0.0F;
+        this.body.setRotation(0.0F, 0.0F, 0.0F);
     }
 }
