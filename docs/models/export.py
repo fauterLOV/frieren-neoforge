@@ -1,5 +1,6 @@
 """Regenerate the static GLB and GitHub STL previews: Python 3 + numpy."""
 from pathlib import Path
+from base64 import b64encode
 import json
 import struct
 import numpy as np
@@ -132,3 +133,6 @@ def export(name, quads):
 if __name__ == '__main__':
     export('Frieren-with-staff', [*character(model['outliner']), *rod(True)])
     export('Staff', rod(False))
+    template = (HERE / 'viewer.html').read_text(encoding='utf8')
+    data = b64encode((HERE / 'Frieren-with-staff.glb').read_bytes()).decode('ascii')
+    (HERE / 'Frieren-3D.html').write_text(template.replace('__GLB__', data), encoding='utf8')

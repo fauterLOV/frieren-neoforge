@@ -14,7 +14,9 @@
   <a href="docs/models/Staff.stl"><img src="docs/models/Staff.png" height="360" alt="Посох с кристаллом — открыть 3D"></a>
 </p>
 
-Нажми на изображение, чтобы вращать модель на GitHub. Для просмотра в цвете скачай [Фрирен с посохом](docs/models/Frieren-with-staff.glb) или [посох отдельно](docs/models/Staff.glb) и открой GLB в Blender. [Исходники Blockbench и описание моделей](docs/models/).
+**[Скачать цветную 3D-модель для браузера](https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.5/Frieren-3D.html)** · Открой скачанный HTML и вращай мышью. Кнопка «Посох» показывает его отдельно. Все текстуры внутри файла.
+
+Нажатие на картинку открывает одноцветный STL на GitHub. [Модели для Blender и Blockbench](docs/models/).
 
 ## Сундуки, печка и мимики
 

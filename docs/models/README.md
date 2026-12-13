@@ -1,5 +1,7 @@
 # Фрирен и посох · 1.5.0-beta.5
 
+**[Скачать просмотрщик с текстурами](https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.5/Frieren-3D.html)**. Открой `Frieren-3D.html` в браузере. Перетаскивание или стрелки поворачивают модель, колесо меняет масштаб, двойной щелчок возвращает исходный вид. Работает без интернета.
+
 | Модель | Вращать на GitHub | С текстурами | Редактировать |
 | --- | --- | --- | --- |
 | Фрирен с посохом | [STL](Frieren-with-staff.stl) | [GLB](Frieren-with-staff.glb) | [Персонаж в Blockbench](Frieren.bbmodel) |

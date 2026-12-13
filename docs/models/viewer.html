@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Фрирен и посох · 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111723;color:#f2f0ef;font:15px system-ui,sans-serif;overflow:hidden}
+main{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 52%,#33435b,#182131 56%,#101621)}
+header,footer,nav{display:flex;align-items:center;gap:8px;justify-content:space-between}header,footer{padding:18px 4vw}
+h1{font:normal clamp(19px,3vw,30px) Georgia,serif;margin:0;color:#f9e5b8}small{display:block;font:11px system-ui;letter-spacing:.2em;color:#c5cddd;margin-bottom:5px}
+button{cursor:pointer;font:inherit;border:1px solid #ffffff36;color:inherit;border-radius:9px;background:#172132;padding:10px 15px;min-height:42px;touch-action:manipulation}
+button:hover{background:#36445a}button[aria-pressed=true]{background:#f4dfb1;color:#1e2332;border-color:#f4dfb1}
+section{position:relative;min-height:0}canvas{width:100%;height:100%;position:absolute;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#error{position:absolute;inset:40% 8% auto;text-align:center}footer{color:#d2dae7;font-size:14px}footer button{font-size:16px;min-width:44px}
+@media(max-width:660px){header,footer{flex-direction:column;padding:12px;gap:10px}small{display:none}footer span{font-size:12px}button{padding:8px 12px}}
+</style>
+<main>
+<header><h1><small>THE LAST JOURNEY · 3D</small>Фрирен и посох</h1>
+<nav aria-label="Модель"><button aria-pressed="true" id="both">Фрирен с посохом</button><button aria-pressed="false" id="rod">Посох</button></nav></header>
+<section><canvas tabindex="0" aria-label="3D-модель. Для вращения используйте мышь или стрелки."></canvas><div id="error">Загрузка…</div></section>
+<footer><span>Перетаскивание — поворот · Колесо или два пальца — масштаб</span>
+<nav aria-label="Камера"><button id="minus" aria-label="Отдалить">−</button><button id="reset">Сбросить</button><button id="plus" aria-label="Приблизить">+</button></nav></footer>
+</main>
+<script>
+'use strict';
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+// This small reader targets the unindexed, world-space triangles produced by export.py.
+async function load(){
+  const embedded='__GLB__';
+  const bytes=embedded.startsWith('_')?new Uint8Array(await (await fetch('Frieren-with-staff.glb')).arrayBuffer()):Uint8Array.from(atob(embedded),c=>c.charCodeAt(0));
+  const size=new DataView(bytes.buffer).getUint32(12,true);
+  const gltf=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+size)));
+  function view(index){const v=gltf.bufferViews[index],start=28+size+v.byteOffset;return bytes.subarray(start,start+v.byteLength)}
+  function attr(index){const b=view(gltf.accessors[index].bufferView);return new Float32Array(b.buffer,b.byteOffset,b.byteLength/4)}
+  const textures=await Promise.all(gltf.images.map(async image=>{
+    const bmp=await createImageBitmap(new Blob([view(image.bufferView)],{type:'image/png'}));
+    const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+    const g=c.getContext('2d');g.drawImage(bmp,0,0);bmp.close();return g.getImageData(0,0,c.width,c.height);
+  }));
+  return gltf.meshes.map(m=>{
+    const p=m.primitives[0],a=p.attributes;
+    return {rod:m.name.startsWith('staff_'),pos:attr(a.POSITION),uv:attr(a.TEXCOORD_0),tex:textures[p.material]};
+  });
+}
+let meshes,solo=false,yaw,pitch,zoom,frame,depth,queued=false;
+function reset(){yaw=-.33;pitch=.12;zoom=1;request()}
+function request(){if(!queued){queued=true;requestAnimationFrame(draw)}}
+function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  const s=Math.min(devicePixelRatio,Math.sqrt(3200000/(w*h)));
+  canvas.width=Math.round(w*s);canvas.height=Math.round(h*s);
+  frame=ctx.createImageData(canvas.width,canvas.height);depth=new Float32Array(canvas.width*canvas.height);request();
+}
+// Orthographic projection, nearest texels, alpha cutout and a depth buffer, also usable without WebGL.
+function draw(){
+  queued=false;if(!meshes||!frame)return;
+  const {width:w,height:h,data:rgba}=frame;
+  rgba.fill(0);depth.fill(-Infinity);
+  const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  const projected=[];
+  for(const m of meshes){
+    if(solo&&!m.rod)continue;
+    const a=m.pos,p=new Float32Array(a.length);
+    for(let i=0;i<a.length;i+=3){
+      const x=c*a[i]+s*a[i+2],z=-s*a[i]+c*a[i+2],y=-u*a[i+1]+v*z;
+      p[i]=x;p[i+1]=y;p[i+2]=v*a[i+1]+u*z;
+      minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+    }
+    projected.push({p,uv:m.uv,t:m.tex});
+  }
+  const scale=.94*zoom*Math.min(w/(maxX-minX),h/(maxY-minY)),ox=(w-(minX+maxX)*scale)/2,oy=(h-(minY+maxY)*scale)/2;
+  for(const {p,uv,t} of projected){
+    for(let i=0;i<p.length;i+=3){p[i]=ox+p[i]*scale;p[i+1]=oy+p[i+1]*scale;p[i+2]*=scale}
+    for(let j=0,k=0;j<p.length;j+=9,k+=6){
+      const x=p[j],y=p[j+1],z=p[j+2],a=p[j+3]-x,b=p[j+4]-y,e=p[j+5]-z,d=p[j+6]-x,f=p[j+7]-y,g=p[j+8]-z;
+      const nz=a*f-b*d;if(Math.abs(nz)<1e-6)continue;
+      const nx=b*g-e*f,ny=e*d-a*g;
+      const light=.67+.38*Math.abs(-.38*nx-.57*ny+.73*nz)/Math.hypot(nx,ny,nz);
+      const left=Math.max(0,Math.floor(x+Math.min(0,a,d))),right=Math.min(w,Math.ceil(x+Math.max(0,a,d)));
+      const top=Math.max(0,Math.floor(y+Math.min(0,b,f))),bottom=Math.min(h,Math.ceil(y+Math.max(0,b,f)));
+      for(let row=top;row<bottom;row++)for(let col=left;col<right;col++){
+        const dx=col+.5-x,dy=row+.5-y,A=(dx*f-dy*d)/nz,B=(dy*a-dx*b)/nz,C=1-A-B;
+        if(A<0||B<0||C<0)continue;
+        const idx=row*w+col,Z=z+e*A+g*B;if(Z<=depth[idx])continue;
+        const tx=Math.min(t.width-1,Math.floor(t.width*(C*uv[k]+A*uv[k+2]+B*uv[k+4])));
+        const ty=Math.min(t.height-1,Math.floor(t.height*(C*uv[k+1]+A*uv[k+3]+B*uv[k+5])));
+        const src=(ty*t.width+tx)*4;if(t.data[src+3]<128)continue;
+        depth[idx]=Z;const dst=idx*4;
+        for(let l=0;l<3;l++)rgba[dst+l]=t.data[src+l]*light;
+        rgba[dst+3]=255;
+      }
+    }
+  }
+  ctx.putImageData(frame,0,0);
+}
+function spin(dx,dy){yaw+=dx;pitch=Math.max(-1.56,Math.min(1.56,pitch+dy));request()}
+function magnify(ratio){zoom=Math.max(.4,Math.min(4,zoom*ratio));request()}
+const pointers=new Map();
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+canvas.onpointermove=e=>{
+  const prev=pointers.get(e.pointerId);if(!prev)return;
+  pointers.set(e.pointerId,e);
+  if(pointers.size===1)spin((e.clientX-prev.clientX)*.011,(e.clientY-prev.clientY)*.009);
+  if(pointers.size===2){const other=[...pointers.values()].find(p=>p!==e),dist=p=>Math.max(1,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY));magnify(dist(e)/dist(prev))}
+};
+canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))};
+canvas.ondblclick=reset;
+document.onkeydown=e=>{const dirs={ArrowLeft:[-.16,0],ArrowRight:[.16,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};if(dirs[e.key])spin(...dirs[e.key]);if(e.key==='Escape')reset()};
+$('minus').onclick=()=>magnify(.8);$('plus').onclick=()=>magnify(1.25);$('reset').onclick=reset;
+for(const id of ['both','rod'])$(id).onclick=()=>{solo=id==='rod';$('both').setAttribute('aria-pressed',!solo);$('rod').setAttribute('aria-pressed',solo);reset()};
+new ResizeObserver(resize).observe(canvas);
+load().then(data=>{meshes=data;$('error').remove();reset()}).catch(err=>{$('error').textContent='Откройте файл Frieren-3D.html из релиза.';console.error(err)});
+</script>
+</html>
