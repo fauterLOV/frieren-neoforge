@@ -82,7 +82,7 @@ try {
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
         Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
-        Select-String 'CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PASS|CLIENT_FAIL|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+        Select-String 'CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }

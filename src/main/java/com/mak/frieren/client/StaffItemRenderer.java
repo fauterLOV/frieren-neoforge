@@ -345,7 +345,7 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
             // used.
             captureAnchor(pose, holderId());
 
-            StaffModel.get().renderWith(pose, buffer, light, StaffRenderConfig.thickness);
+            StaffTeleportClient.renderHeld(pose, buffer, light, holderId());
             pose.popPose();
             return;
         }
@@ -382,7 +382,8 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
             captureAnchor(pose, holderId());
         }
 
-        StaffModel.get().renderWith(pose, buffer, light, StaffRenderConfig.thickness);
+        if (!frieren && holder != null) StaffTeleportClient.renderHeld(pose, buffer, light, holder.entityId());
+        else StaffModel.get().render(pose, buffer, light);
 
         pose.popPose();
     }

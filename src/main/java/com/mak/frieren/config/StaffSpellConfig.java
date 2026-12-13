@@ -24,6 +24,7 @@ import java.util.List;
  */
 public final class StaffSpellConfig {
 
+    public static final String ZOLTRAAK = "frierenvoid:zoltraak";
     public static final String DEFENSE = "frierenvoid:defense";
 
     public record Slot(String id, int level, String name) {
@@ -70,7 +71,7 @@ public final class StaffSpellConfig {
             if (config.spells.stream().noneMatch(slot -> StaffFlightSpell.isSpell(slot.id()))) {
                 int insertAt = 1;
                 for (int i = 0; i < config.spells.size(); i++) {
-                    if (config.spells.get(i).id().equals("frierenvoid:zoltraak")) { insertAt = i + 1; break; }
+                    if (config.spells.get(i).id().equals(ZOLTRAAK)) { insertAt = i + 1; break; }
                 }
                 config.spells.add(insertAt, flightSlot());
                 if (config.selected >= insertAt) config.selected++;
@@ -159,7 +160,7 @@ public final class StaffSpellConfig {
         c.enabled = true;
         c.selected = 0;
         c.spells = new ArrayList<>();
-        c.spells.add(new Slot("frierenvoid:zoltraak", 1, "Зольтраак"));
+        c.spells.add(new Slot(ZOLTRAAK, 1, "Зольтраак"));
         c.spells.add(flightSlot());
         c.spells.add(defenseSlot());
         c.spells.add(new Slot("irons_spellbooks:fireball", 1, "Огненный шар"));

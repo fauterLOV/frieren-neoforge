@@ -3,6 +3,7 @@ package com.mak.frieren.client;
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.entity.FrierenEntities;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -10,6 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -24,6 +26,30 @@ public final class FrierenClient {
             ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "textures/entity/frieren.png");
 
     private FrierenClient() {}
+
+    // Frieren Spells uses Iron's Ender-school scroll. Resolve the model from
+    // the active pack, so resource packs apply to the whole row of scrolls.
+    private static final ModelResourceLocation ENDER_SCROLL = ModelResourceLocation.standalone(
+            ResourceLocation.parse("irons_spellbooks:item/scroll_ender"));
+
+    @SubscribeEvent
+    public static void loadScroll(ModelEvent.RegisterAdditional event) {
+        if (com.mak.frieren.compat.Compat.ironSpellsLoaded()) event.register(ENDER_SCROLL);
+    }
+
+    @SubscribeEvent
+    public static void matchScroll(ModelEvent.ModifyBakingResult event) {
+        var models = event.getModels();
+        var scroll = models.get(ENDER_SCROLL);
+        if (scroll != null && scroll != models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT)) {
+            models.put(ModelResourceLocation.inventory(ResourceLocation.parse("frieren:flight_scroll")), scroll);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
+        event.register(StaffTeleportClient.TELEPORT);
+    }
 
     @SubscribeEvent
     public static void onLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

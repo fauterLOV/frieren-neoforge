@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.function.Consumer;
 import java.util.Map;
+import java.util.List;
 import java.util.WeakHashMap;
 
 import com.mak.frieren.compat.Compat;
@@ -42,6 +44,13 @@ public class StaffItem extends SwordItem {
 
     public StaffItem() {
         super(Tiers.IRON, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(Component.translatable("item.frieren.staff.teleport", Component.keybind(StaffTeleportSpell.KEY))
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
     }
 
     /**

@@ -80,10 +80,10 @@ public final class FrierenItems {
                     .icon(() -> new ItemStack(STARTER_GRIMOIRE.get()))
                     .displayItems((params, output) -> {
                         output.accept(STARTER_GRIMOIRE.get());
+                        output.accept(FRIEREN_SPAWN_EGG.get());
                         output.accept(ZOLTRAAK_CHARGE.get());
                         output.accept(STAFF.get());
                         output.accept(FLIGHT_SCROLL.get());
-                        output.accept(FRIEREN_SPAWN_EGG.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

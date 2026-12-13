@@ -14,6 +14,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -42,6 +43,15 @@ public final class OwnFirstPersonArm {
     private OwnFirstPersonArm() {}
 
     @SubscribeEvent
+    public static void hideVanillaHand(RenderHandEvent event) {
+        // The vanilla equip animation can still be drawing the previous item
+        // for three ticks after a slot change. Do not draw it over the new hand.
+        var player = Minecraft.getInstance().player;
+        if (player != null && StaffRenderConfig.fpOwnArm && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && player.getMainHandItem().is(com.mak.frieren.item.FrierenItems.STAFF.get())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public static void onStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
 
@@ -60,8 +70,14 @@ public final class OwnFirstPersonArm {
             return;
         }
 
-        float phase = StaffItemRenderer.playerCastPhase(event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        float eased = phase * phase * (3.0F - 2.0F * phase);
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float phase = StaffItemRenderer.playerCastPhase(partial);
+        float eased = StaffPoseMath.ease(phase);
+        float flight = StaffMotion.flight(mc.player, partial);
+        float carry = flight * (1 - eased);
+        float draw = StaffMotion.draw(mc.player, partial);
+        float reachIn = (1 - draw) * (1 - eased);
+        float lift = 4 * draw * reachIn;
 
         if (!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer renderer)) {
             return;
@@ -91,14 +107,8 @@ public final class OwnFirstPersonArm {
                         + StaffRenderConfig.fpRightAim * eased);
         model.rightArm.yRot = (float) Math.toRadians(StaffRenderConfig.fpArmTwist)
                 - 0.10F * eased;
-        model.rightArm.zRot = shape.armZ(eased);
+        model.rightArm.zRot = shape.armZ(eased) + .15F * carry + .28F * lift;
         model.rightSleeve.copyFrom(model.rightArm);
-
-        // The right arm: vanilla first-person chain, with fpArm* pulling it toward
-        // the middle of the screen instead of parking it against the right edge.
-        PoseStack pose = new PoseStack();
-        pose.mulPose(event.getCamera().rotation());
-        rightArmChain(pose, phase);
 
         ResourceLocation skin = mc.player.getSkin().texture();
         var buffers = mc.renderBuffers().bufferSource();
@@ -108,28 +118,30 @@ public final class OwnFirstPersonArm {
         int light = renderer.getPackedLightCoords(mc.player,
                 event.getPartialTick().getGameTimeDeltaPartialTick(false));
 
-        pose.pushPose();
-        model.rightArm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)),
-                light, OverlayTexture.NO_OVERLAY);
-        model.rightSleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)),
-                light, OverlayTexture.NO_OVERLAY);
-        pose.popPose();
-        buffers.endBatch();
-
-        // The same chain WITHOUT the camera rotation, so the grip and the shaft
-        // axis are measured in view space and stay fixed as the head turns.
+        // Measure the palm before translating the rig. The wrist, staff and
+        // crystal must follow the same path throughout equip and takeoff.
         PoseStack local = new PoseStack();
         rightArmChain(local, phase);
-        local.pushPose();
         model.rightArm.translateAndRotate(local);
         // The staff is held by the fist, not by the shoulder-side part origin.
         local.translate(0.0F, FIST_ALONG_ARM, 0.0F);
-        float handX = model.rightArm.getInitialPose().y > 2.25F ? -0.5F / 16.0F : -1.0F / 16.0F;
+        boolean slim = model.rightArm.getInitialPose().y > 2.25F;
+        float handX = slim ? -0.5F / 16.0F : -1.0F / 16.0F;
         local.translate(handX, 0, 0);
         local.translate(StaffRenderConfig.fpGripX, StaffRenderConfig.fpGripY,
                 StaffRenderConfig.fpGripZ);
         Vector3f grip = local.last().pose().getTranslation(new Vector3f());
-        local.popPose();
+        Vector3f targetGrip = new Vector3f(grip).lerp(new Vector3f(.30F + StaffRenderConfig.fpSceneX, -.57F, -1.09F), carry)
+                .add(.19F * reachIn, -.64F * reachIn + .15F * lift, .08F * reachIn);
+        Vector3f shiftRight = new Vector3f(targetGrip).sub(grip);
+        grip = targetGrip;
+        PoseStack pose = new PoseStack();
+        pose.mulPose(event.getCamera().rotation());
+        pose.translate(shiftRight.x, shiftRight.y, shiftRight.z);
+        rightArmChain(pose, phase);
+        model.rightArm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
+        model.rightSleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        buffers.endBatch();
 
         // Staff angle: upright at rest, laid along the forearm during the cast.
         float staffX = StaffRenderConfig.fpStaffRestRotX
@@ -139,12 +151,6 @@ public final class OwnFirstPersonArm {
         float staffZ = StaffRenderConfig.fpStaffRestRotZ
                 + (StaffRenderConfig.fpStaffRotZ - StaffRenderConfig.fpStaffRestRotZ) * eased;
 
-        local.pushPose();
-        model.rightArm.translateAndRotate(local);
-        local.translate(0.0F, FIST_ALONG_ARM, 0.0F);
-        local.translate(handX, 0, 0);
-        local.translate(StaffRenderConfig.fpGripX, StaffRenderConfig.fpGripY,
-                StaffRenderConfig.fpGripZ);
         local.mulPose(Axis.ZP.rotationDegrees(staffZ));
         local.mulPose(Axis.YP.rotationDegrees(staffY));
         local.mulPose(Axis.XP.rotationDegrees(staffX));
@@ -154,27 +160,25 @@ public final class OwnFirstPersonArm {
         // the old code applied it in the hand's frame and the gem ended up in the
         // upper-left corner while the simulation (which rotated in view space)
         // insisted it pointed at the crosshair.
-        Matrix4f staffLocalMatrix = new Matrix4f(local.last().pose());
+        Matrix4f staffLocalMatrix = new Matrix4f(local.last().pose()).setTranslation(grip);
         if (phase > 0.0F && StaffRenderConfig.fpStaffAim > 0.0F) {
             // Rebuild T(grip) * R: the grip must not rotate around the origin.
             staffLocalMatrix = StaffPoseMath.aimAtView(staffLocalMatrix, grip, eased * StaffRenderConfig.fpStaffAim);
         }
 
-        Vector3f shaft = StaffPoseMath.axis(staffLocalMatrix);
-        local.popPose();
+        var view = StaffGripPose.firstPerson(staffLocalMatrix, slim, phase, flight,
+                StaffRenderConfig.scale, StaffRenderConfig.fpScale, StaffRenderConfig.fpLeftShaft);
 
         // Draw the staff: camera rotation first, then the view-space matrix.
         PoseStack staffPose = new PoseStack();
         staffPose.mulPose(event.getCamera().rotation());
-        staffPose.mulPose(staffLocalMatrix);
-        staffPose.scale(StaffRenderConfig.fpScale, StaffRenderConfig.fpScale,
-                StaffRenderConfig.fpScale);
-        StaffModel.get().renderWith(staffPose, buffers, light, StaffRenderConfig.thickness);
+        staffPose.mulPose(view.staff());
+        StaffTeleportClient.renderHeld(staffPose, buffers, light, mc.player.getId());
         buffers.endBatch();
 
-        // Second hand, only while casting. Its target is a point on the staff
-        // shaft, so both hands travel together as the staff swings to the aim.
-        if (StaffRenderConfig.fpLeftHand && phase > 0.0F && model.leftArm != null) {
+        // In flight the support hand is already on the shaft. Sliding it along
+        // the wood avoids a second catch each time the player aims in the air.
+        if (StaffRenderConfig.fpLeftHand && (phase > 0 || flight > 0)) {
             float reach = StaffRenderConfig.catchCurve
                     ? StaffCatch.reach(phase, StaffRenderConfig.catchWindup) : phase;
             float gripW = StaffRenderConfig.catchCurve
@@ -185,6 +189,8 @@ public final class OwnFirstPersonArm {
                     + (StaffRenderConfig.fpLeftCastYaw - StaffRenderConfig.fpLeftRestYaw) * gripW;
             float lt = StaffRenderConfig.fpLeftRestTwist
                     + (StaffRenderConfig.fpLeftCastTwist - StaffRenderConfig.fpLeftRestTwist) * gripW;
+            lp += (-24F - lp) * carry;
+            ly += (8F - ly) * carry;
             // The mirrored first-person chain makes local Z the sweep across
             // the screen and local Y the twist around the arm's long axis.
             model.leftArm.xRot = (float) Math.toRadians(lp);
@@ -205,15 +211,13 @@ public final class OwnFirstPersonArm {
             // The hand must not materialise in the middle of the screen. It
             // starts tucked down/right near the visible fist and travels to the
             // shaft as the catch rises, so the eye follows the motion inward.
-            Vector3f onShaft = new Vector3f(grip)
-                    .add(new Vector3f(shaft).mul(
-                            StaffRenderConfig.fpLeftShaft * StaffRenderConfig.fpScale));
             Vector3f stow = new Vector3f(grip).add(new Vector3f(
                     StaffRenderConfig.fpLeftStowX,
                     StaffRenderConfig.fpLeftStowY,
                     StaffRenderConfig.fpLeftStowZ));
-            float approach = StaffPoseMath.ease(phase);
-            Vector3f target = stow.lerp(onShaft, approach);
+            stow.lerp(new Vector3f(-.62F, -1.28F, -.96F), StaffPoseMath.ease(flight * 5));
+            float approach = 1 - (1 - eased) * (1 - StaffPoseMath.ease((flight - .15F) / .78F));
+            Vector3f target = stow.lerp(view.support(), approach);
             // The support offsets describe the entry path only. Keeping an X
             // offset at full aim left the visible fist beside the real shaft.
             Vector3f shift = target.sub(naturalFist).add(new Vector3f(
@@ -242,21 +246,7 @@ public final class OwnFirstPersonArm {
                     grip.x, grip.y, grip.z, Math.round(u * 100), Math.round(v * 100));
         }
 
-        // The beam must leave the crystal, not the eye. The eye anchor made the
-        // held staff look detached: the shot came from the middle of the screen.
-        StaffModel mesh = StaffModel.get();
-        org.joml.Vector4f gem = new org.joml.Vector4f(
-                -2.5F * mesh.unit(), mesh.gemY() * mesh.unit(), 0.0F, 1.0F);
-        gem.mul(staffPose.last().pose());
-        net.minecraft.world.phys.Vec3 camPos = event.getCamera().getPosition();
-        // staffPose already starts with camera.rotation(), so the point above is
-        // already expressed in world axes, only relative to the camera origin.
-        // Rotating it here again was a second camera transform: the anchor landed
-        // near the hand instead of on the rendered crystal, and the beam followed.
-        Vector3f world = new Vector3f(gem.x, gem.y, gem.z)
-                .add(new Vector3f((float) camPos.x, (float) camPos.y, (float) camPos.z));
-        StaffItemRenderer.setBeamAnchor(
-                new net.minecraft.world.phys.Vec3(world.x, world.y, world.z), mc.player.getId());
+        StaffItemRenderer.captureAnchorFrom(staffPose, mc.player.getId(), event.getCamera().getPosition());
         } finally {
             rightState.restore(model.rightArm);
             leftState.restore(model.leftArm);

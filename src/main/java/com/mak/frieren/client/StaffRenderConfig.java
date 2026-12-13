@@ -110,17 +110,17 @@ public final class StaffRenderConfig {
      * sleeve render types vanilla uses. Needs showFirstPersonArms=false on Iron's
      * side, otherwise two arms are drawn.
      */
-    public static boolean fpOwnArm = false;
+    public static boolean fpOwnArm = true;
 
     /** Nudges our own first-person arm toward the centre of the screen, in blocks. */
     public static float fpArmX = 0.0F;
     /** Where the same hand ends up at the staff grip during a cast. */
     public static float fpArmXCast = -0.25F;
     public static float fpArmY = -0.24F;
-    public static float fpArmZ = 0.0F;
+    public static float fpArmZ = 0.15F;
 
     /** Extra pitch on the arm part, degrees. Positive tips the hand lower. */
-    public static float fpArmPitch = 12.0F;
+    public static float fpArmPitch = 0.0F;
 
     /**
      * Extra pitch added to the right arm as the cast rises, degrees. This is the
@@ -133,7 +133,7 @@ public final class StaffRenderConfig {
      * runs along local Y, so this is yRot: it rolls the palm without moving the
      * hand's position, which is what "поворот вокруг своей оси" needs.
      */
-    public static float fpArmTwist = 0.0F;
+    public static float fpArmTwist = 10.0F;
 
     /**
      * Draw a second (left) hand in the same first-person pass as the staff arm.
@@ -187,7 +187,7 @@ public final class StaffRenderConfig {
      * arm's own matrix, so -90 used to send the gem into the screen; small values
      * lay the shaft along the forearm instead, which is the held pose we want.
      */
-    public static float fpStaffRotX = -70.0F;
+    public static float fpStaffRotX = 0.0F;
     public static float fpStaffRotY = 0.0F;
     public static float fpStaffRotZ = 0.0F;
 
@@ -303,6 +303,7 @@ public final class StaffRenderConfig {
     public static final Pose FRIEREN = new Pose();
 
     static {
+        PLAYER.armSwing = .25F;
         PLAYER.restTilt = 0.0F;
         PLAYER.castTilt = -77.0F;
 

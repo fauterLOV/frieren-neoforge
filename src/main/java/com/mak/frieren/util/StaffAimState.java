@@ -11,6 +11,8 @@ public final class StaffAimState {
     private static final Map<LivingEntity, StaffAimClock> CLOCKS = new MapMaker().weakKeys().makeMap();
     private StaffAimState() {}
 
+    public static void clear(LivingEntity entity) { CLOCKS.remove(entity); }
+
     public static void shot(LivingEntity entity) {
         CLOCKS.computeIfAbsent(entity, ignored -> new StaffAimClock()).shot(entity.tickCount);
     }

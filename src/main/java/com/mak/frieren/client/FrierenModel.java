@@ -137,7 +137,9 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         // In the air there is no walk cycle to play. She moves fast while flying,
         // and the vanilla animation read that as running — which is why her legs
         // twitched the whole time she hovered and cast.
-        float swing = entity.isAirborne() || entity.isKneeling() ? 0.0F : limbSwingAmount;
+        float partial = ageInTicks - entity.tickCount;
+        float flight = StaffMotion.flight(entity, partial);
+        float swing = entity.isKneeling() ? 0 : limbSwingAmount * (1 - flight);
         super.setupAnim(entity, limbSwing, swing, ageInTicks, netHeadYaw, headPitch);
         restoreArmPivots();
 
@@ -154,23 +156,13 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
             return;
         }
 
-        if (entity.isCastingNow()) {
-            float phase = com.mak.frieren.util.StaffAimState.phase(entity, ageInTicks - entity.tickCount);
-            if (entity.isAirborne()) {
-                holdAirborneLegs();
-                holdStaffPose(phase, headPitch, netHeadYaw, true);
-                braceTorso(phase);
-            } else holdCastPose(phase, headPitch, netHeadYaw);
-            syncClothing();
-            return;
+        float phase = com.mak.frieren.util.StaffAimState.phase(entity, partial);
+        if (entity.hasStaffOut() || entity.isAirborne()) {
+            holdStaffPose(phase, headPitch, netHeadYaw, flight, StaffMotion.draw(entity, partial));
+            if (phase > 0) braceTorso(phase);
+            stance(phase, flight);
         }
-
-        if (entity.isAirborne()) {
-            holdAirbornePose();
-        } else if (entity.hasStaffOut()) {
-            holdStaffPose(0, headPitch, 0, false);
-        }
-        if (entity.isDefending() && entity.hasStaffOut()) {
+        if (phase == 0 && entity.isDefending() && entity.hasStaffOut()) {
             // The other hand guides the ward. A simultaneous offensive cast
             // takes precedence above and keeps both palms on the shaft.
             this.leftArm.setRotation(-1.47F + (float) Math.toRadians(headPitch),
@@ -289,14 +281,19 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
     private void holdCastPose(float phase) { holdCastPose(phase, 0, 0); }
 
     private void holdCastPose(float phase, float pitch, float yaw) {
-        holdStaffPose(phase, pitch, yaw, false);
+        holdStaffPose(phase, pitch, yaw, 0, 1);
         braceTorso(phase);
-        float weight = StaffPoseMath.ease(phase);
-        this.rightLeg.zRot = 0.10F * weight;
-        this.leftLeg.zRot = -0.10F * weight;
-        this.rightLeg.xRot += 0.21F * weight;
-        this.leftLeg.xRot -= 0.19F * weight;
+        stance(phase, 0);
         syncClothing();
+    }
+
+    private void stance(float phase, float flight) {
+        float ground = 1 - flight;
+        float weight = StaffPoseMath.ease(phase) * ground;
+        this.rightLeg.setRotation(rightLeg.xRot * ground + .21F * weight + .22F * flight,
+                rightLeg.yRot * ground, .10F * weight);
+        this.leftLeg.setRotation(leftLeg.xRot * ground - .19F * weight + .05F * flight,
+                leftLeg.yRot * ground, -.10F * weight);
     }
 
     private void braceTorso(float phase) {
@@ -305,11 +302,11 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.body.zRot = -.04F * weight;
     }
 
-    private void holdStaffPose(float phase, float pitch, float yaw, boolean airborne) {
+    private void holdStaffPose(float phase, float pitch, float yaw, float flight, float draw) {
         if (phase > 0) {
             FrierenCastPose cast = FrierenCastPose.solve(slimArms, phase,
-                    (float) Math.toRadians(pitch), (float) Math.toRadians(yaw),
-                    StaffRenderConfig.scale / FrierenRenderer.SCALE, airborne, StaffHandFit.torsoYaw(1));
+                    (float) Math.toRadians(pitch), (float) Math.toRadians(net.minecraft.util.Mth.wrapDegrees(yaw)),
+                    StaffRenderConfig.scale / FrierenRenderer.SCALE, flight, draw, StaffHandFit.torsoYaw(1));
             setBentArms(true);
             this.body.yRot = cast.torsoYaw();
             poseArm(rightArm, rightForearm, cast.rear());
@@ -323,7 +320,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         }
         StaffGripPose.Pose grip = StaffGripPose.thirdPerson(this.slimArms, phase,
                 (float) Math.toRadians(pitch), (float) Math.toRadians(yaw),
-                StaffRenderConfig.scale / FrierenRenderer.SCALE, airborne);
+                StaffRenderConfig.scale / FrierenRenderer.SCALE, flight, draw);
         org.joml.Vector3f r = StaffPoseMath.eulerZYX(grip.right());
         org.joml.Vector3f l = StaffPoseMath.eulerZYX(grip.left());
         this.rightArm.setRotation(r.x, r.y, r.z);
@@ -393,19 +390,8 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
 
     /** A still, slightly tucked stance: nothing swings, nothing twitches. */
     private void holdAirbornePose() {
-        holdAirborneLegs();
-        holdStaffPose(0, 0, 0, true);
+        stance(0, 1);
+        holdStaffPose(0, 0, 0, 1, 1);
         syncClothing();
-    }
-
-    private void holdAirborneLegs() {
-        this.rightLeg.xRot = 0.22F;
-        this.leftLeg.xRot = 0.05F;
-        this.rightLeg.yRot = 0.0F;
-        this.leftLeg.yRot = 0.0F;
-        this.rightLeg.zRot = 0.0F;
-        this.leftLeg.zRot = 0.0F;
-
-        this.body.setRotation(0.0F, 0.0F, 0.0F);
     }
 }

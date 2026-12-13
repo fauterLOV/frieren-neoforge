@@ -5,6 +5,7 @@ import com.mak.frieren.config.FrierenConfig;
 import com.mak.frieren.entity.FrierenEntity;
 import com.mak.frieren.entity.FrierenSpawner;
 import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.item.StaffTeleportSpell;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,7 @@ public final class FrierenEvents {
 
         // A rejoin used to be able to slip a second copy past the old AABB check.
         FrierenSpawner.dedupe(player.serverLevel());
+        StaffTeleportSpell.remind(player);
 
         if (!FrierenConfig.spawnOnWorldStart()) return;
 
@@ -73,7 +75,10 @@ public final class FrierenEvents {
      */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) StaffFlightSpell.tick(player);
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            StaffFlightSpell.tick(player);
+            StaffTeleportSpell.tick(player);
+        }
         for (ServerLevel level : event.getServer().getAllLevels()) {
             com.mak.frieren.compat.Compat.tickProxies(level);
         }
@@ -145,12 +150,18 @@ public final class FrierenEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) StaffFlightSpell.stop(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            StaffFlightSpell.stop(player);
+            StaffTeleportSpell.cancel(player);
+        }
     }
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.getOriginal() instanceof ServerPlayer player) StaffFlightSpell.stop(player);
+        if (event.getOriginal() instanceof ServerPlayer player) {
+            StaffFlightSpell.stop(player);
+            StaffTeleportSpell.cancel(player);
+        }
     }
 
     /** After a respawn she is either beside you or in the wrong world entirely. */
@@ -159,6 +170,7 @@ public final class FrierenEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         StaffFlightSpell.stop(player);
+        StaffTeleportSpell.remind(player);
 
         FrierenEntity frieren = nearby(player);
         if (frieren == null) {

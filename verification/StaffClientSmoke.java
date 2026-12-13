@@ -2,6 +2,8 @@ package com.mak.frieren.verify;
 
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.client.StaffItemRenderer;
+import com.mak.frieren.client.StaffMotion;
+import com.mak.frieren.client.StaffTeleportClient;
 import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.entity.FrierenEntities;
@@ -15,6 +17,7 @@ import com.mak.frieren.util.StaffAimState;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
@@ -49,13 +52,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Only compiled by verify_client.ps1. Captures Minecraft's colour buffer, never the desktop. */
 @EventBusSubscriber(modid = FrierenMod.MOD_ID, value = Dist.CLIENT)
 public final class StaffClientSmoke {
-    private record View(String name, TestPose pose, float yaw, float pitch) {}
+    private record View(String name, TestPose pose, float yaw, float pitch, float aim) {
+        View(String name, TestPose pose, float yaw, float pitch) {
+            this(name, pose, yaw, pitch, Float.NaN);
+        }
+        boolean tracking() { return Float.isFinite(aim); }
+    }
     private static final View[] VIEWS = {
             new View("sit-front", TestPose.SIT, 180, 20), new View("sit-side", TestPose.SIT, 95, 20),
             new View("stand", TestPose.STAND, 180, 14), new View("walk", TestPose.WALK, 150, 14),
             new View("fly", TestPose.FLY, 145, 5), new View("cast", TestPose.CAST, 105, 14),
             new View("cast-front", TestPose.CAST, 181, 14), new View("cast-side", TestPose.CAST, 91, 14),
-            new View("cast-other", TestPose.CAST, -115, 14), new View("cast-air", TestPose.OFF, 105, 5),
+            new View("cast-other", TestPose.CAST, -115, 14),
+            new View("cast-up", TestPose.OFF, 90, 10, -31),
+            new View("cast-level", TestPose.OFF, 90, 10, 0),
+            new View("cast-down", TestPose.OFF, 90, 10, 25),
+            new View("cast-air", TestPose.OFF, 105, 5, 26),
             new View("off", TestPose.OFF, 180, 14)
     };
     private static final String RUN = System.getProperty("frieren.clientSmoke");
@@ -72,6 +84,8 @@ public final class StaffClientSmoke {
     private static volatile float lastMana;
     private static int shotsBeforeFlight;
     private static String pending;
+    private static String extraFrame;
+    private static ItemStack original;
 
     private static String key(Component component) {
         return component.getContents() instanceof TranslatableContents text ? text.getKey() : "";
@@ -158,7 +172,7 @@ public final class StaffClientSmoke {
             f.moveTo(player.getX() + shift, player.getY() + (v.pose == TestPose.FLY || airCast ? .5 : 0),
                     player.getZ() + (v.pose == TestPose.SIT ? 2.55 : 3.25), v.yaw, 0);
             f.setTestPose(v.pose);
-            if (airCast || v.name.equals("off")) {
+            if (v.tracking() || v.name.equals("off")) {
                 // Freeze flight in this fixture while exercising the ordinary (non-test) cast path.
                 var flying = FrierenEntity.class.getDeclaredField("FLYING");
                 flying.setAccessible(true);
@@ -167,7 +181,19 @@ public final class StaffClientSmoke {
                 f.getEntityData().set(flag, airCast);
                 var tick = FrierenEntity.class.getDeclaredField("lastCastTick");
                 tick.setAccessible(true);
-                if (airCast) tick.setInt(f, f.tickCount);
+                if (v.tracking()) {
+                    tick.setInt(f, f.tickCount);
+                    // A fixed target at a known elevation exercises aimAt and the
+                    // regular server -> client rotation path without moving the camera.
+                    var target = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+                    double y = f.getEyeY() - target.getEyeHeight() - 9 * Math.tan(Math.toRadians(v.aim));
+                    target.moveTo(f.getX() - 9 * Math.sin(Math.toRadians(v.yaw)), y,
+                            f.getZ() + 9 * Math.cos(Math.toRadians(v.yaw)), 0, 0);
+                    f.setTarget(target);
+                    var cooldown = FrierenEntity.class.getDeclaredField("spellCooldown");
+                    cooldown.setAccessible(true);
+                    cooldown.setInt(f, 200);
+                } else f.setTarget(null);
                 f.setYHeadRot(v.yaw);
                 f.setYBodyRot(v.yaw);
             }
@@ -215,13 +241,71 @@ public final class StaffClientSmoke {
             if (guard == null || mage.getHealth() != hp) throw new AssertionError("failed automatic shield");
             shieldId = guard.getId();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        } else if (phase == 10) {
+            var mage = world.getEntity(actorId);
+            if (mage != null) mage.discard();
+            var staff = new ItemStack(FrierenItems.STAFF.get());
+            staff.setDamageValue(15);
+            staff.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Sirius"));
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         }
         ready = VIEWS.length + phase;
     }
 
+    private static void teleport(Minecraft mc, int phase) throws ReflectiveOperationException {
+        var binding = StaffTeleportClient.TELEPORT;
+        var stack = mc.player.getMainHandItem();
+        mc.options.setCameraType(phase < 12 ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+        ++age;
+        if (phase == 10 && age == 8) {
+            if (!java.util.Arrays.asList(mc.options.keyMappings).contains(binding)
+                    || binding.getKey().getValue() != org.lwjgl.glfw.GLFW.GLFW_KEY_H)
+                throw new AssertionError("missing H key");
+            original = stack.copy();
+            if (original.getDamageValue() != 15) throw new AssertionError("wrong test staff");
+            binding.setDown(true);
+            KeyMapping.click(binding.getKey());
+        }
+        if (phase == 10 && age >= 9 && age < 14) KeyMapping.click(binding.getKey());
+        if (phase == 10 && age == 13) pending = "teleport-away";
+        if (phase == 11) {
+            if (age < 13) KeyMapping.click(binding.getKey());
+            if (age == 13) binding.setDown(false);
+            if (age == 17) {
+                if (!stack.isEmpty()) throw new AssertionError("dismissal failed or repeated while held");
+                var overlay = net.minecraft.client.gui.Gui.class.getDeclaredField("overlayMessageString");
+                overlay.setAccessible(true);
+                var msg = (Component)overlay.get(mc.gui);
+                if (msg == null || !msg.getString().contains("[" + binding.getTranslatedKeyMessage().getString() + "]"))
+                    throw new AssertionError("missing recall hint: " + msg);
+                mc.options.hideGui = false;
+                pending = "teleport-stored";
+            }
+        }
+        if (phase == 12 && age == 1) {
+            binding.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(org.lwjgl.glfw.GLFW.GLFW_KEY_J));
+            KeyMapping.resetMapping();
+            var tooltip = new java.util.ArrayList<Component>();
+            original.getItem().appendHoverText(original, net.minecraft.world.item.Item.TooltipContext.of(mc.level),
+                    tooltip, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
+            if (tooltip.stream().noneMatch(line -> line.getString().contains("[" + binding.getTranslatedKeyMessage().getString() + "]")))
+                throw new AssertionError("tooltip did not follow key rebind");
+            KeyMapping.click(binding.getKey());
+        }
+        if (phase == 12 && age >= 5 && !stack.isEmpty()) pending = "teleport-return";
+        if (phase == 13 && age == 2) extraFrame = "teleport-catch";
+        if (phase == 13 && age >= 14) {
+            if (!ItemStack.matches(stack, original) || mc.player.getInventory().countItem(FrierenItems.STAFF.get()) != 1)
+                throw new AssertionError("recall changed the item or the count");
+            FrierenMod.LOG.info("TELEPORT_CLIENT_PASS: held H, empty hand, hint, rebound key, recall and components");
+            pending = "teleport-finished";
+        }
+        if (age > 60) throw new AssertionError("teleport timeout " + phase);
+    }
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (RUN == null || finished || pending != null) return;
+        if (RUN == null || finished || pending != null || extraFrame != null) return;
         Minecraft mc = Minecraft.getInstance();
         try {
             confirmExperiment(mc);
@@ -251,12 +335,14 @@ public final class StaffClientSmoke {
             if (stage < VIEWS.length) {
                 if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
                 boolean airCast = VIEWS[stage].name.equals("cast-air");
-                if (airCast) {
-                    if (!f.isAirborne() || !f.hasStaffOut()) return;
+                if (VIEWS[stage].tracking()) {
+                    if (f.isAirborne() != airCast || !f.hasStaffOut()) return;
                     if (age == 0) StaffAimState.shot(f);
-                    if (age >= 11 && f.castPose() < .999F) throw new AssertionError("air cast did not reach full pose");
+                    if (age >= 11 && f.castPose() < .999F) throw new AssertionError("cast did not reach full pose");
+                    if (age >= 16 && Math.abs(f.getXRot() - VIEWS[stage].aim) > 2.9F)
+                        throw new AssertionError("wrong pitch " + f.getXRot() + " in " + VIEWS[stage].name);
                 }
-                if (++age < (stage == 0 ? 40 : VIEWS[stage].name.equals("off") ? 42 : 12)) return;
+                if (++age < (stage == 0 ? 40 : VIEWS[stage].name.equals("off") ? 42 : VIEWS[stage].tracking() ? 17 : 12)) return;
                 if (VIEWS[stage].name.equals("off") && f.isCastingNow()) throw new AssertionError("cast did not settle");
                 if (stage == 0) {
                     previewSkin(mc);
@@ -273,8 +359,8 @@ public final class StaffClientSmoke {
                 return;
             }
             int phase = stage - VIEWS.length;
-            if (phase != 9 && !mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) return;
-            if (phase >= 5 && ready != stage) {
+            if (phase < 9 && !mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) return;
+            if (phase >= 5 && phase <= 10 && ready != stage) {
                 mc.options.keyUse.setDown(false);
                 if (ready == stage - 1 && !mc.player.isUsingItem()) {
                     ready = -2;
@@ -290,13 +376,42 @@ public final class StaffClientSmoke {
                 } else if (phase == 5 && ready == VIEWS.length) ready = stage - 1;
                 return;
             }
-            mc.options.setCameraType(phase == 2 || phase == 5 || phase == 6
+            if (phase == 14) {
+                if (age++ == 0) {
+                    var uuid = mc.player.getUUID();
+                    server.execute(() -> server.getPlayerList().getPlayer(uuid).setGameMode(GameType.CREATIVE));
+                } else if (mc.player.isCreative()) {
+                    scrolls(mc);
+                    pending = "scrolls";
+                }
+                return;
+            }
+            if (phase >= 10) {
+                if (phase == 10 && mc.player.getMainHandItem().isEmpty()) return;
+                teleport(mc, phase);
+                return;
+            }
+            mc.options.setCameraType(phase == 2 || phase == 5 && age >= 21 || phase == 6 && age >= 13
                     ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
             if (phase == 9) mc.player.setXRot(4);
             mc.options.keyUse.setDown(phase == 1 || phase == 2 || phase == 6
                     || ((phase == 5 || phase == 7 || phase == 8) && age < 9));
             float aim = StaffAimState.phase(mc.player);
             ++age;
+            if (phase == 0 && age == 4) extraFrame = "fp-draw";
+            if (phase == 5 && (age == 7 || age == 19)) {
+                float flight = StaffMotion.flight(mc.player, 0);
+                if (age == 7 ? !(flight > 0 && flight < 1) : flight != 1)
+                    throw new AssertionError("flight transition at " + age + " = " + flight);
+                extraFrame = age == 7 ? "fp-takeoff" : "fp-hover";
+            }
+            if (phase == 6 && age == 6) extraFrame = "fp-hover-lift";
+            if (phase == 6 && age == 12) extraFrame = "fp-hover-cast";
+            if (phase == 7 && age == 7) {
+                float flight = StaffMotion.flight(mc.player, 0);
+                if (!(flight > 0 && flight < 1)) throw new AssertionError("landing skipped: " + flight);
+                extraFrame = "fp-landing";
+            }
             if (phase >= 5 && (age == 5 || age == 20 || age == 40)) {
                 FrierenMod.LOG.info("CLIENT_PROBE: phase={} t={} height={} velocity={} grounded={} using={} staffFlight={} mayFly={} flying={}",
                         phase, age, mc.player.getY() - floorY, mc.player.getDeltaMovement().y,
@@ -346,14 +461,45 @@ public final class StaffClientSmoke {
         } catch (Throwable t) { fail(mc, t); }
     }
 
+    private static void scrolls(Minecraft mc) throws ReflectiveOperationException {
+        var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
+                mc.level.enabledFeatures(), false);
+        mc.options.hideGui = false;
+        mc.setScreen(screen);
+        var select = screen.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+        select.setAccessible(true);
+        var tab = FrierenItems.TAB.get();
+        select.invoke(screen, tab);
+        var row = List.copyOf(tab.getDisplayItems());
+        int start = -1;
+        for (int i = 0; i < row.size(); i++) if (row.get(i).is(FrierenItems.FLIGHT_SCROLL.get())) start = i;
+        if (start < 0 || row.size() - start < 4) throw new AssertionError("missing scrolls: " + row);
+        for (int i = start; i < row.size(); ++i) {
+            var model = mc.getItemRenderer().getModel(row.get(i), mc.level, mc.player, 0);
+            var sprite = model.getParticleIcon(net.neoforged.neoforge.client.model.data.ModelData.EMPTY).contents().name();
+            if (!sprite.toString().equals("irons_spellbooks:item/scroll_ender"))
+                throw new AssertionError("wrong scroll " + i + ": " + sprite);
+        }
+        FrierenMod.LOG.info("SCROLLS_PASS: {} adjacent scrolls with Ender school model", row.size() - start);
+    }
+
     @SubscribeEvent
     public static void frame(RenderFrameEvent.Post event) {
         if (RUN == null || finished) return;
         var mc = Minecraft.getInstance();
         try {
             if (System.nanoTime() - started > 120_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
+            if (extraFrame != null) {
+                try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                    image.writeToFile(Path.of(RUN, "screenshots", extraFrame + ".png"));
+                }
+                ++captured;
+                extraFrame = null;
+                return;
+            }
             if (pending == null) return;
-            if (stage >= VIEWS.length && stage != VIEWS.length + 9 && StaffItemRenderer.getBeamAnchorAge(mc.player.getId()) > 2)
+            if (stage >= VIEWS.length && stage != VIEWS.length + 9 && stage != VIEWS.length + 11
+                    && stage < VIEWS.length + 14 && StaffItemRenderer.getBeamAnchorAge(mc.player.getId()) > 2)
                 throw new AssertionError("no player crystal in " + pending);
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
                 image.writeToFile(Path.of(RUN, "screenshots", pending + ".png"));
@@ -363,7 +509,7 @@ public final class StaffClientSmoke {
             pending = null;
             ++stage;
             age = 0;
-            if (stage == VIEWS.length + 10) {
+            if (stage == VIEWS.length + 15) {
                 finished = true;
                 FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} shots, held aim, flight, landing, staff and companion defense", captured, shots);
                 mc.stop();

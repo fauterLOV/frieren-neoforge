@@ -103,7 +103,7 @@ public final class ModelGeometrySmoke {
             // chain, not a separately authored 2D simulation.
             var cast = FrierenModel.class.getDeclaredMethod("holdCastPose", float.class, float.class, float.class);
             cast.setAccessible(true);
-            for (float pitch : new float[]{-70, 0, 70}) for (float yaw : new float[]{-60, 0, 60}) {
+            for (float pitch : new float[]{-70, -31, 0, 31, 70}) for (float yaw : new float[]{-60, 0, 60}) {
                 reset.invoke(model);
                 cast.invoke(model, 1F, pitch, yaw);
                 PoseStack item = new PoseStack();
@@ -125,10 +125,14 @@ public final class ModelGeometrySmoke {
                         && local.y > main.y && local.y <= StaffGripPose.SHAFT_MAX,
                         "support hand must touch the forward section of the staff");
                 check(lp.distance(rp) > .6F, "fists too close in final pose");
+                Vector3f aim = new Vector3f(0,0,-1).rotateX((float)Math.toRadians(pitch))
+                        .rotateY((float)Math.toRadians(yaw));
+                check(item.last().pose().transformDirection(new Vector3f(0,1,0)).normalize().distance(aim) < 1e-5,
+                        "rendered shaft does not follow pitch=" + pitch + " yaw=" + yaw);
                 if (pitch == 0 && yaw == 0) {
                     Vector3f tail = item.last().pose().transformPosition(new Vector3f(0,StaffGripPose.SHAFT_MIN,0));
-                    check(tail.z > .55F && tail.y > rp.y, "shaft must extend down behind her back");
-                    check(rp.y > .46F && lp.y < rp.y - .20F, "rear fist must be near belt, front fist higher");
+                    check(tail.z > .55F && Math.abs(tail.y - rp.y) < 1e-5, "shaft must extend straight behind her back");
+                    check(rp.y > .39F && rp.y < .55F && Math.abs(lp.y - rp.y) < 1e-5, "level waist-high grip");
                 }
                 check(Math.abs(Math.hypot(model.leftArm.x,model.leftArm.z)-5)<1e-5
                         && model.leftArm.x == -model.rightArm.x && model.leftArm.z == -model.rightArm.z,

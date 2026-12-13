@@ -1,16 +1,18 @@
 package com.mak.frieren.compat;
 
+import com.mak.frieren.config.StaffSpellConfig;
+import com.mak.frieren.entity.FrierenEntity;
+import com.mak.frieren.ai.SpellJudgment;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastResult;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 
 /**
  * Direct references to Iron's Spells live here and nowhere else, so that this
@@ -128,26 +130,28 @@ final class IronSpellsCompat {
         }
     }
 
-    static boolean cast(Entity caster, String namespace, String path, int level) {
-        if (!(caster instanceof LivingEntity living)) return false;
-
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
-        AbstractSpell spell = SpellRegistry.REGISTRY.get(id);
+    static boolean castCompanionSpell(FrierenEntity caster, String id, LivingEntity enemy, float incomingHit) {
+        if (!(caster.level() instanceof ServerLevel world)) return false;
+        AbstractSpell spell = SpellRegistry.getSpell(id);
         if (spell == null || spell == SpellRegistry.none() || !spell.isEnabled()) return false;
-
-        Level level_ = living.level();
-        if (level_.isClientSide()) return false;
+        int min = spell.getMinLevel(), max = spell.getMaxLevel();
+        if (min < 1 || max < min) return false;
+        boolean ward = StaffSpellConfig.DEFENSE.equals(id);
+        int level = SpellJudgment.choose(caster, enemy, ward, incomingHit, min, max, spell.getSpellPower(min, caster));
+        com.mak.frieren.FrierenMod.LOG.debug("Frieren chose {} level {}/{} against {}", id, level, max, enemy.getType());
 
         // Canon: her mana is the deepest there is. Without this the spell data
         // starts at zero and onCast quietly bails out while still looking successful.
         MagicData data = new MagicData();
         data.setMana(100000.0F);
 
-        if (id.toString().equals(com.mak.frieren.config.StaffSpellConfig.DEFENSE)) {
-            level = Math.min(level, spell.getMaxLevel());
-            if (level < 1 || !spell.checkPreCastConditions(level_, level, living, data)) return false;
+        if (!spell.checkPreCastConditions(world, level, caster, data)) return false;
+        if (StaffSpellConfig.ZOLTRAAK.equals(id)) {
+            // launch takes power, not a level. It applies the mode multiplier itself.
+            float power = spell.getSpellPower(level, caster);
+            return Float.isFinite(power) && power > 0 && Compat.launchZoltraak(world, caster, power);
         }
-        spell.onCast(level_, level, living, CastSource.MOB, data);
+        spell.onCast(world, level, caster, CastSource.MOB, data);
         return true;
     }
 }

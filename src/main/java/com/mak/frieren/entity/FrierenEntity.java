@@ -5,11 +5,13 @@ import com.mak.frieren.ai.FrierenAi;
 import com.mak.frieren.ai.Intent;
 import com.mak.frieren.ai.Mind;
 import com.mak.frieren.ai.Personality;
+import com.mak.frieren.ai.SpellJudgment;
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.compat.Compat;
 import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.event.FrierenEvents;
 import com.mak.frieren.config.FrierenConfig;
+import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.util.FrierenLang;
 import com.mak.frieren.util.FrierenText;
 import net.minecraft.ChatFormatting;
@@ -28,7 +30,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
-import net.neoforged.neoforge.common.Tags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -180,6 +181,7 @@ public class FrierenEntity extends PathfinderMob {
     private float aimYaw;
     private float aimPitch;
     private int flightTicks;
+    private int lastLandingTick = -1000;
     private int flightCooldown;
     private double flightSpeed;
     private Vec3 flightTarget;
@@ -187,6 +189,13 @@ public class FrierenEntity extends PathfinderMob {
 
     public FrierenEntity(EntityType<? extends FrierenEntity> type, Level level) {
         super(type, level);
+        // Vanilla levels the head on every AI tick. Combat uses a stepped
+        // controller, so it needs the previous pitch to reach a high/low target.
+        this.lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+            @Override protected boolean resetXRotOnTick() {
+                return combatTarget() == null;
+            }
+        };
         this.setPersistenceRequired();
         this.xpReward = 0;
         this.followOffsetSide = this.random.nextInt(2) == 0 ? 1 : -1;
@@ -903,6 +912,7 @@ public class FrierenEntity extends PathfinderMob {
                 ? test == TestPose.CAST || test == TestPose.FLY
                 : !isKneeling() && ((combatTarget() != null) || isDefending()
                     || this.tickCount - lastCastTick < 100
+                    || this.tickCount - lastLandingTick < 14
                     || isFlying()
                     || wantsFlight());
 
@@ -1047,6 +1057,8 @@ public class FrierenEntity extends PathfinderMob {
 
             flightEnemy = enemy;
 
+            // Track even when the orbit point is close enough to hover in place.
+            aimAt(enemy);
             // A slow orbit: the point moves smoothly instead of being recomputed
             // from her own position every tick, which is what caused the shudder.
             flightAngle += 0.012F;
@@ -1103,16 +1115,7 @@ public class FrierenEntity extends PathfinderMob {
         this.setDeltaMovement(next);
         this.fallDistance = 0.0F;
 
-        // Face the enemy while fighting, the route while travelling.
-        boolean aiming = flightMode == FlightMode.COMBAT && flightEnemy != null;
-
-        if (aiming) {
-            // One controller for the head, shared with the ground state. It aims
-            // the pitch at the enemy too — this used to pin the head to the
-            // horizon every tick, which undid facePoint two ticks later, so every
-            // beam against anything below her sailed level over its back.
-            aimAt(flightEnemy);
-        } else {
+        if (flightMode == FlightMode.TRAVEL) {
             float yaw = (float) (Mth.atan2(next.z, next.x) * (180.0D / Math.PI)) - 90.0F;
             this.setYRot(turnToward(this.getYRot(), yaw, 7.0F));
             this.setYHeadRot(this.getYRot());
@@ -1164,6 +1167,8 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private void land() {
+        // Let the flight grip settle back into her hand before dismissal.
+        lastLandingTick = tickCount;
         flightTicks = 0;
         flightEnemy = null;
         flightCooldown = 80;
@@ -1310,9 +1315,8 @@ public class FrierenEntity extends PathfinderMob {
      * staff is the focus, exactly like in the manga.
      */
     public Vec3 staffTip() {
-        // The crystal is the beam's mouth. With the staff levelled and pointing
-        // forward, it is 1.10 blocks ahead of the hand and just below eye level.
-        // The lift matches the cast pose (+13 degrees).
+        // Fallback when the client has no rendered crystal anchor. A level
+        // cast keeps the crystal at hand height, with no extra lift on firing.
         Vec3 look = this.getLookAngle();
         Vec3 right = new Vec3(-look.z, 0.0D, look.x).normalize();
 
@@ -1320,10 +1324,7 @@ public class FrierenEntity extends PathfinderMob {
                 .add(right.scale(0.30D))
                 .add(0.0D, -0.30D, 0.0D);
 
-        boolean firing = this.tickCount - lastCastTick < 14;
-        double lift = firing ? 0.28D : 0.0D;
-
-        return hand.add(look.scale(1.10D)).add(0.0D, lift - 0.25D, 0.0D);
+        return hand.add(look.scale(1.10D));
     }
 
     /**
@@ -1368,11 +1369,7 @@ public class FrierenEntity extends PathfinderMob {
         this.entityData.set(BEAM_AIM, new org.joml.Vector3f(
                 (float) aim.x, (float) aim.y, (float) aim.z));
 
-        boolean fired = false;
-        if (this.level() instanceof ServerLevel level) {
-            // She is the caster; the mixin moves the beam's start to the staff tip.
-            fired = Compat.launchZoltraak(level, this, 6.0F);
-        }
+        boolean fired = Compat.castCompanionSpell(this, StaffSpellConfig.ZOLTRAAK, target, 0);
 
         FrierenMod.LOG.debug("Zoltraak: target={} dist={} addon-shot={}",
                 target.getName().getString(),
@@ -1865,10 +1862,10 @@ public class FrierenEntity extends PathfinderMob {
         LivingEntity enemy = combatTarget();
         if (enemy == null || enemy.level() != level() || distanceToSqr(enemy) > 24 * 24) return;
         boolean threatening = distanceToSqr(enemy) <= 25 || enemy instanceof Mob mob && mob.getTarget() == this;
-        if (threatening && hasLineOfSight(enemy)) raiseBarrier(enemy, false);
+        if (threatening && hasLineOfSight(enemy)) raiseBarrier(enemy, false, 0);
     }
 
-    private boolean raiseBarrier(LivingEntity attacker, boolean reflex) {
+    private boolean raiseBarrier(LivingEntity attacker, boolean reflex, float incomingHit) {
         if (DefenseMagic.active(barrier)) return true;
         long now = level().getGameTime();
         if (!reflex && now < nextBarrierTick) return false;
@@ -1878,7 +1875,7 @@ public class FrierenEntity extends PathfinderMob {
         if (barrier == null) {
             if (!isCastingNow() && combatTarget() == null) facePoint(attacker.getEyePosition());
             nextBarrierTick = now + 40;
-            if (!Compat.castSpell(this, "frierenvoid", "defense", 3)) return false;
+            if (!Compat.castCompanionSpell(this, StaffSpellConfig.DEFENSE, attacker, incomingHit)) return false;
             barrier = DefenseMagic.find(this);
         }
         entityData.set(DEFENDING, barrier != null);
@@ -1896,10 +1893,8 @@ public class FrierenEntity extends PathfinderMob {
             cause = p.getOwner();
         if (!(cause instanceof LivingEntity attacker) || attacker == this || attacker.level() != level()
                 || isAlliedTo(attacker) || attacker.getUUID().equals(ownerUuid)) return false;
-        boolean strong = attacker.getType().is(Tags.EntityTypes.BOSSES)
-                || attacker.getMaxHealth() >= FrierenConfig.strongEnemyHealth()
-                || amount >= FrierenConfig.strongHitDamage();
-        if (!raiseBarrier(attacker, !strong) || strong) return false;
+        boolean strong = SpellJudgment.formidable(attacker) || amount >= FrierenConfig.strongHitDamage();
+        if (!raiseBarrier(attacker, !strong, amount) || strong) return false;
         // A successful interception ends here so DefenseEvents cannot bill the
         // same hit again. A missing/disabled addon never grants passive immunity.
         return DefenseMagic.intercept(barrier, amount);

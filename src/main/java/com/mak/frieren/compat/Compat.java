@@ -343,17 +343,14 @@ public final class Compat {
         return tag;
     }
 
-    /**
-     * Casts a spell from Iron's Spells (or its Frieren addon) as this mob.
-     * Returns false when the mods are missing or the cast throws — the caller
-     * then falls back to her built-in beam.
-     */
-    public static boolean castSpell(Entity caster, String namespace, String path, int level) {
-        if (!ironSpellsLoaded()) return false;
+    /** Player slots are independent of the companion's choice of spell level. */
+    public static boolean castCompanionSpell(com.mak.frieren.entity.FrierenEntity caster, String id,
+                                              net.minecraft.world.entity.LivingEntity enemy, float incomingHit) {
+        if (!ironSpellsLoaded() || !zoltraakAddonLoaded()) return false;
         try {
-            return IronSpellsCompat.cast(caster, namespace, path, level);
+            return IronSpellsCompat.castCompanionSpell(caster, id, enemy, incomingHit);
         } catch (Throwable t) {
-            FrierenMod.LOG.warn("Could not cast {}:{} through Iron's Spells", namespace, path, t);
+            FrierenMod.LOG.warn("Could not cast {} through Iron's Spells", id, t);
             return false;
         }
     }

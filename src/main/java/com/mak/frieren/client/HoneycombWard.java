@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -89,6 +90,7 @@ public final class HoneycombWard {
                     (float)offset.x, (float)offset.y, (float)offset.z, 1));
             var out = buffers.getBuffer(SURFACE);
             float hx = (float)hit.dot(right), hy = (float)hit.dot(up);
+            var ground = groundBelow(ward, center);
             for (Cell cell : api.cells) {
                 float open = StaffPoseMath.ease((age - cell.radius * 1.55F - cell.variation * .4F) / 3F);
                 if (open <= 0) continue;
@@ -99,8 +101,19 @@ public final class HoneycombWard {
                 float edge = .79F + .07F * cell.variation + .14F * contact;
                 float fill = .15F + .055F * cell.variation + .065F * cell.radius;
                 float scatter = 1 + dissolve * .24F;
-                tile(out, plane, cell.x * scatter, cell.y * scatter, dissolve * cell.variation * .55F,
-                        CELL * open * (1 - dissolve), alpha * fill, alpha * edge);
+                float x = cell.x * scatter, y = cell.y * scatter, z = dissolve * cell.variation * .55F;
+                float radius = CELL * open * (1 - dissolve);
+                if (!ground.isEmpty()) {
+                    // Use the curved surface, not the flat spell plane. Fold the last
+                    // row into whole cells instead of cutting through their borders.
+                    Vec3 point = center.add(right.scale(x)).add(up.scale(y)).add(normal.scale(bow(x, y, z)));
+                    double gap = clearance(ground, point);
+                    float fit = Mth.clamp((float)((gap - .045) / (radius * 1.04)), 0, 1);
+                    if (fit < .28F) continue;
+                    radius *= fit;
+                    alpha *= StaffPoseMath.ease((fit - .28F) / .62F);
+                }
+                tile(out, plane, x, y, z, radius, alpha * fill, alpha * edge);
             }
             return true;
         } catch (ReflectiveOperationException | ClassCastException | IllegalStateException e) {
@@ -108,6 +121,34 @@ public final class HoneycombWard {
             FrierenMod.LOG.warn("Using the addon's standard ward renderer", e);
             return false;
         }
+    }
+
+    /** A small column of real collision boxes, including stairs, slabs and snow.
+     *  A surface above the shield's centre is a ceiling, not a floor. */
+    private static List<AABB> groundBelow(Entity ward, Vec3 center) {
+        var floor = new ArrayList<AABB>();
+        var area = new AABB(center.x - 3, center.y - 3.25, center.z - 3,
+                center.x + 3, center.y + .01, center.z + 3);
+        for (var shape : ward.level().getBlockCollisions(ward, area)) {
+            shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> {
+                if (y1 <= center.y + .01) floor.add(new AABB(x0, y0, z0, x1, y1, z1));
+            });
+        }
+        return floor;
+    }
+
+    private static double clearance(List<AABB> ground, Vec3 point) {
+        double floor = Double.NEGATIVE_INFINITY;
+        for (AABB box : ground) {
+            if (point.x + CELL < box.minX || point.x - CELL > box.maxX
+                    || point.z + CELL < box.minZ || point.z - CELL > box.maxZ) continue;
+            floor = Math.max(floor, box.maxY);
+        }
+        return point.y - floor;
+    }
+
+    private static float bow(float x, float y, float z) {
+        return z - .035F * (x*x + y*y);
     }
 
     private static void tile(VertexConsumer out, Matrix4f plane, float x, float y, float z,
@@ -136,6 +177,6 @@ public final class HoneycombWard {
 
     private static void vertex(VertexConsumer out, Matrix4f plane, float x, float y, float z, int rgb, float alpha) {
         // Bend at shared vertices so the edges of adjacent cells always meet.
-        out.addVertex(plane, x, y, z - .035F * (x*x + y*y)).setColor(rgb | (Mth.clamp((int)(alpha*255),0,255) << 24));
+        out.addVertex(plane, x, y, bow(x,y,z)).setColor(rgb | (Mth.clamp((int)(alpha*255),0,255) << 24));
     }
 }

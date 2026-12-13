@@ -15,6 +15,7 @@ public final class StaffGripGeometrySmoke {
     public static void main(String[] args) {
         float maxGap = 0;
         for (boolean slim : new boolean[]{false, true}) {
+            verifyTransition(slim);
             for (boolean air : new boolean[]{false,true}) verifyCompanion(slim, air);
             for (float size : new float[]{.85F, 1.0F}) {
                 for (int pitch : new int[]{-89, -70, -35, 0, 35, 70, 89}) {
@@ -93,6 +94,42 @@ public final class StaffGripGeometrySmoke {
         System.out.println("GRIP PASS: " + checks + " checks; pitched/yawed Alex/Steve player/Frieren, max support gap=" + maxGap);
     }
 
+    private static void verifyTransition(boolean slim) {
+        for (float phase : new float[]{0, .2F, .5F, .8F, 1}) {
+            Vector3f previous = null;
+            Vector3f previousSupport = null;
+            for (int i = 0; i <= 80; i++) {
+                float flight = StaffPoseMath.ease(i / 80F);
+                float draw = StaffPoseMath.ease(i / 50F);
+                var grip = StaffGripPose.thirdPerson(slim, phase, .6F, -.5F, .85F, flight, draw);
+                var inverse = new Matrix4f(grip.staff()).invert();
+                var right = inverse.transformPosition(new Vector3f(grip.rightPalm()));
+                check(onWood(right, .85F * .78F), "draw detaches staff from right palm");
+                if (flight == 1 || phase >= .75F) check(grip.supportGap() < 1e-5F, "lost support during flight");
+                var cast = FrierenCastPose.solve(slim, phase, .6F, -.5F, .85F / .78F, flight, draw, .21F);
+                var rear = palm(cast.rear(), false, slim);
+                var front = palm(cast.front(), true, slim);
+                check(rear.distance(cast.rear().palm()) < .0005F && front.distance(cast.front().palm()) < .0005F,
+                        "joint unreachable in transition " + phase + "/" + flight);
+                check(previous == null || (rear.distance(previous) < .055F && front.distance(previousSupport) < .055F),
+                        "wrist jump in transition " + phase + "/" + flight);
+                previous = rear;
+                previousSupport = front;
+            }
+        }
+        // The palm-to-palm vector, orientation, gem and tail must all be the
+        // same rigid pose from either camera, even in the middle of aiming.
+        var hand = new Vector3f(.30F,-.57F,-1.09F);
+        for (float size : new float[]{.75F, .85F, 1F}) for (int i=0; i<=32; ++i) {
+            float phase = i / 32F;
+            var third = StaffGripPose.thirdPerson(slim, phase, 0, 0, size, true);
+            var first = StaffGripPose.firstPerson(new Matrix4f().translation(hand), slim, phase, 1, size, 1, .35F);
+            var basis = new Matrix4f().translation(hand).scale(-1,-1,1).translate(new Vector3f(third.rightPalm()).negate());
+            check(first.staff().equals(new Matrix4f(basis).mul(third.staff()), 1e-5F), "camera changes staff or grip point");
+            check(basis.transformPosition(third.leftPalm()).distance(first.support()) < 1e-5F, "camera changes support hand");
+        }
+    }
+
     private static void verifyCompanion(boolean slim, boolean airborne) {
         for (float scale : new float[]{.2F, .85F, 2.5F}) {
             for (int pitch = -90; pitch <= 90; pitch += 10) for (int yaw : new int[]{-80,0,80}) {
@@ -121,9 +158,12 @@ public final class StaffGripGeometrySmoke {
                         var tail = cast.staff().transformPosition(new Vector3f(0, StaffGripPose.SHAFT_MIN, 0));
                         check(tail.y <= 1.501F, id + " tail below floor");
                     }
-                    if (frame == 40 && pitch == 0 && scale == .85F) {
+                    if (frame == 40) {
                         var axis = StaffPoseMath.axis(cast.staff()).rotateY(-(float) Math.toRadians(yaw));
-                        check(Math.abs(axis.x) < 1e-4 && axis.z < -.8 && axis.y < -.3, id + " wrong heading or tilt");
+                        var aim = new Vector3f(0,0,-1).rotateX((float)Math.toRadians(pitch));
+                        check(axis.distance(aim) < 1e-5, id + " shaft diverges from the target");
+                    }
+                    if (frame == 40 && pitch == 0 && scale == .85F) {
                         check(a.y > .25F && a.y < .5F, id + " main hand must be near the middle of the staff");
                         for (int i = 0; i <= 30; i++) {
                             var p = cast.staff().transformPosition(new Vector3f(0, -.55F + i*.055F, 0)).rotateY(-cast.torsoYaw());

@@ -3,7 +3,7 @@ package com.mak.frieren.mixin;
 import com.mak.frieren.client.StaffGripPose;
 import com.mak.frieren.client.StaffHandFit;
 import com.mak.frieren.client.StaffPoseMath;
-import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.client.StaffMotion;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -45,34 +45,34 @@ public abstract class PlayerAimPoseMixin {
         // owns the bones only during an actual cast with OUR staff equipped.
         if (!entity.getMainHandItem().is(FrierenItems.STAFF.get())) return;
         if (!com.mak.frieren.client.StaffRenderConfig.castArmPose) return;
-        float phase = com.mak.frieren.util.StaffAimState.phase(entity, ageInTicks - entity.tickCount);
+        float partial = ageInTicks - entity.tickCount;
+        float phase = com.mak.frieren.util.StaffAimState.phase(entity, partial);
 
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
         StaffHandFit.resetPivot(model.rightArm, false);
         StaffHandFit.resetPivot(model.leftArm, true);
-        boolean airborne = StaffFlightSpell.active(player) && !entity.onGround();
+        float flight = StaffMotion.flight(player, partial);
         boolean slim = model.rightArm.getInitialPose().y > 2.25F;
         var grip = StaffGripPose.thirdPerson(slim, phase,
-                (float) Math.toRadians(headPitch), (float) Math.toRadians(netHeadYaw),
-                com.mak.frieren.client.StaffRenderConfig.scale, airborne);
+                (float) Math.toRadians(headPitch), (float) Math.toRadians(net.minecraft.util.Mth.wrapDegrees(netHeadYaw)),
+                com.mak.frieren.client.StaffRenderConfig.scale, flight, StaffMotion.draw(player, partial));
         var right = StaffPoseMath.eulerZYX(grip.right());
         var left = StaffPoseMath.eulerZYX(grip.left());
         model.rightArm.setRotation(right.x, right.y, right.z);
-        if (phase > 0 || airborne) model.leftArm.setRotation(left.x, left.y, left.z);
+        float support = StaffPoseMath.ease(Math.max(phase, flight) * 3);
+        model.leftArm.xRot += (left.x - model.leftArm.xRot) * support;
+        model.leftArm.yRot += (left.y - model.leftArm.yRot) * support;
+        model.leftArm.zRot += (left.z - model.leftArm.zRot) * support;
         float weight = StaffPoseMath.ease(phase);
         model.body.xRot += .10F * weight;
         model.body.yRot += StaffHandFit.torsoYaw(phase);
         // Vanilla doesn't reset all the Z rotations between frames.
         model.body.zRot = .025F * weight;
-        if (airborne) {
-            model.rightLeg.setRotation(.22F, 0, 0);
-            model.leftLeg.setRotation(.05F, 0, 0);
-        } else {
-            model.rightLeg.zRot = .10F * weight;
-            model.leftLeg.zRot = -.10F * weight;
-            model.rightLeg.xRot += .05F * weight;
-            model.leftLeg.xRot -= .035F * weight;
-        }
+        float ground = 1 - flight;
+        model.rightLeg.setRotation((model.rightLeg.xRot + .05F * weight) * ground + .22F * flight,
+                model.rightLeg.yRot * ground, .10F * weight * ground);
+        model.leftLeg.setRotation((model.leftLeg.xRot - .035F * weight) * ground + .05F * flight,
+                model.leftLeg.yRot * ground, -.10F * weight * ground);
         model.jacket.copyFrom(model.body);
         model.rightPants.copyFrom(model.rightLeg);
         model.leftPants.copyFrom(model.leftLeg);

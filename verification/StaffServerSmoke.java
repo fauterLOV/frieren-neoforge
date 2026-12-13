@@ -6,7 +6,9 @@ import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.item.FrierenItems;
 import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.item.StaffTeleportSpell;
 import com.mak.frieren.util.StaffAimState;
+import io.redspace.ironsspellbooks.api.config.SpellConfigManager;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import net.minecraft.world.InteractionHand;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /** Test-only source set. Never packaged into the distributed mod JAR. */
@@ -26,16 +29,96 @@ public final class StaffServerSmoke {
     public static void started(ServerStartedEvent event) {
         if (!Compat.zoltraakAddonLoaded()) return;
         try {
-            verifyFlight(event);
-            FrierenMod.LOG.info("FLIGHT_RUNTIME_PASS: {} checks; scroll learning, staff activation, mana drain, cleanup", checks);
-            verify(event);
-            FrierenMod.LOG.info("STAFF_RUNTIME_PASS: {} checks; real spell pipeline, mana, repeat, refusal, release, aim timeout", checks);
+            // No player signs into this disposable server. Iron's 3.16.4 only
+            // builds its spell configs on datapack sync; before then every cap is 1.
+            SpellConfigManager.onDatapackSync(new OnDatapackSyncEvent(event.getServer().getPlayerList(), null));
+            for (String id : new String[]{StaffSpellConfig.ZOLTRAAK, StaffSpellConfig.DEFENSE}) {
+                var spell = SpellRegistry.getSpell(id);
+                check(spell.getMinLevel() == 1 && spell.getMaxLevel() == 3,
+                        "expected stock Frieren Spells 1.11.7 levels after sync: " + id + " max=" + spell.getMaxLevel());
+            }
             int previous = checks;
+            verifyFlight(event);
+            FrierenMod.LOG.info("FLIGHT_RUNTIME_PASS: {} checks; scroll learning, staff activation, mana drain, cleanup", checks-previous);
+            previous = checks;
+            verify(event);
+            FrierenMod.LOG.info("STAFF_RUNTIME_PASS: {} checks; real spell pipeline, mana, repeat, refusal, release, aim timeout", checks-previous);
+            previous = checks;
             verifyDefense(event);
             FrierenMod.LOG.info("DEFENSE_RUNTIME_PASS: {} checks; staff, reflex, barrier capacity, breach, proactive cast and cleanup", checks-previous);
+            previous = checks;
+            verifyTeleport(event);
+            FrierenMod.LOG.info("TELEPORT_RUNTIME_PASS: {} checks; save/restore, components, interruption, occupied hand, duplicate requests", checks-previous);
         } catch (Throwable failure) {
             FrierenMod.LOG.error("STAFF_RUNTIME_FAIL", failure);
         }
+    }
+
+    private static void advanceTeleport(net.minecraft.server.level.ServerPlayer player) {
+        for (int i = 0; i < StaffTeleportSpell.TICKS; i++) {
+            player.tickCount++;
+            StaffTeleportSpell.tick(player);
+        }
+    }
+
+    private static void verifyTeleport(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var player = FakePlayerFactory.getMinecraft(world);
+        var staff = new ItemStack(FrierenItems.STAFF.get());
+        staff.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Полярная звезда"));
+        staff.setDamageValue(12);
+        staff.enchant(world.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING), 2);
+        var expected = staff.copy();
+        var other = new ItemStack(net.minecraft.world.item.Items.PAPER, 6);
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        player.setItemInHand(InteractionHand.OFF_HAND, other);
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        StaffTeleportSpell.toggle(player);
+        player.stopUsingItem();
+        advanceTeleport(player);
+        check(player.getMainHandItem() == staff, "held action blocks dismissal");
+        StaffTeleportSpell.toggle(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        advanceTeleport(player);
+        StaffTeleportSpell.toggle(player);
+        check(player.getMainHandItem().isEmpty(), "a dropped staff cannot also be recalled");
+        player.setItemInHand(InteractionHand.MAIN_HAND, staff);
+        StaffTeleportSpell.toggle(player);
+        StaffTeleportSpell.cancel(player);
+        advanceTeleport(player);
+        check(player.getMainHandItem() == staff, "interrupted dismissal keeps the stack");
+        StaffSpellConfig.select(player, 2);
+        StaffAimState.shot(player);
+        StaffTeleportSpell.toggle(player);
+        StaffTeleportSpell.toggle(player);
+        check(player.getMainHandItem() == staff, "hand is kept until the animation finishes");
+        advanceTeleport(player);
+        check(player.getMainHandItem().isEmpty() && player.getOffhandItem() == other, "only main hand was dismissed");
+        near(StaffAimState.phase(player), 0, "dismissal clears stale cast pose");
+        // Real player NBT round trip. Restore into a second instance to rule out
+        // item storage in static maps or inventory slots.
+        var nbt = player.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var loaded = new net.neoforged.neoforge.common.util.FakePlayer(world, player.getGameProfile());
+        loaded.load(nbt);
+        check(loaded.getMainHandItem().isEmpty(), "stored staff is not equipped after reloading");
+        var second = new ItemStack(FrierenItems.STAFF.get());
+        loaded.setItemInHand(InteractionHand.MAIN_HAND, second);
+        StaffTeleportSpell.toggle(loaded);
+        advanceTeleport(loaded);
+        check(loaded.getMainHandItem() == second, "cannot replace an occupied pocket");
+        loaded.setItemInHand(InteractionHand.MAIN_HAND, other);
+        StaffTeleportSpell.toggle(loaded);
+        check(loaded.getMainHandItem() == other && other.getCount() == 6, "no overwriting an occupied hand");
+        loaded.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        StaffTeleportSpell.toggle(loaded);
+        StaffTeleportSpell.toggle(loaded);
+        advanceTeleport(loaded);
+        check(ItemStack.matches(loaded.getMainHandItem(), expected), "name, durability and enchantments survive saving and recall");
+        check(StaffSpellConfig.selectedIndex(loaded) == 2 && StaffFlightSpell.learned(loaded), "spell and knowledge preserved");
+        loaded.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        StaffTeleportSpell.toggle(loaded);
+        check(loaded.getMainHandItem().isEmpty(), "pocket emptied on recall");
     }
 
     private static void verifyDefense(ServerStartedEvent event) throws Exception {
@@ -82,6 +165,8 @@ public final class StaffServerSmoke {
             check(ward != null && mage.isDefending() && mage.hasStaffOut(), "actual addon ward raised with staff");
             var capacity = ward.getClass().getMethod("capacity");
             float maximum = (float)ward.getClass().getMethod("maximum").invoke(ward);
+            near(maximum, spell.getSpellPower(1, mage), "small hit calls a basic ward");
+            FrierenMod.LOG.info("COMPANION_SPELL: defense level=1 capacity={}", maximum);
             near((float)capacity.invoke(ward), maximum - 4, "one real contact, no double absorption");
             mage.hurt(world.damageSources().mobAttack(zombie), 3);
             check(DefenseMagic.find(mage) == ward, "repeated attack reuses same shield");
@@ -124,9 +209,27 @@ public final class StaffServerSmoke {
             FrierenMod.LOG.info("DEFENSE_REFERENCE: mana={} playerLevel=1 companionCapacity={}", cost, power);
         } finally {
             vigilant.discard();
-            zombie.discard();
             barriers(world).forEach(net.minecraft.world.entity.Entity::discard);
         }
+        for (int level : new int[]{2, 3}) {
+            var caster = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            caster.moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
+            caster.setNoAi(true);
+            check(world.addFreshEntity(caster), "ward level test caster");
+            try {
+                float hit = level == 2 ? 9 : 17;
+                caster.hurt(world.damageSources().mobAttack(zombie), hit);
+                var ward = DefenseMagic.find(caster);
+                check(ward != null, "shield for hit " + hit);
+                float strength = (float)ward.getClass().getMethod("maximum").invoke(ward);
+                near(strength, spell.getSpellPower(level, caster), "adaptive ward strength at level " + level);
+                FrierenMod.LOG.info("COMPANION_SPELL: defense level={} capacity={}", level, strength);
+            } finally {
+                caster.discard();
+                barriers(world).forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        }
+        zombie.discard();
     }
 
     private static java.util.List<net.minecraft.world.entity.Entity> barriers(net.minecraft.server.level.ServerLevel world) {
@@ -267,6 +370,9 @@ public final class StaffServerSmoke {
         for (int i = 0; i < 10; i++) StaffFlightSpell.tick(player);
         near(data.getMana(), 100 - rate, "changing slots does not cancel or duplicate mana drain");
         check(StaffFlightSpell.active(player), "can switch to Zoltraak while hovering");
+        StaffTeleportSpell.toggle(player);
+        advanceTeleport(player);
+        check(player.getMainHandItem() == staffStack && StaffFlightSpell.active(player), "teleport cannot cause a fall");
 
         player.setOnGround(true);
         for (int i = 0; i < 60; i++) StaffFlightSpell.tick(player);
@@ -332,17 +438,44 @@ public final class StaffServerSmoke {
             var staff = frieren.getClass().getDeclaredMethod("updateStaff");
             face.setAccessible(true); aim.setAccessible(true); cast.setAccessible(true); staff.setAccessible(true);
             face.invoke(frieren, frieren.position().add(-10, 0, 0)); // old social-looking lock
-            for (int tick = 0; tick < 80; tick++) aim.invoke(frieren, target);
+            frieren.setTarget(target);
+            for (int tick = 0; tick < 80; tick++) {
+                frieren.getLookControl().tick();
+                aim.invoke(frieren, target);
+            }
             check(frieren.getLookAngle().dot(target.getEyePosition().subtract(frieren.getEyePosition()).normalize()) > .995,
                     "grounded aim must converge despite previous face lock");
             check(frieren.beamAim().distanceTo(target.getEyePosition()) < .01,
                     "synced beam target follows actual target");
-            frieren.tickCount = 100;
-            cast.invoke(frieren, target);
-            check(beamCount(world) == 1, "Frieren launches addon beam, not silent fallback");
-            frieren.tickCount = 108;
-            near(frieren.castPose(), 1, "Frieren server aim clock begins on shot");
-            removeBeams(world);
+            for (double height : new double[]{-8, 0, 8}) {
+                target.setPos(frieren.getX(), frieren.getEyeY() - target.getEyeHeight() + height, frieren.getZ()+12);
+                for (int tick = 0; tick < 25; tick++) {
+                    frieren.getLookControl().tick();
+                    aim.invoke(frieren, target);
+                }
+                check(Math.abs(frieren.getXRot() + Math.toDegrees(Math.atan2(height, 12))) < 1.51,
+                        "vertical tracking through vanilla look ticks at height=" + height);
+            }
+            var zoltraak = SpellRegistry.getSpell("frierenvoid:zoltraak");
+            for (int level : new int[]{2, 1, 3}) {
+                target.setHealth(level == 1 ? 4 : 20);
+                if (level == 3) frieren.setHealth(7);
+                frieren.tickCount += 100;
+                cast.invoke(frieren, target);
+                check(beamCount(world) == 1, "Frieren launches addon beam, not silent fallback");
+                for (var entity : world.getAllEntities()) {
+                    if (!entity.getClass().getName().equals("com.frierenvoid.ZoltraakEntity") || entity.isRemoved()) continue;
+                    var damage = entity.getClass().getDeclaredField("damage");
+                    damage.setAccessible(true);
+                    float power = damage.getFloat(entity);
+                    near(power, zoltraak.getSpellPower(level, frieren), "adaptive beam power at level " + level);
+                    FrierenMod.LOG.info("COMPANION_SPELL: zoltraak level={} power={}", level, power);
+                }
+                frieren.tickCount += 8;
+                near(frieren.castPose(), 1, "Frieren server aim clock begins on shot");
+                removeBeams(world);
+            }
+            frieren.setHealth(frieren.getMaxHealth());
             for (var pose : com.mak.frieren.entity.FrierenEntity.TestPose.values()) {
                 frieren.setTestPose(pose);
                 staff.invoke(frieren);

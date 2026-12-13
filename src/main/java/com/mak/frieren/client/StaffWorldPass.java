@@ -41,7 +41,7 @@ public final class StaffWorldPass {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
 
         StaffRenderConfig.ensureLoaded();
-        if (!StaffRenderConfig.fpWorldPass) return;
+        if (!StaffRenderConfig.fpWorldPass || StaffRenderConfig.fpOwnArm) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
@@ -106,8 +106,7 @@ public final class StaffWorldPass {
                 mc.level, mc.player.blockPosition());
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        StaffModel.get().renderWith(pose, buffers, light,
-                StaffRenderConfig.thickness);
+        StaffTeleportClient.renderHeld(pose, buffers, light, mc.player.getId());
         buffers.endBatch();
 
         pose.popPose();
