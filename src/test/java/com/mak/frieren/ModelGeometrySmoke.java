@@ -24,6 +24,49 @@ public final class ModelGeometrySmoke {
         for (boolean slim : new boolean[]{false, true}) {
             ModelPart root = FrierenModel.createBodyLayer(slim).bakeRoot();
             FrierenModel model = new FrierenModel(root, slim);
+            check(model.hasElfFeatures(), "missing pointed ears or original-style twin hair locks");
+            ModelPart bridge = model.head.getChild("frieren_headwear_bridge");
+            ModelPart leftLocks = bridge.getChild("hair").getChild("left_long_hair_locks");
+            ModelPart rightLocks = bridge.getChild("hair").getChild("right_long_hair_locks");
+            for (String bone : new String[]{"lock_0", "lock_1", "lock_2", "lock_3", "lock_4"}) {
+                check(!leftLocks.getChild(bone).isEmpty(), "left Blockbench lock missing: " + bone);
+                check(!rightLocks.getChild(bone).isEmpty(), "right Blockbench lock missing: " + bone);
+            }
+            check(leftLocks.getInitialPose().x == -rightLocks.getInitialPose().x,
+                    "twin lock pivots are not mirrored");
+            for (String name : new String[]{"left_ear", "right_ear"}) {
+                var sheets = new java.util.ArrayList<ModelPart.Cube>();
+                model.head.getChild(name).visit(new PoseStack(), (pose, path, i, cube) -> sheets.add(cube));
+                check(sheets.size() == 1 && sheets.getFirst().minZ == sheets.getFirst().maxZ,
+                        "flat skin-UV ears must each remain a single sheet");
+            }
+
+            var bridgeMethod = FrierenModel.class.getDeclaredMethod("copyHeadwearBridge", ModelPart.class, ModelPart.class);
+            bridgeMethod.setAccessible(true);
+            var bridgeInitial = bridge.getInitialPose();
+            var source = new FrierenModel(FrierenModel.createBodyLayer(slim).bakeRoot(), slim);
+            source.head.setPos(1.25F, -2.75F, .5F);
+            source.head.setRotation(.13F, -.42F, .08F);
+            source.hat.setPos(-3.0F, 4.0F, 1.5F);
+            source.hat.setRotation(-.2F, .11F, -.31F);
+            source.hat.xScale = 1.03F;
+            model.head.copyFrom(source.head);
+            bridgeMethod.invoke(model, source.head, source.hat);
+            PoseStack bridged = new PoseStack();
+            model.head.translateAndRotate(bridged);
+            bridge.translateAndRotate(bridged);
+            PoseStack reference = new PoseStack();
+            source.hat.translateAndRotate(reference);
+            if (!bridged.last().pose().equals(reference.last().pose(), 1e-5F)) {
+                System.err.println("BRIDGE actual=" + bridged.last().pose() + " expected=" + reference.last().pose());
+                throw new AssertionError("headwear-to-lock bridge must preserve the FA animated headwear transform");
+            }
+            source.hat.copyFrom(source.head);
+            bridgeMethod.invoke(model, source.head, source.hat);
+            PoseStack identity = new PoseStack();
+            bridge.translateAndRotate(identity);
+            check(identity.last().pose().equals(new Matrix4f(), 1e-5F), "duplicate FA head rotation");
+            model.head.resetPose();
             check(model.rightArm.getInitialPose().x == -5, "right shoulder mirrored");
             check(model.leftArm.getInitialPose().x == 5, "left shoulder mirrored");
             check(model.rightArm.getChild("forearm") != null, "missing elbow");
@@ -74,6 +117,14 @@ public final class ModelGeometrySmoke {
             check(!model.rightLeg.getChild("lower_leg").visible,"second shin drawn in standing pose");
             var reset=FrierenModel.class.getDeclaredMethod("resetSeatedGeometry");
             reset.setAccessible(true);
+            bridge.xScale = 1.03F;
+            bridge.setRotation(.2F, -.1F, .3F);
+            bridge.setPos(.5F, 1, 2);
+            reset.invoke(model);
+            check(bridgeInitial.x == bridge.x && bridgeInitial.y == bridge.y && bridgeInitial.z == bridge.z
+                            && bridgeInitial.xRot == bridge.xRot && bridgeInitial.yRot == bridge.yRot
+                            && bridgeInitial.zRot == bridge.zRot && bridge.xScale == 1 && bridge.yScale == 1 && bridge.zScale == 1,
+                    "FA headwear bridge transform leaked into vanilla pose");
             for (String next : new String[]{"holdStandPose", "holdAirbornePose", "holdCastPose", "holdWalkPose"}) {
                 sitting.invoke(model);
                 reset.invoke(model);

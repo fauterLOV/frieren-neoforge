@@ -13,9 +13,12 @@ public enum Intent {
     RITE("frieren.intent.rite"),
     MIMIC("frieren.intent.mimic"),
     IDLE("frieren.intent.idle"),
-    REST("frieren.intent.rest");
+    REST("frieren.intent.rest"),
+    BED("frieren.intent.bed"),
+    SLEEP("frieren.intent.sleep");
 
     private final String key;
+    public String key() { return key; }
 
     Intent(String key) {
         this.key = key;

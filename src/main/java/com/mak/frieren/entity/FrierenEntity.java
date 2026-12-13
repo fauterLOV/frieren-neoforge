@@ -75,6 +75,60 @@ public class FrierenEntity extends PathfinderMob {
 
     private static final EntityDataAccessor<Boolean> KNEELING =
             SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<org.joml.Vector3f> CONTACT =
+            SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> CONTACT_STAMP =
+            SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.INT);
+    private int contactStart = -100, nextCuriosity;
+
+    public Vec3 contactPoint() {
+        var p = entityData.get(CONTACT);
+        return new Vec3(p.x, p.y, p.z);
+    }
+
+    public int contactAge() { return tickCount - contactStart; }
+
+    void reachFor(Vec3 point) {
+        if (hasStaffOut() || isSleeping() || isFlying() || isKneeling() || combatTarget() != null) return;
+        contactStart = tickCount;
+        entityData.set(CONTACT, point.toVector3f());
+        entityData.set(CONTACT_STAMP, entityData.get(CONTACT_STAMP) + 1);
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (CONTACT_STAMP.equals(key) && level().isClientSide()) contactStart = tickCount;
+    }
+
+    private void noticeNearby() {
+        if (tickCount < nextCuriosity || contactAge() < 18 || !onGround() || hasStaffOut()
+                || !getNavigation().isDone() || isPassenger() || owner() == null) return;
+        nextCuriosity = tickCount + 20;
+        var animals = level().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class,
+                getBoundingBox().inflate(1.2), a -> a.isAlive() && !a.isSleeping() && hasLineOfSight(a));
+        Vec3 point = null;
+        for (var animal : animals) {
+            var near = animal.getBoundingBox().getCenter();
+            var toward = position().subtract(near).multiply(1, 0, 1).normalize();
+            var p = new Vec3(near.x, animal.getY() + animal.getBbHeight() * .84, near.z)
+                    .add(toward.scale(animal.getBbWidth() * .48));
+            if (p.distanceToSqr(position().add(0, .92, 0)) < 1.0) { point = p; break; }
+        }
+        if (point == null) {
+            for (var pos : BlockPos.betweenClosed(blockPosition().offset(-1,0,-1),blockPosition().offset(1,1,1))) {
+                if (!level().getBlockState(pos).is(net.minecraft.tags.BlockTags.FLOWERS)) continue;
+                var p = pos.getCenter().add(0,.16,0);
+                if (p.distanceToSqr(position().add(0,.92,0)) > 1.12) continue;
+                var ray = level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(),p,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this));
+                if (ray.getType() == net.minecraft.world.phys.HitResult.Type.MISS) { point = p; break; }
+            }
+        }
+        if (point == null) return;
+        getLookControl().setLookAt(point.x,point.y,point.z,45,35);
+        reachFor(point);
+        nextCuriosity = tickCount + 120;
+    }
     /** Debug visual state set by /frieren pose; OFF returns control to the AI. */
     private static final EntityDataAccessor<Integer> TEST_POSE =
             SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.INT);
@@ -134,6 +188,8 @@ public class FrierenEntity extends PathfinderMob {
     private java.util.UUID mobChatLast;
     private int spellCooldown;
     private int kneelTicks;
+    int nextBedSearch;
+    boolean goingToBed;
     /** Yaw captured when a test pose starts, so inspection poses do not turn. */
     private float poseTestYaw = Float.NaN;
     private int lastDay = -1;
@@ -224,6 +280,8 @@ public class FrierenEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(KNEELING, false);
+        b.define(CONTACT, new org.joml.Vector3f());
+        b.define(CONTACT_STAMP, 0);
         b.define(TEST_POSE, TestPose.OFF.ordinal());
         b.define(TEST_YAW, 0.0F);
         b.define(INTENT_ORDINAL, Intent.IDLE.ordinal());
@@ -249,6 +307,7 @@ public class FrierenEntity extends PathfinderMob {
         if (pose == null) pose = TestPose.OFF;
         this.entityData.set(TEST_POSE, pose.ordinal());
         if (pose != TestPose.OFF) {
+            interruptSleep();
             dismissBarrier();
             landIfFlying();
             // Freeze the inspection pose. Goal selectors still run inside
@@ -278,7 +337,7 @@ public class FrierenEntity extends PathfinderMob {
     /** A safe phase for the model when a cast is forced by the test command. */
     public float visualCastPhase() {
         TestPose test = testPose();
-        return test == TestPose.CAST ? 1.0F : test == TestPose.OFF && !isKneeling() ? castPose() : 0;
+        return test == TestPose.CAST ? 1.0F : test == TestPose.OFF && !isKneeling() && !isSleeping() ? castPose() : 0;
     }
 
     public boolean isKneeling() {
@@ -305,7 +364,7 @@ public class FrierenEntity extends PathfinderMob {
      */
     @Override
     protected boolean isImmobile() {
-        return isKneeling() || testPose() == FrierenEntity.TestPose.SIT
+        return isSleeping() || isKneeling() || testPose() == FrierenEntity.TestPose.SIT
                 || super.isImmobile();
     }
 
@@ -393,8 +452,13 @@ public class FrierenEntity extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
+        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground) {
+            ground.setCanOpenDoors(true);
+            goalSelector.addGoal(0, new CompanionDoorGoal(this));
+        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new CompanionFollowGoal(this));
+        this.goalSelector.addGoal(1, new CompanionBedGoal(this));
+        this.goalSelector.addGoal(2, new CompanionFollowGoal(this));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F) {
             @Override
             public boolean canUse() {
@@ -504,6 +568,18 @@ public class FrierenEntity extends PathfinderMob {
             return;
         }
 
+        if (isSleeping()) {
+            if (CompanionBedGoal.peacefulNight(this)) {
+                setIntent(Intent.SLEEP);
+                return;
+            }
+            stopSleeping();
+        }
+        if (goingToBed && CompanionBedGoal.peacefulNight(this)) {
+            setIntent(Intent.BED);
+            updateStaff();
+            return;
+        }
         tickDefense();
         updateStaff();
 
@@ -534,6 +610,34 @@ public class FrierenEntity extends PathfinderMob {
                 ambientTalk();
             }
         }
+    }
+
+    @Override public void startSleeping(BlockPos pos) {
+        dismissBarrier();
+        super.startSleeping(pos);
+        setIntent(Intent.SLEEP);
+        updateStaff();
+    }
+
+    @Override public void stopSleeping() {
+        super.stopSleeping();
+        nextBedSearch = tickCount + 100;
+        personality.rested();
+        setIntent(Intent.IDLE);
+    }
+
+    public void interruptSleep() {
+        if (goingToBed) {
+            goingToBed = false;
+            getNavigation().stop();
+            nextBedSearch = tickCount + 100;
+        }
+        if (isSleeping()) stopSleeping();
+    }
+
+    @Override public void remove(RemovalReason reason) {
+        if (!level().isClientSide() && reason.shouldDestroy() && isSleeping()) stopSleeping();
+        super.remove(reason);
     }
 
     /**
@@ -783,6 +887,7 @@ public class FrierenEntity extends PathfinderMob {
             }
             case REST -> nap();
             case IDLE -> {
+                noticeNearby();
                 if (demonCooldown <= 0 && Mind.demonDiedNearby(this)) {
                     demonCooldown = 1200;
                     say("frieren.line.demon");
@@ -910,7 +1015,7 @@ public class FrierenEntity extends PathfinderMob {
         TestPose test = testPose();
         boolean wanted = test != TestPose.OFF
                 ? test == TestPose.CAST || test == TestPose.FLY
-                : !isKneeling() && ((combatTarget() != null) || isDefending()
+                : !isKneeling() && !isSleeping() && ((combatTarget() != null) || isDefending()
                     || this.tickCount - lastCastTick < 100
                     || this.tickCount - lastLandingTick < 14
                     || isFlying()
@@ -1641,6 +1746,7 @@ public class FrierenEntity extends PathfinderMob {
 
     /** Opens the conversation: a greeting, then the topics she is willing to raise. */
     public void openConversation(Player player) {
+        interruptSleep();
         // Nothing ambient while the player is talking to her: a passing comment
         // about a slime used to land in the middle of the greeting.
         talkCooldown = 400;
@@ -1746,6 +1852,7 @@ public class FrierenEntity extends PathfinderMob {
 
     /** Something said in chat that was not meant for her — she may still answer. */
     public void hearOverheard(Player player, String text) {
+        if (isSleeping()) return;
         FrierenAi.reply(this, player,
                 "В общем чате сказали: «" + text + "». Если тебе есть что добавить — добавь коротко.",
                 "frieren.line.calm", true);
@@ -1757,6 +1864,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     public void hearCommand(Player player, String text, boolean fromChat) {
+        interruptSleep();
         String t = text.toLowerCase(java.util.Locale.ROOT).strip();
 
         if (t.matches(".*\\b(стой|жди|подожди|оставайся)\\b.*")) {
@@ -1826,7 +1934,7 @@ public class FrierenEntity extends PathfinderMob {
 
     private void showStatus(Player player) {
         player.displayClientMessage(FrierenLang.line("frieren.status.header"), false);
-        player.displayClientMessage(FrierenLang.line("frieren.status.intent", intent().display().getString()), false);
+        player.displayClientMessage(FrierenLang.line("frieren.status.intent", FrierenLang.line(intent().key()).getString()), false);
         player.displayClientMessage(FrierenLang.line("frieren.mood." + personality.mood().name().toLowerCase()), false);
         player.displayClientMessage(FrierenLang.line("frieren.status.souls", personality.soulsGuided()), false);
         player.displayClientMessage(FrierenLang.line("frieren.status.days", personality.daysTogether()), false);
@@ -1907,6 +2015,7 @@ public class FrierenEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide() && amount > 0) interruptSleep();
         Entity src = source.getEntity();
         if (src instanceof Player p && ownerUuid != null && ownerUuid.equals(p.getUUID())) {
             personality.adjustAffinity(-2);

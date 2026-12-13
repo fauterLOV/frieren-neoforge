@@ -36,6 +36,16 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
     private final ModelPart rightSeatedSleeve;
     private final ModelPart leftSeatedSleeve;
     private final boolean slimArms;
+    private final CompanionMotion movement;
+    private final FrierenHairPhysics hairPhysics = new FrierenHairPhysics();
+    private final ModelPart leftElfEar;
+    private final ModelPart rightElfEar;
+    private final ModelPart headwearBridge;
+    private final ModelPart leftHairLocks;
+    private final ModelPart rightHairLocks;
+    private boolean freshPose;
+    private FrierenEntity contactActor;
+    private float contactPartial;
     private org.joml.Matrix4f heldStaff;
     private static int sitHeartbeat;
 
@@ -51,7 +61,46 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         addLeg(root, "left_leg", 16, 48, false);
         addLeg(root, "right_pants", 0, 32, true);
         addLeg(root, "left_pants", 0, 48, true);
-        return LayerDefinition.create(mesh, 64, 64);
+        PartDefinition head = root.getChild("head");
+        addEar(head, "left_ear", false);
+        addEar(head, "right_ear", true);
+        PartDefinition bridge = head.addOrReplaceChild("frieren_headwear_bridge",
+                CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition hair = bridge.addOrReplaceChild("hair", CubeListBuilder.create(),
+                PartPose.offset(0.0F, -6.0F, 3.0F));
+        addHairLocks(hair, "right_long_hair_locks", -1);
+        addHairLocks(hair, "left_long_hair_locks", 1);
+        return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    private static void addEar(PartDefinition head, String name, boolean right) {
+        // Blockbench -> Java: (-x, 24-y, z). The first north UV column is at Java minX.
+        float side = right ? -1.0F : 1.0F;
+        float yaw = -side * 12.0F * net.minecraft.util.Mth.DEG_TO_RAD;
+        float roll = -side * 12.0F * net.minecraft.util.Mth.DEG_TO_RAD;
+        head.addOrReplaceChild(name,
+                CubeListBuilder.create().texOffs(right ? 66 : 78, 2)
+                        .addBox(right ? -3.85F : -0.15F, -0.95F, 0.0F, 4.0F, 3.0F, 0.0F),
+                PartPose.offsetAndRotation(4.0F * side, -2.0F, 0.0F, 0.0F, yaw, roll));
+    }
+
+    /** Blockbench v6 lock bones, converted to Minecraft's Y-down head space. */
+    private static void addHairLocks(PartDefinition hair, String name, int side) {
+        PartDefinition locks = hair.addOrReplaceChild(name, CubeListBuilder.create(),
+                PartPose.offsetAndRotation(3.55F * side, -0.1F, 1.4F,
+                        (float) Math.toRadians(10.0), 0.0F, (float) Math.toRadians(-7.0 * side)));
+        int v = side < 0 ? 10 : 31;
+        addLockCube(locks, "lock_0", -1.5F, 0.0F, -1.5F, 3.0F, 11.0F, 3.0F, 66, v);
+        addLockCube(locks, "lock_1", 0.9F, -0.35F, -1.9F, 1.0F, 12.0F, 1.0F, 81, v);
+        addLockCube(locks, "lock_2", 0.9F, -0.35F, 0.9F, 1.0F, 12.0F, 1.0F, 87, v);
+        addLockCube(locks, "lock_3", -1.9F, -0.35F, -1.9F, 1.0F, 12.0F, 1.0F, 93, v);
+        addLockCube(locks, "lock_4", -1.9F, -0.35F, 0.9F, 1.0F, 12.0F, 1.0F, 99, v);
+    }
+
+    private static void addLockCube(PartDefinition parent, String name, float x, float y, float z,
+                                    float width, float height, float depth, int u, int v) {
+        parent.addOrReplaceChild(name, CubeListBuilder.create().texOffs(u, v)
+                        .addBox(x, y, z, width, height, depth), PartPose.ZERO);
     }
 
     private static void addArm(PartDefinition root, String name, int u, int v,
@@ -82,6 +131,13 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
     public FrierenModel(ModelPart root, boolean slim) {
         super(root, slim);
         this.slimArms = slim;
+        movement = new CompanionMotion(slim);
+        leftElfEar = head.getChild("left_ear");
+        rightElfEar = head.getChild("right_ear");
+        headwearBridge = head.getChild("frieren_headwear_bridge");
+        ModelPart hair = headwearBridge.getChild("hair");
+        leftHairLocks = hair.getChild("left_long_hair_locks");
+        rightHairLocks = hair.getChild("right_long_hair_locks");
         this.rightForearm = this.rightArm.getChild("forearm");
         this.leftForearm = this.leftArm.getChild("forearm");
         this.rightForeSleeve = this.rightSleeve.getChild("forearm");
@@ -109,8 +165,17 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         // Restore the baked skeleton, including the new elbow children. Sitting
         // may move the hips, but none of those changes may leak into fly/cast.
         resetSeatedGeometry();
+        contactActor = entity;
+        contactPartial = ageInTicks - entity.tickCount;
+        freshPose = false;
         heldStaff = null;
         StaffRenderConfig.ensureLoaded();
+        if (entity.isSleeping()) {
+            holdStandPose();
+            freshPose = movement.animate(entity, this, ageInTicks - entity.tickCount);
+            syncClothing();
+            return;
+        }
 
         // Test poses reuse the exact same animation methods as the real
         // actions. They only force the state that would normally come from
@@ -119,9 +184,12 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         var forced = entity.testPose();
         if (forced != com.mak.frieren.entity.FrierenEntity.TestPose.OFF) {
             boolean testWalk = forced == FrierenEntity.TestPose.WALK;
-            float testSwing = testWalk ? 0.65F : 0.0F;
+            float testSwing = testWalk ? CompanionMotion.WALK_PREVIEW_SPEED : 0.0F;
             holdStandPose();
-            if (testWalk) holdWalkPose(ageInTicks * 0.65F, testSwing);
+            if (testWalk) {
+                freshPose = movement.animate(entity, this, ageInTicks - entity.tickCount);
+                if (!freshPose) holdWalkPose(ageInTicks * testSwing, testSwing);
+            }
             switch (forced) {
                 case STAND -> holdStandPose();
                 case WALK -> { }
@@ -157,6 +225,9 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         }
 
         float phase = com.mak.frieren.util.StaffAimState.phase(entity, partial);
+        if (!entity.hasStaffOut() && !entity.isAirborne() && !entity.isPassenger() && entity.isAlive()) {
+            freshPose = movement.animate(entity, this, partial);
+        }
         if (entity.hasStaffOut() || entity.isAirborne()) {
             holdStaffPose(phase, headPitch, netHeadYaw, flight, StaffMotion.draw(entity, partial));
             if (phase > 0) braceTorso(phase);
@@ -171,9 +242,69 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         syncClothing();
     }
 
+    @Override public void renderToBuffer(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vertices,
+                                         int light, int overlay, int color) {
+        pose.pushPose();
+        try {
+            if (freshPose) {
+                movement.ground(pose, this);
+                syncClothing();
+            }
+            if (contactActor != null) {
+                ContactPose.companion(contactActor, this, contactPartial);
+                hairPhysics.update(contactActor, contactPartial, this, leftHairLocks, rightHairLocks);
+            }
+            super.renderToBuffer(pose, vertices, light, overlay, color);
+        } finally { pose.popPose(); }
+    }
+
+    void copyFreshPoseFrom(PlayerModel<?> source) {
+        head.copyFrom(source.head);
+        body.copyFrom(source.body);
+        rightArm.copyFrom(source.rightArm);
+        leftArm.copyFrom(source.leftArm);
+        rightLeg.copyFrom(source.rightLeg);
+        leftLeg.copyFrom(source.leftLeg);
+        copyHeadwearBridge(source.head, source.hat);
+        syncClothing();
+    }
+
+    /** Transfer FA+Player's separate headwear bone relative to its animated head. */
+    private void copyHeadwearBridge(ModelPart sourceHead, ModelPart sourceHeadwear) {
+        PoseStack headPose = new PoseStack();
+        sourceHead.translateAndRotate(headPose);
+        org.joml.Matrix4f headMatrix = new org.joml.Matrix4f(headPose.last().pose());
+
+        PoseStack headwearPose = new PoseStack();
+        sourceHeadwear.translateAndRotate(headwearPose);
+        headwearBridge.resetPose();
+        if (headMatrix.equals(headwearPose.last().pose(), 1e-6F) || Math.abs(headMatrix.determinant()) < 1e-6F) return;
+        org.joml.Matrix4f delta = headMatrix.invert().mul(headwearPose.last().pose());
+        if (!delta.isFinite() || delta.determinant() < 1e-6F) return;
+        org.joml.Vector3f translation = delta.getTranslation(new org.joml.Vector3f()).mul(16);
+        org.joml.Vector3f scale = delta.getScale(new org.joml.Vector3f());
+        org.joml.Quaternionf rotation = delta.getUnnormalizedRotation(new org.joml.Quaternionf()).normalize();
+        org.joml.Vector3f angles = StaffPoseMath.eulerZYX(rotation);
+        if (!angles.isFinite() || !translation.isFinite() || !scale.isFinite()) return;
+
+        headwearBridge.setPos(translation.x, translation.y, translation.z);
+        headwearBridge.setRotation(angles.x, angles.y, angles.z);
+        headwearBridge.xScale = scale.x;
+        headwearBridge.yScale = scale.y;
+        headwearBridge.zScale = scale.z;
+    }
+
+    public boolean hasElfFeatures() {
+        return leftElfEar != null && rightElfEar != null && headwearBridge != null
+                && leftHairLocks != null && rightHairLocks != null
+                && leftHairLocks.getChild("lock_0") != null && leftHairLocks.getChild("lock_4") != null
+                && rightHairLocks.getChild("lock_0") != null && rightHairLocks.getChild("lock_4") != null;
+    }
+
     private void resetSeatedGeometry() {
         this.body.resetPose();
         this.head.resetPose();
+        this.headwearBridge.resetPose();
         this.hat.resetPose();
         this.jacket.resetPose();
         this.rightArm.resetPose();

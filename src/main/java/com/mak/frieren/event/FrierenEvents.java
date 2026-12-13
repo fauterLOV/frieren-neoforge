@@ -180,6 +180,7 @@ public final class FrierenEvents {
         if (frieren == null) return;
 
         if (frieren.level() != player.level() || frieren.distanceToSqr(player) > 4096.0D) {
+            frieren.interruptSleep();
             frieren.landIfFlying();
             frieren.teleportTo(player.serverLevel(),
                     player.getX() + 1.5D, player.getY(), player.getZ() + 1.5D,
@@ -217,6 +218,7 @@ public final class FrierenEvents {
         event.setCanceled(true);
 
         // Wrong world means she could never arrive in time: bring her over.
+        frieren.interruptSleep();
         if (frieren.level() != player.level()) {
             frieren.landIfFlying();
             frieren.teleportTo(player.serverLevel(),

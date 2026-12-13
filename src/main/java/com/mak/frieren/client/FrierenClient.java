@@ -21,8 +21,11 @@ import java.nio.file.Path;
 @EventBusSubscriber(modid = FrierenMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FrierenClient {
 
-    /** Her default look. Overridden by any resource pack that ships this path. */
+    /** Complete game atlas, including the isolated v6 ear and lock UV islands. */
     public static final ResourceLocation TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "textures/entity/frieren_atlas.png");
+    /** Source skin path retained for legacy resource packs and custom skins. */
+    public static final ResourceLocation SOURCE_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "textures/entity/frieren.png");
 
     private FrierenClient() {}

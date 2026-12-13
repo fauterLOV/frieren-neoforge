@@ -17,6 +17,8 @@
   "frieren.intent.rite": "провожает душу",
   "frieren.intent.idle": "отдыхает",
   "frieren.intent.rest": "присела отдохнуть",
+  "frieren.intent.bed": "идёт к кровати",
+  "frieren.intent.sleep": "спит",
   "frieren.mood.calm": "спокойна",
   "frieren.mood.curious": "любопытна",
   "frieren.mood.wistful": "задумчива",

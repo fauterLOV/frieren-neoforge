@@ -60,7 +60,8 @@ public final class StaffClientSmoke {
     }
     private static final View[] VIEWS = {
             new View("sit-front", TestPose.SIT, 180, 20), new View("sit-side", TestPose.SIT, 95, 20),
-            new View("stand", TestPose.STAND, 180, 14), new View("walk", TestPose.WALK, 150, 14),
+            new View("stand", TestPose.STAND, 180, 14), new View("walk", TestPose.WALK, 118, 14),
+            new View("hair-back", TestPose.STAND, 0, 14), new View("hair-side", TestPose.STAND, 90, 14),
             new View("fly", TestPose.FLY, 145, 5), new View("cast", TestPose.CAST, 105, 14),
             new View("cast-front", TestPose.CAST, 181, 14), new View("cast-side", TestPose.CAST, 91, 14),
             new View("cast-other", TestPose.CAST, -115, 14),
@@ -68,7 +69,15 @@ public final class StaffClientSmoke {
             new View("cast-level", TestPose.OFF, 90, 10, 0),
             new View("cast-down", TestPose.OFF, 90, 10, 25),
             new View("cast-air", TestPose.OFF, 105, 5, 26),
-            new View("off", TestPose.OFF, 180, 14)
+            new View("off", TestPose.OFF, 180, 14),
+            new View("sleep", TestPose.OFF, 180, 17),
+            new View("wake", TestPose.OFF, 180, 14),
+            new View("player-block", TestPose.OFF, 0, 12),
+            new View("player-door", TestPose.OFF, 0, 12),
+            new View("player-pet", TestPose.OFF, 0, 12),
+            new View("mage-block", TestPose.OFF, 0, 14),
+            new View("mage-pet", TestPose.OFF, 0, 14),
+            new View("mage-door", TestPose.OFF, 0, 14)
     };
     private static final String RUN = System.getProperty("frieren.clientSmoke");
     private static final AtomicInteger shots = new AtomicInteger();
@@ -77,6 +86,9 @@ public final class StaffClientSmoke {
     private static volatile int shieldId = -1;
     private static volatile Throwable serverFailure;
     private static int stage, age, captured;
+    private static float minStride = Float.POSITIVE_INFINITY, maxStride = Float.NEGATIVE_INFINITY;
+    private static int legSwaps, previousLeg;
+    private static float minLeft = 1, maxLeft = -1, minRight = 1, maxRight = -1, maxLag;
     private static boolean requested, finished, confirmed;
     private static float minimumAim = 1;
     private static int seriesTicks;
@@ -86,6 +98,45 @@ public final class StaffClientSmoke {
     private static String pending;
     private static String extraFrame;
     private static ItemStack original;
+    private static volatile int animalId;
+    private static volatile BlockPos contact;
+    private static int contactFrames;
+
+    private static void fixture(ServerPlayer player, FrierenEntity f, String name) {
+        var world = player.serverLevel();
+        var origin = player.blockPosition();
+        var old = world.getEntity(animalId);
+        if (old instanceof net.minecraft.world.entity.animal.Sheep) old.discard();
+        for (int x=-2;x<=2;x++) for (int z=1;z<=6;z++) for (int y=0;y<=2;y++)
+            world.setBlockAndUpdate(origin.offset(x,y,z),Blocks.AIR.defaultBlockState());
+        boolean mage = name.startsWith("mage-");
+        contact = mage ? origin.south(3) : origin.south();
+        f.setNoAi(!mage);
+        f.getNavigation().stop();
+        f.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        f.moveTo(player.getX()+(mage ? -.8 : 5),player.getY(),player.getZ()+3,-90,0);
+        f.setYBodyRot(-90); f.setYHeadRot(-90);
+        if (name.endsWith("block")) {
+            if (mage) world.setBlockAndUpdate(contact.below(),Blocks.DIRT.defaultBlockState());
+            world.setBlockAndUpdate(contact,mage ? Blocks.POPPY.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState());
+        } else if (name.endsWith("pet")) {
+            var sheep = net.minecraft.world.entity.EntityType.SHEEP.create(world);
+            sheep.moveTo(contact.getX()+.5,contact.getY(),contact.getZ()+.5,90,0);
+            sheep.setNoAi(true);
+            world.addFreshEntity(sheep);
+            animalId = sheep.getId();
+        } else {
+            if (mage) {
+                for (int x=-5;x<=5;x++) for(int y=0;y<3;y++) if(x!=0)
+                    world.setBlockAndUpdate(contact.offset(x,y,0),Blocks.GLASS.defaultBlockState());
+                f.moveTo(player.getX(),player.getY(),player.getZ()+5,180,0);
+                f.setYBodyRot(180); f.setYHeadRot(180);
+            }
+            var door = Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING,net.minecraft.core.Direction.SOUTH);
+            world.setBlock(contact,door,18);
+            world.setBlockAndUpdate(contact.above(),door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        }
+    }
 
     private static String key(Component component) {
         return component.getContents() instanceof TranslatableContents text ? text.getKey() : "";
@@ -162,11 +213,36 @@ public final class StaffClientSmoke {
         }
         FrierenEntity f = (FrierenEntity) world.getEntity(actorId);
         if (index == VIEWS.length) {
+            for (int x=-5;x<=5;x++) for (int y=0;y<3;y++) world.setBlockAndUpdate(contact.offset(x,y,0),Blocks.AIR.defaultBlockState());
             f.discard();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             MagicData.getPlayerMagicData(player).setMana(100F);
         } else {
             View v = VIEWS[index];
+            if (v.name.startsWith("player-") || v.name.startsWith("mage-")) {
+                fixture(player,f,v.name);
+                ready = index;
+                return;
+            }
+            if (v.name.equals("sleep")) {
+                var foot = player.blockPosition().south(3);
+                var bed = Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, net.minecraft.core.Direction.EAST);
+                world.setBlock(foot, bed, 2 | 16);
+                world.setBlockAndUpdate(foot.east(), bed.setValue(net.minecraft.world.level.block.BedBlock.PART,
+                        net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+                f.setOwnerUuid(player.getUUID());
+                f.setNoAi(false);
+                f.setNoGravity(false);
+                f.moveTo(player.getX()-4, player.getY(), player.getZ()+3, -90, 0);
+                world.setDayTime(18000);
+                ready = index;
+                return;
+            }
+            if (v.name.equals("wake")) {
+                world.setDayTime(6000);
+                ready = index;
+                return;
+            }
             boolean airCast = v.name.equals("cast-air");
             double shift = v.name.equals("cast") ? .65 : 0;
             f.moveTo(player.getX() + shift, player.getY() + (v.pose == TestPose.FLY || airCast ? .5 : 0),
@@ -335,6 +411,60 @@ public final class StaffClientSmoke {
             if (stage < VIEWS.length) {
                 if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
                 boolean airCast = VIEWS[stage].name.equals("cast-air");
+                String action = VIEWS[stage].name;
+                if (action.equals("walk")) {
+                    if (++age <= 16) return;
+                    if (age <= 96) {
+                        extraFrame = "step-" + (age - 16);
+                        return;
+                    }
+                    FrierenMod.LOG.info("WALK_RANGE: min={} max={} swaps={} hairL={} hairR={} lag={}",
+                            minStride,maxStride,legSwaps,maxLeft-minLeft,maxRight-minRight,maxLag);
+                    if (minStride > -.42F || maxStride < .42F || legSwaps < 5)
+                        throw new AssertionError("walk did not alternate legs for at least three cycles");
+                    if (!(maxLeft-minLeft > .09F && maxRight-minRight > .09F && maxLag > .005F))
+                        throw new AssertionError("hair bones are not swaying independently");
+                    pending = action;
+                    return;
+                }
+                if (action.startsWith("player-") || action.startsWith("mage-")) {
+                    boolean player = action.startsWith("player-");
+                    mc.options.setCameraType(player ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+                    if (++age > 190) throw new AssertionError(action+" timeout " + f.position()+" "+f.contactAge()+" "+f.intent());
+                    if (player && age == 9) {
+                        if (action.endsWith("pet")) {
+                            var sheep = mc.level.getEntity(animalId);
+                            mc.gameMode.interactAt(mc.player,sheep,new net.minecraft.world.phys.EntityHitResult(sheep,sheep.position().add(0,1,-.4)),InteractionHand.MAIN_HAND);
+                        } else {
+                            mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(
+                                    contact.getCenter().add(.2,.44,-.5),net.minecraft.core.Direction.NORTH,contact,false));
+                        }
+                    }
+                    if (player ? age < 14 : f.contactAge() < 4 || f.contactAge() > 10) return;
+                    if (action.endsWith("door") && !mc.level.getBlockState(contact).getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) return;
+                    if (action.endsWith("pet") && !(mc.level.getEntity(animalId) instanceof net.minecraft.world.entity.animal.Sheep sheep && sheep.getHealth()==sheep.getMaxHealth())) throw new AssertionError("animal harmed");
+                    if (action.endsWith("block") && !mc.level.getBlockState(contact).is(player ? Blocks.OAK_PLANKS : Blocks.POPPY)) throw new AssertionError("changed block");
+                    var actor = player ? (net.minecraft.world.entity.LivingEntity) mc.player : f;
+                    var renderer = (LivingEntityRenderer<?,?>)mc.getEntityRenderDispatcher().getRenderer(actor);
+                    var model = (net.minecraft.client.model.PlayerModel<?>)renderer.getModel();
+                    if (Math.abs(model.rightArm.xRot) < .4f && Math.abs(model.rightArm.zRot)<.4f) return;
+                    FrierenMod.LOG.info("CONTACT_PASS: {} rot={} {} {}",action,model.rightArm.xRot,model.rightArm.yRot,model.rightArm.zRot);
+                    ++contactFrames;
+                    pending = action;
+                    return;
+                }
+                if (VIEWS[stage].name.equals("sleep") || VIEWS[stage].name.equals("wake")) {
+                    boolean sleep = VIEWS[stage].name.equals("sleep");
+                    if (++age > 200) throw new AssertionError("bed state: " + f.position() + " " + f.intent());
+                    if (age < 12 || f.isSleeping() != sleep) return;
+                    var head = mc.player.blockPosition().south(3).east();
+                    var state = mc.level.getBlockState(head);
+                    if (!state.is(Blocks.RED_BED) || state.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED) != sleep) return;
+                    if (sleep && (!f.getSleepingPos().orElseThrow().equals(head) || f.hasStaffOut())) throw new AssertionError("bed alignment/staff");
+                    if (sleep && age < 65) return;
+                    pending = VIEWS[stage].name;
+                    return;
+                }
                 if (VIEWS[stage].tracking()) {
                     if (f.isAirborne() != airCast || !f.hasStaffOut()) return;
                     if (age == 0) StaffAimState.shot(f);
@@ -347,6 +477,19 @@ public final class StaffClientSmoke {
                 if (stage == 0) {
                     previewSkin(mc);
                     var renderer = mc.getEntityRenderDispatcher().getRenderer(f);
+                    if (!(renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> living)
+                            || !(living.getModel() instanceof com.mak.frieren.client.FrierenModel frierenModel)
+                            || !frierenModel.hasElfFeatures()) {
+                        throw new AssertionError("missing articulated elf ears or twin tails");
+                    }
+                    FrierenMod.LOG.info("ELF_FEATURES_PASS: pointed ears and two original-style hair locks with independent physics baked");
+                    Path skinReference = Path.of(System.getProperty("frieren.modelSkinReference", ""));
+                    Path atlasReference = Path.of(System.getProperty("frieren.modelAtlasReference", ""));
+                    if (Files.isRegularFile(skinReference) && Files.isRegularFile(atlasReference)) {
+                        int differingPixels = com.mak.frieren.client.FrierenHairAtlas.compare(skinReference, atlasReference);
+                        if (differingPixels != 0) throw new AssertionError("v6 atlas differs by " + differingPixels + " pixels");
+                        FrierenMod.LOG.info("ELF_ATLAS_PASS: v6 UV atlas matches the configured skin pixel-for-pixel");
+                    }
                     var field = LivingEntityRenderer.class.getDeclaredField("layers");
                     field.setAccessible(true);
                     var layers = (List<?>) field.get(renderer);
@@ -490,6 +633,28 @@ public final class StaffClientSmoke {
         try {
             if (System.nanoTime() - started > 120_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
             if (extraFrame != null) {
+                if (extraFrame.startsWith("step-")) {
+                    var f = (FrierenEntity)mc.level.getEntity(actorId);
+                    var renderer = (LivingEntityRenderer<?,?>)mc.getEntityRenderDispatcher().getRenderer(f);
+                    var model = (com.mak.frieren.client.FrierenModel)renderer.getModel();
+                    var hair = model.head.getChild("frieren_headwear_bridge").getChild("hair");
+                    var l = hair.getChild("left_long_hair_locks");
+                    var r = hair.getChild("right_long_hair_locks");
+                    minLeft = Math.min(minLeft, l.zRot);
+                    maxLeft = Math.max(maxLeft, l.zRot);
+                    minRight = Math.min(minRight, r.zRot);
+                    maxRight = Math.max(maxRight, r.zRot);
+                    maxLag = Math.max(maxLag, Math.abs((l.zRot-l.getInitialPose().zRot)-(r.zRot-r.getInitialPose().zRot)));
+                    float stride = model.leftLeg.xRot - model.rightLeg.xRot;
+                    if (!Float.isFinite(stride)) throw new AssertionError("non-finite stride");
+                    minStride = Math.min(minStride, stride);
+                    maxStride = Math.max(maxStride, stride);
+                    int lead = stride > .3F ? 1 : stride < -.3F ? -1 : 0;
+                    if (lead != 0) {
+                        if (previousLeg == -lead) ++legSwaps;
+                        previousLeg = lead;
+                    }
+                }
                 try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
                     image.writeToFile(Path.of(RUN, "screenshots", extraFrame + ".png"));
                 }
@@ -510,8 +675,14 @@ public final class StaffClientSmoke {
             ++stage;
             age = 0;
             if (stage == VIEWS.length + 15) {
+                if (contactFrames != 6) throw new AssertionError("contact checks incomplete");
                 finished = true;
                 FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} shots, held aim, flight, landing, staff and companion defense", captured, shots);
+                mc.stop();
+            }
+            if (Boolean.getBoolean("frieren.previewOnly") && "wake".equals(VIEWS[stage-1].name)) {
+                finished = true;
+                FrierenMod.LOG.info("CLIENT_PREVIEW_PASS: {} companion frames through sleep and wake", captured);
                 mc.stop();
             }
         } catch (Throwable t) { fail(mc, t); }

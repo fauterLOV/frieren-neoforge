@@ -10,6 +10,7 @@
     "ZoltraakBeamMixin"
   ],
   "client": [
+    "ContactRenderMixin",
     "DefenseRendererMixin",
     "PlayerAimPoseMixin"
   ],

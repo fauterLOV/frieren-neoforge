@@ -17,6 +17,8 @@
   "frieren.intent.rite": "seeing a soul off",
   "frieren.intent.idle": "idling",
   "frieren.intent.rest": "resting",
+  "frieren.intent.bed": "walking to bed",
+  "frieren.intent.sleep": "sleeping",
   "frieren.mood.calm": "calm",
   "frieren.mood.curious": "curious",
   "frieren.mood.wistful": "wistful",

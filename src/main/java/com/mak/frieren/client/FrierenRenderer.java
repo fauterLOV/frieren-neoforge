@@ -41,6 +41,7 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
             public void render(PoseStack pose, MultiBufferSource buffers, int light,
                                FrierenEntity entity, float swing, float amount, float partial,
                                float age, float yaw, float pitch) {
+                if (entity.isSleeping()) return;
                 // setupAnim only calculates geometry. Scope the item override to
                 // the held-item layer, so head/inventory draws cannot inherit it.
                 StaffItemRenderer.thirdPersonPose(((FrierenModel) getParentModel()).heldStaffTransform());
@@ -64,6 +65,13 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.scale(SCALE, SCALE, SCALE);
+        if (entity.isSleeping() && entity.getBedOrientation() != null) {
+            // Vanilla offsets by standing eye height before rotating the model.
+            // Our mesh is 1.75 model blocks from sole to the middle of the head.
+            var dir = entity.getBedOrientation();
+            float correction = entity.getEyeHeight(net.minecraft.world.entity.Pose.STANDING) - .1F - 1.75F;
+            poseStack.translate(dir.getStepX() * correction, .125F, dir.getStepZ() * correction);
+        }
         // Fold her down while she rests after being "defeated", or when the
         // seated pose is forced by /frieren pose sit.
         FrierenEntity.TestPose forced = entity.testPose();

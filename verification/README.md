@@ -14,6 +14,27 @@ $eula = 'C:\Games\Server\eula.txt'
 
 Для прогретого кэша Gradle можно добавить `-Offline`. Сервер слушает только `127.0.0.1`, создаёт новый мир и завершает работу сам. Вариант с интеграциями запускает проверки свитка, расхода маны, выбора заклинания, реальных зарядов аддона и отпускания ПКМ. Клиент открывает **копию тестового мира**, автоматически подтверждает предупреждение об экспериментальных настройках только для этой копии, проверяет позы, взлёт, каст и посадку. Не нажимай клавиши до закрытия тестового окна.
 
+Для проверки анимаций после запуска сервера с интеграциями выполни два прогона. В профиле должны быть [обе конфигурации](../DEPENDENCIES.md), по одному файлу каждой версии:
+
+```powershell
+$fresh = @{
+    Minecraft = $mc
+    PreviewOnly = $true
+    FreshPlayer = (Get-Item "$mc\mods\fresh-player*.jar").FullName
+    FreshTouch = (Get-Item "$mc\mods\fresh-touch*.jar").FullName
+}
+.\verification\verify_client.ps1 @fresh
+$emf = @{
+    EntityModelFeatures = (Get-Item "$mc\mods\entity_model*.jar").FullName
+    EntityTextureFeatures = (Get-Item "$mc\mods\entity_texture*.jar").FullName
+    FreshAnimations = (Get-Item "$mc\resourcepacks\FreshAnimations*.zip").FullName
+    FreshPlayerPack = (Get-Item "$mc\resourcepacks\FA+Player*.zip").FullName
+}
+.\verification\verify_client.ps1 @fresh @emf
+```
+
+`-PreviewOnly` завершает тест после пробуждения спутницы. В каждом прогоне ищи `WALK_RANGE` и `CLIENT_PREVIEW_PASS`, во втором — также `Companion Fresh Animations EMF: active`. На 80 кадрах `step-*.png` тест проверяет смену ведущей ноги и независимые отклонения обеих прядей. Полные проверки ниже запускаются без `-PreviewOnly`.
+
 Для снимков со своим скином укажи `-PlayerSkin 'C:\Games\skin.png'` при запуске `verify_client.ps1` (PNG 64×64, модель Alex). Файл используется только в тестовом клиенте. В `screenshots` сохраняются ракурсы `cast`, `cast-front`, `cast-side`, `cast-other`, каст в воздухе `cast-air`, а также виды обоих барьеров. Проверка требует, чтобы новый рендер сот действительно сработал.
 
 Кадры `cast-up`, `cast-level`, `cast-down` показывают одну и ту же модель сбоку с целями на разной высоте. `cast-air` проверяет наведение вниз в воздухе. На сервере проверяется отслеживание цели после обычного тика контроллера взгляда.

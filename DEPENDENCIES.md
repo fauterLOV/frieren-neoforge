@@ -21,6 +21,15 @@ Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net
 
 Файлы аддона и библиотеки: `frierenvoid-1.21.1-neoforge-1.11.7.jar`, `irons_lib-1.21.1-2.4.0.jar`. Аддон 1.11.7 рассчитан на Iron’s Spells от 3.16.3 до 3.17 **не включительно**.
 
+## Анимации спутницы в 1.5.0-beta.3
+
+Физика прядей встроена в мод. Для анимаций из [сравнения](docs/gameplay/walk-beta3-comparison.gif) проверены две конфигурации клиента:
+
+1. **Fresh Player Port:** Player Animator 2.0.4+1.21.1, Fresh Player Port 0.1.1-full и Fresh Touch 1.0.5-fpp.3 для постановки ног.
+2. **FA+Player:** к первой конфигурации добавь Entity Model Features 3.3.12 и Entity Texture Features 7.2.7. Включи ресурспаки Fresh Animations 1.11.2 и FA+Player 1.1. В списке активных паков поставь FA+Player выше Fresh Animations.
+
+При доступной анимации модели игрока через EMF она получает приоритет. В остальных случаях мод использует Fresh Player Port, если он установлен вместе с Player Animator.
+
 ## Для разработчиков
 
 Gradle Wrapper 8.14, NeoForge ModDev 2.0.107, JDK 21. Для компиляции Gradle получает Player Animator и Iron’s Spells через Modrinth Maven. Если сеть недоступна, можно положить в `libs/` точные локальные копии:
