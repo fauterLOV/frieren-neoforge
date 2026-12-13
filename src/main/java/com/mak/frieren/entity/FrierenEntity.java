@@ -915,7 +915,9 @@ public class FrierenEntity extends PathfinderMob {
             this.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.item.ItemStack(com.mak.frieren.item.FrierenItems.STAFF.get()));
 
-            if (this.level() instanceof ServerLevel sl) {
+            // The ward unfolds one cell at a time. Keep the staff's separate
+            // conjuring burst out of that effect when the barrier calls it up.
+            if (!isDefending() && this.level() instanceof ServerLevel sl) {
                 Vec3 tip = staffTip();
                 sl.sendParticles(ParticleTypes.END_ROD, tip.x, tip.y, tip.z, 12, 0.12, 0.25, 0.12, 0.02);
                 sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, tip.x, tip.y, tip.z, 8, 0.1, 0.2, 0.1, 0.01);

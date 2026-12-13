@@ -1,6 +1,8 @@
 package com.mak.frieren;
 
 import com.mak.frieren.client.StaffGripPose;
+import com.mak.frieren.client.FrierenCastPose;
+import com.mak.frieren.client.FrierenPoseMath;
 import com.mak.frieren.client.StaffPoseMath;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -13,7 +15,8 @@ public final class StaffGripGeometrySmoke {
     public static void main(String[] args) {
         float maxGap = 0;
         for (boolean slim : new boolean[]{false, true}) {
-            for (float size : new float[]{.85F, .85F / .78F}) {
+            for (boolean air : new boolean[]{false,true}) verifyCompanion(slim, air);
+            for (float size : new float[]{.85F, 1.0F}) {
                 for (int pitch : new int[]{-89, -70, -35, 0, 35, 70, 89}) {
                     for (int yaw : new int[]{-85, -45, 0, 45, 85}) {
                         for (int frame = 0; frame <= 20; frame++) {
@@ -88,6 +91,62 @@ public final class StaffGripGeometrySmoke {
             }
         }
         System.out.println("GRIP PASS: " + checks + " checks; pitched/yawed Alex/Steve player/Frieren, max support gap=" + maxGap);
+    }
+
+    private static void verifyCompanion(boolean slim, boolean airborne) {
+        for (float scale : new float[]{.2F, .85F, 2.5F}) {
+            for (int pitch = -90; pitch <= 90; pitch += 10) for (int yaw : new int[]{-80,0,80}) {
+                Vector3f last = null;
+                for (int frame = 0; frame <= 40; frame++) {
+                    float phase = frame / 40F;
+                    var cast = FrierenCastPose.solve(slim, phase, (float)Math.toRadians(pitch),
+                            (float)Math.toRadians(yaw), scale / .78F, airborne, (float)Math.toRadians(12));
+                    String id = "companion slim="+slim+" air="+airborne+" scale="+scale+" pitch="+pitch+" yaw="+yaw+" phase="+phase;
+                    var rear = palm(cast.rear(), false, slim);
+                    var front = palm(cast.front(), true, slim);
+                    // Quaternionf.rotationZYX reconstructs cos from sin near pi.
+                    // Measure the error in model space, including for tiny staffs.
+                    check(rear.distance(cast.rear().palm()) < .0005F && front.distance(cast.front().palm()) < .0005F,
+                            id + " hand unreachable: " + rear.distance(cast.rear().palm()) + "/" + front.distance(cast.front().palm()));
+                    check(last == null || rear.distance(last) < .14F, id + " wrist jumps");
+                    last = rear;
+                    Matrix4f inv = new Matrix4f(cast.staff()).invert();
+                    var a = inv.transformPosition(new Vector3f(rear));
+                    check(onWood(a, scale), id + " rear hand off shaft: " + a);
+                    if (airborne || phase >= .75F) {
+                        var b = inv.transformPosition(front);
+                        check(onWood(b, scale) && b.y > a.y, id + " support hand off shaft: " + b);
+                    }
+                    if (!airborne) {
+                        var tail = cast.staff().transformPosition(new Vector3f(0, StaffGripPose.SHAFT_MIN, 0));
+                        check(tail.y <= 1.501F, id + " tail below floor");
+                    }
+                    if (frame == 40 && pitch == 0 && scale == .85F) {
+                        var axis = StaffPoseMath.axis(cast.staff()).rotateY(-(float) Math.toRadians(yaw));
+                        check(Math.abs(axis.x) < 1e-4 && axis.z < -.8 && axis.y < -.3, id + " wrong heading or tilt");
+                        check(a.y > .25F && a.y < .5F, id + " main hand must be near the middle of the staff");
+                        for (int i = 0; i <= 30; i++) {
+                            var p = cast.staff().transformPosition(new Vector3f(0, -.55F + i*.055F, 0)).rotateY(-cast.torsoYaw());
+                            check(Math.abs(p.x) > .30F || Math.abs(p.z) > .19F, id + " shaft crosses torso");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean onWood(Vector3f local, float scale) {
+        return Math.hypot(local.x,local.z) * scale / .78F < .0005F
+                && local.y >= StaffGripPose.SHAFT_MIN && local.y <= StaffGripPose.SHAFT_MAX;
+    }
+
+    private static Vector3f palm(FrierenPoseMath.ArmPose arm, boolean left, boolean slim) {
+        var upper = arm.upperAngles();
+        var lower = arm.elbowAngles();
+        // ModelPart.translateAndRotate goes through Quaternionf, not Matrix4f.rotateZYX.
+        return new Matrix4f().translation(arm.shoulder()).rotate(new Quaternionf().rotationZYX(upper.z, upper.y, upper.x))
+                .translate(0,FrierenPoseMath.ELBOW_Y / 16,0).rotate(new Quaternionf().rotationZYX(lower.z, lower.y, lower.x))
+                .transformPosition(FrierenPoseMath.palmLocal(left, slim).div(16));
     }
 
     private static Matrix4f renderedArm(boolean left, boolean slim, Quaternionf q) {

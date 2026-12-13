@@ -20,14 +20,15 @@ public final class StaffPoseMath {
 
     /** Inverse of ModelPart.rotationZYX, checked by reconstructing the matrix. */
     public static Vector3f eulerZYX(Quaternionf rotation) {
-        Quaternionf q = new Quaternionf(rotation).normalize();
-        float sinY = Math.clamp(2.0F * (q.w * q.y - q.z * q.x), -1.0F, 1.0F);
-        return new Vector3f(
-                (float) Math.atan2(2.0F * (q.w * q.x + q.y * q.z),
-                        1.0F - 2.0F * (q.x * q.x + q.y * q.y)),
-                (float) Math.asin(sinY),
-                (float) Math.atan2(2.0F * (q.w * q.z + q.x * q.y),
-                        1.0F - 2.0F * (q.y * q.y + q.z * q.z)));
+        // Turned shoulders pass through +/-90 degrees. asin in single precision
+        // loses the remaining rotation there, visibly separating a wrist at scale.
+        double x = rotation.x, y = rotation.y, z = rotation.z, w = rotation.w;
+        double m00 = w*w + x*x - y*y - z*z, m10 = 2*(x*y + z*w);
+        double cosY = Math.hypot(m00, m10);
+        double pitch = Math.atan2(2*(w*y - z*x), cosY);
+        if (cosY < 1e-7) return new Vector3f((float)(2 * Math.atan2(x, w)), (float)pitch, 0);
+        return new Vector3f((float)Math.atan2(2*(w*x + y*z), w*w - x*x - y*y + z*z),
+                (float)pitch, (float)Math.atan2(m10, m00));
     }
 
     /** BEWLR transform after ItemRenderer's -0.5 has been cancelled. */

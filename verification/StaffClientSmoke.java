@@ -7,9 +7,12 @@ import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.entity.FrierenEntities;
 import com.mak.frieren.entity.FrierenEntity;
 import com.mak.frieren.entity.FrierenEntity.TestPose;
+import com.mak.frieren.entity.FrierenSpawnData;
+import com.mak.frieren.entity.FrierenSpawner;
 import com.mak.frieren.item.FrierenItems;
 import com.mak.frieren.item.StaffFlightSpell;
 import com.mak.frieren.util.StaffAimState;
+import com.mojang.blaze3d.platform.NativeImage;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -20,6 +23,8 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -49,7 +54,9 @@ public final class StaffClientSmoke {
             new View("sit-front", TestPose.SIT, 180, 20), new View("sit-side", TestPose.SIT, 95, 20),
             new View("stand", TestPose.STAND, 180, 14), new View("walk", TestPose.WALK, 150, 14),
             new View("fly", TestPose.FLY, 145, 5), new View("cast", TestPose.CAST, 105, 14),
-            new View("cast-front", TestPose.CAST, 160, 14), new View("off", TestPose.OFF, 180, 14)
+            new View("cast-front", TestPose.CAST, 181, 14), new View("cast-side", TestPose.CAST, 91, 14),
+            new View("cast-other", TestPose.CAST, -115, 14), new View("cast-air", TestPose.OFF, 105, 5),
+            new View("off", TestPose.OFF, 180, 14)
     };
     private static final String RUN = System.getProperty("frieren.clientSmoke");
     private static final AtomicInteger shots = new AtomicInteger();
@@ -103,7 +110,20 @@ public final class StaffClientSmoke {
         }
     }
 
-    private static void prepare(ServerPlayer player, int index) {
+    private static void previewSkin(Minecraft mc) throws java.io.IOException {
+        Path file = Path.of(RUN, "preview-player.png");
+        if (!Files.isRegularFile(file)) return;
+        var skin = mc.player.getSkin();
+        if (skin.model() != PlayerSkin.Model.SLIM) throw new AssertionError("preview requires slim Dev model");
+        try (var input = Files.newInputStream(file)) {
+            var image = NativeImage.read(input);
+            if (image.getWidth() != 64 || image.getHeight() != 64) throw new AssertionError("expected 64x64 skin");
+            mc.getTextureManager().register(skin.texture(), new DynamicTexture(image));
+            FrierenMod.LOG.info("CLIENT_PROBE: local slim preview skin applied");
+        }
+    }
+
+    private static void prepare(ServerPlayer player, int index) throws ReflectiveOperationException {
         var world = player.serverLevel();
         if (index == 0) {
             int x = player.getBlockX(), z = player.getBlockZ(), y = world.getMaxBuildHeight() - 48;
@@ -120,6 +140,10 @@ public final class StaffClientSmoke {
             f.setNoGravity(true);
             f.moveTo(x+.5, y, z+3.5, 180, 0);
             if (!world.addFreshEntity(f)) throw new AssertionError("spawn");
+            // A saved companion in the server fixture would otherwise replace
+            // the test actor at the next periodic duplicate check.
+            FrierenSpawnData.get(world).remember(f.getUUID(), null);
+            FrierenSpawner.dedupe(world);
             actorId = f.getId();
         }
         FrierenEntity f = (FrierenEntity) world.getEntity(actorId);
@@ -129,9 +153,24 @@ public final class StaffClientSmoke {
             MagicData.getPlayerMagicData(player).setMana(100F);
         } else {
             View v = VIEWS[index];
-            f.moveTo(player.getX() + (v.pose == TestPose.CAST ? .65 : 0), player.getY() + (v.pose == TestPose.FLY ? .5 : 0),
+            boolean airCast = v.name.equals("cast-air");
+            double shift = v.name.equals("cast") ? .65 : 0;
+            f.moveTo(player.getX() + shift, player.getY() + (v.pose == TestPose.FLY || airCast ? .5 : 0),
                     player.getZ() + (v.pose == TestPose.SIT ? 2.55 : 3.25), v.yaw, 0);
             f.setTestPose(v.pose);
+            if (airCast || v.name.equals("off")) {
+                // Freeze flight in this fixture while exercising the ordinary (non-test) cast path.
+                var flying = FrierenEntity.class.getDeclaredField("FLYING");
+                flying.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                var flag = (net.minecraft.network.syncher.EntityDataAccessor<Boolean>) flying.get(null);
+                f.getEntityData().set(flag, airCast);
+                var tick = FrierenEntity.class.getDeclaredField("lastCastTick");
+                tick.setAccessible(true);
+                if (airCast) tick.setInt(f, f.tickCount);
+                f.setYHeadRot(v.yaw);
+                f.setYBodyRot(v.yaw);
+            }
         }
         ready = index;
     }
@@ -162,13 +201,13 @@ public final class StaffClientSmoke {
             if (ward == null) throw new AssertionError("missing player barrier");
             ward.discard();
             var mage = FrierenEntities.FRIEREN.get().create(world);
-            mage.moveTo(player.getX() - .75, player.getY(), player.getZ() + 5.0, 125, 0);
+            mage.moveTo(player.getX() + 1.0, player.getY(), player.getZ() + 6.45, 141, 0);
             mage.setNoAi(true);
             mage.setNoGravity(true);
             if (!world.addFreshEntity(mage)) throw new AssertionError("companion spawn");
             actorId = mage.getId();
             var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
-            zombie.moveTo(mage.getX()-2, mage.getY(), mage.getZ()-2, 0, 0);
+            zombie.moveTo(mage.getX()-1.6, mage.getY(), mage.getZ()-2, 0, 0);
             float hp = mage.getHealth();
             mage.hurt(world.damageSources().mobAttack(zombie), 5);
             zombie.discard();
@@ -208,11 +247,19 @@ public final class StaffClientSmoke {
             }
             mc.player.setYRot(0);
             mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
-            mc.options.hideGui = stage < VIEWS.length;
+            mc.options.hideGui = true;
             if (stage < VIEWS.length) {
                 if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
-                if (++age < (stage == 0 ? 40 : 12)) return;
+                boolean airCast = VIEWS[stage].name.equals("cast-air");
+                if (airCast) {
+                    if (!f.isAirborne() || !f.hasStaffOut()) return;
+                    if (age == 0) StaffAimState.shot(f);
+                    if (age >= 11 && f.castPose() < .999F) throw new AssertionError("air cast did not reach full pose");
+                }
+                if (++age < (stage == 0 ? 40 : VIEWS[stage].name.equals("off") ? 42 : 12)) return;
+                if (VIEWS[stage].name.equals("off") && f.isCastingNow()) throw new AssertionError("cast did not settle");
                 if (stage == 0) {
+                    previewSkin(mc);
                     var renderer = mc.getEntityRenderDispatcher().getRenderer(f);
                     var field = LivingEntityRenderer.class.getDeclaredField("layers");
                     field.setAccessible(true);
@@ -245,10 +292,7 @@ public final class StaffClientSmoke {
             }
             mc.options.setCameraType(phase == 2 || phase == 5 || phase == 6
                     ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
-            if (phase == 9) {
-                mc.options.hideGui = true;
-                mc.player.setXRot(9);
-            }
+            if (phase == 9) mc.player.setXRot(4);
             mc.options.keyUse.setDown(phase == 1 || phase == 2 || phase == 6
                     || ((phase == 5 || phase == 7 || phase == 8) && age < 9));
             float aim = StaffAimState.phase(mc.player);
@@ -287,7 +331,16 @@ public final class StaffClientSmoke {
             if (phase == 8 && age >= 16 && aim == 0 && !mc.player.isUsingItem()
                     && mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(5),
                             e -> e.getClass().getName().equals("com.frierenvoid.DefenseEntity")).size() == 1) pending = "fp-defense";
-            if (phase == 9 && age >= 15 && mc.level.getEntity(actorId) instanceof FrierenEntity mage
+            if (phase == 9 && age == 24) {
+                var uuid = mc.player.getUUID();
+                server.execute(() -> {
+                    try {
+                        var guard = server.getPlayerList().getPlayer(uuid).serverLevel().getEntity(shieldId);
+                        if (!DefenseMagic.intercept(guard, 1)) throw new AssertionError("missing ward contact");
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+            }
+            if (phase == 9 && age >= 27 && mc.level.getEntity(actorId) instanceof FrierenEntity mage
                     && mage.isDefending() && mage.hasStaffOut() && mc.level.getEntity(shieldId) != null) pending = "companion-defense";
             if (age > 170) throw new AssertionError("stage=" + stage + " aim=" + aim + " shots=" + shots);
         } catch (Throwable t) { fail(mc, t); }

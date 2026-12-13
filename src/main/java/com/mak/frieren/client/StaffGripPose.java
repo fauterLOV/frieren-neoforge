@@ -80,8 +80,13 @@ public final class StaffGripPose {
     public static Matrix4f itemTransform(Pose pose, boolean slim) {
         Matrix4f hand = arm(false, slim, pose.right());
         if (slim) hand.m30(hand.m30() + 0.5F / 16.0F);
-        Matrix4f item = hand.rotateX((float) (-Math.PI / 2)).rotateY((float) Math.PI)
+        return itemTransform(hand, pose.staff());
+    }
+
+    /** The articulated model supplies its actual translateToHand frame, including torso turn. */
+    static Matrix4f itemTransform(Matrix4f hand, Matrix4f staff) {
+        Matrix4f item = new Matrix4f(hand).rotateX((float) (-Math.PI / 2)).rotateY((float) Math.PI)
                 .translate(1 / 16.0F, 0.125F, -0.625F);
-        return item.invert().mul(pose.staff());
+        return item.invert().mul(staff);
     }
 }

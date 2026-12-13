@@ -62,7 +62,7 @@ public final class ModelGeometrySmoke {
             Matrix4f expected = new Matrix4f().translation(model.leftArm.x / 16, model.leftArm.y / 16, model.leftArm.z / 16)
                     .rotateZYX(model.leftArm.zRot, model.leftArm.yRot, model.leftArm.xRot);
             check(p.last().pose().equals(expected, 1e-5F), "ModelPart order differs from test math");
-            var seated = FrierenModel.class.getDeclaredMethod("setSeatedArms", boolean.class);
+            var seated = FrierenModel.class.getDeclaredMethod("setBentArms", boolean.class);
             seated.setAccessible(true);
             seated.invoke(model, false);
             var seatedLegs=FrierenModel.class.getDeclaredMethod("setSeatedLegs",boolean.class);
@@ -89,8 +89,11 @@ public final class ModelGeometrySmoke {
                 check(model.body.y==0 && model.body.z==0,"seated torso offset leaked to "+next);
                 check(model.head.y==0 && model.head.z==0,"seated head offset leaked to "+next);
                 check(model.rightLeg.y==12 && model.leftLeg.y==12,"seated hips leaked to "+next);
-                check(model.rightArm.x==-5 && model.leftArm.x==5,"seated shoulder offset leaked to "+next);
-                check(!model.rightLeg.skipDraw && !model.rightArm.skipDraw,"seated segment flags leaked to "+next);
+                if (!next.equals("holdCastPose")) {
+                    check(model.rightArm.x==-5 && model.leftArm.x==5,"seated shoulder offset leaked to "+next);
+                    check(!model.rightArm.skipDraw && !model.rightArm.getChild("forearm").visible,"arm segments leaked to "+next);
+                }
+                check(!model.rightLeg.skipDraw,"seated leg flags leaked to "+next);
                 check(!model.rightLeg.getChild("lower_leg").visible,"seated shin leaked to "+next);
                 check(samePose(model.hat, model.head), "hair pose leaked to " + next);
                 check(samePose(model.rightSleeve, model.rightArm), "right sleeve detached in " + next);
@@ -111,27 +114,41 @@ public final class ModelGeometrySmoke {
                 item.translate(-.5F,-.5F,-.5F); // ItemRenderer
                 item.translate(.5F,.5F,.5F);    // BEWLR cancellation
                 item.mulPose(model.heldStaffTransform());
-                PoseStack hand = new PoseStack();
-                model.rightArm.translateAndRotate(hand);
-                Vector3f rp = hand.last().pose().transformPosition(StaffGripPose.palm(false,slim));
-                Vector3f main = new Matrix4f(item.last().pose()).invert().transformPosition(rp);
+                Vector3f rp = hand(model.rightArm, model.rightSleeve, false, slim);
+                Vector3f main = new Matrix4f(item.last().pose()).invert().transformPosition(new Vector3f(rp));
                 check(Math.abs(main.x)<1e-5 && Math.abs(main.z)<1e-5
                                 && main.y>=StaffGripPose.SHAFT_MIN && main.y<=StaffGripPose.SHAFT_MAX,
                         "actual right hand/item chain detached");
-                hand = new PoseStack();
-                model.leftArm.translateAndRotate(hand);
-                Vector3f lp = hand.last().pose().transformPosition(StaffGripPose.palm(true,slim));
-                Vector3f local = new Matrix4f(item.last().pose()).invert().transformPosition(lp);
+                Vector3f lp = hand(model.leftArm, model.leftSleeve, true, slim);
+                Vector3f local = new Matrix4f(item.last().pose()).invert().transformPosition(new Vector3f(lp));
                 check(Math.abs(local.x)<1e-5 && Math.abs(local.z)<1e-5
                         && local.y > main.y && local.y <= StaffGripPose.SHAFT_MAX,
                         "support hand must touch the forward section of the staff");
-                check(lp.distance(rp) > .28F, "fists overlap in final pose");
-                check(model.leftArm.yScale == 1.0F, "casting arm stretched");
-                check(model.leftArm.x==5 && model.rightArm.x==-5,"cast moved shoulder pivots");
+                check(lp.distance(rp) > .6F, "fists too close in final pose");
+                if (pitch == 0 && yaw == 0) {
+                    Vector3f tail = item.last().pose().transformPosition(new Vector3f(0,StaffGripPose.SHAFT_MIN,0));
+                    check(tail.z > .55F && tail.y > rp.y, "shaft must extend down behind her back");
+                    check(rp.y > .46F && lp.y < rp.y - .20F, "rear fist must be near belt, front fist higher");
+                }
+                check(Math.abs(Math.hypot(model.leftArm.x,model.leftArm.z)-5)<1e-5
+                        && model.leftArm.x == -model.rightArm.x && model.leftArm.z == -model.rightArm.z,
+                        "shoulders must turn with the torso without changing width");
             }
             System.out.println("MODEL PASS: " + (slim ? "Alex" : "Steve")
                     + " baked; all seated exits, cloth/hair, actual item chain and angled two-hand grip verified");
         }
+    }
+
+    private static Vector3f hand(ModelPart upper, ModelPart sleeve, boolean left, boolean slim) {
+        var forearm = upper.getChild("forearm");
+        var cuff = sleeve.getChild("forearm");
+        check(upper.skipDraw && sleeve.skipDraw && forearm.visible && cuff.visible, "duplicate or missing arm");
+        check(samePose(upper, sleeve) && samePose(forearm, cuff), "sleeve detached during cast");
+        check(upper.yScale == 1 && forearm.yScale == 1, "casting arm stretched");
+        PoseStack pose = new PoseStack();
+        upper.translateAndRotate(pose);
+        forearm.translateAndRotate(pose);
+        return pose.last().pose().transformPosition(FrierenPoseMath.palmLocal(left, slim).div(16));
     }
 
     private static void check(boolean pass, String why) {

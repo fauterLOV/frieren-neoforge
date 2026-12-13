@@ -1,5 +1,6 @@
 param(
     [string]$Minecraft = "$env:APPDATA\.minecraft",
+    [string]$PlayerSkin,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
@@ -22,6 +23,9 @@ foreach ($sub in 'saves','config\frieren\staff','screenshots','mods') {
     New-Item -ItemType Directory -Path (Join-Path $run $sub) -Force | Out-Null
 }
 Copy-Item -LiteralPath (Join-Path $seed.FullName 'verification-world') -Destination (Join-Path $run 'saves') -Recurse
+if ($PlayerSkin) {
+    Copy-Item -LiteralPath $PlayerSkin -Destination (Join-Path $run 'preview-player.png')
+}
 foreach ($name in 'frieren.png','staff_render.json','staff\staff.json','staff\staff.png') {
     $rel = "config\frieren\$name"
     if (Test-Path -LiteralPath (Join-Path $Minecraft $rel)) {
@@ -78,11 +82,14 @@ try {
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
         Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
-        Select-String 'CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PASS|CLIENT_FAIL|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+        Select-String 'CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PASS|CLIENT_FAIL|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
 if ($result -ne 0 -or !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'CLIENT_PASS:' -Quiet)) {
     throw "Client probe did not pass. See $run\gradle-run.log"
+}
+if (!(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'Honeycomb ward:' -Quiet)) {
+    throw 'The new ward renderer did not run.'
 }
 Write-Output "Client frames: $run\screenshots"

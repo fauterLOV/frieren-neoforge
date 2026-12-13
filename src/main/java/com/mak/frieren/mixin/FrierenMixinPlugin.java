@@ -33,9 +33,8 @@ public class FrierenMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        // Only the beam mixin depends on the addon. The player's arm pose is ours
-        // alone, so gating everything on the addon would have silently disabled it
-        // on any install without frierenvoid.
+        // The two ward mixins have optional @Pseudo targets. The beam needs
+        // this explicit gate; the player pose works even without the addon.
         if (!mixinClassName.endsWith("ZoltraakBeamMixin")) return true;
 
         if (addonPresent == null) {

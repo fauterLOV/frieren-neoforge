@@ -1,6 +1,7 @@
 package com.mak.frieren.client;
 
 import com.mak.frieren.entity.FrierenEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -11,6 +12,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
 
 /**
  * Her model on the vanilla player skeleton.
@@ -56,8 +58,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
                                float minX, boolean slim, boolean sleeve) {
         float width = slim ? 3.0F : 4.0F;
         CubeDeformation expansion = new CubeDeformation(sleeve ? 0.25F : 0.0F);
-        // Keep the ORIGINAL twelve-pixel cube for every non-seated action.
-        // Only sitting hides it and draws the two articulated child segments.
+        // Rest and casting share the elbow. Other actions keep the vanilla cube.
         PartDefinition arm = root.getChild(name);
         arm.addOrReplaceChild("seated_upper", CubeListBuilder.create().texOffs(u, v)
                         .addBox(minX, -2.0F, -2.0F, width, 6.0F, 4.0F, expansion),
@@ -89,7 +90,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.leftSeatedUpper = this.leftArm.getChild("seated_upper");
         this.rightSeatedSleeve = this.rightSleeve.getChild("seated_upper");
         this.leftSeatedSleeve = this.leftSleeve.getChild("seated_upper");
-        setSeatedArms(false);
+        setBentArms(false);
         setSeatedLegs(false);
 
         // Second layer on. It is a detail layer — hair wisps, collar trim, boot cuffs
@@ -195,7 +196,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.leftForearm.resetPose();
         this.rightForeSleeve.resetPose();
         this.leftForeSleeve.resetPose();
-        setSeatedArms(false);
+        setBentArms(false);
         setSeatedLegs(false);
         StaffHandFit.resetPivot(this.rightArm, false, true);
         StaffHandFit.resetPivot(this.rightSleeve, false, true);
@@ -217,19 +218,21 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.jacket.copyFrom(this.body);
         this.rightSleeve.copyFrom(this.rightArm);
         this.leftSleeve.copyFrom(this.leftArm);
+        this.rightForeSleeve.copyFrom(this.rightForearm);
+        this.leftForeSleeve.copyFrom(this.leftForearm);
         this.rightPants.copyFrom(this.rightLeg);
         this.leftPants.copyFrom(this.leftLeg);
     }
 
     public org.joml.Matrix4f heldStaffTransform() { return heldStaff; }
 
-    private void setSeatedArms(boolean seated) {
-        this.rightArm.skipDraw = this.leftArm.skipDraw = seated;
-        this.rightSleeve.skipDraw = this.leftSleeve.skipDraw = seated;
-        this.rightForearm.visible = this.leftForearm.visible = seated;
-        this.rightForeSleeve.visible = this.leftForeSleeve.visible = seated;
-        this.rightSeatedUpper.visible = this.leftSeatedUpper.visible = seated;
-        this.rightSeatedSleeve.visible = this.leftSeatedSleeve.visible = seated;
+    private void setBentArms(boolean bent) {
+        this.rightArm.skipDraw = this.leftArm.skipDraw = bent;
+        this.rightSleeve.skipDraw = this.leftSleeve.skipDraw = bent;
+        this.rightForearm.visible = this.leftForearm.visible = bent;
+        this.rightForeSleeve.visible = this.leftForeSleeve.visible = bent;
+        this.rightSeatedUpper.visible = this.leftSeatedUpper.visible = bent;
+        this.rightSeatedSleeve.visible = this.leftSeatedSleeve.visible = bent;
     }
 
     private void setSeatedLegs(boolean seated) {
@@ -291,19 +294,33 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         float weight = StaffPoseMath.ease(phase);
         this.rightLeg.zRot = 0.10F * weight;
         this.leftLeg.zRot = -0.10F * weight;
-        this.rightLeg.xRot += 0.05F * weight;
-        this.leftLeg.xRot -= 0.035F * weight;
+        this.rightLeg.xRot += 0.21F * weight;
+        this.leftLeg.xRot -= 0.19F * weight;
         syncClothing();
     }
 
     private void braceTorso(float phase) {
         float weight = StaffPoseMath.ease(phase);
-        this.body.xRot = .10F * weight;
-        this.body.yRot = StaffHandFit.torsoYaw(phase);
-        this.body.zRot = .025F * weight;
+        this.body.xRot = .05F * weight;
+        this.body.zRot = -.04F * weight;
     }
 
     private void holdStaffPose(float phase, float pitch, float yaw, boolean airborne) {
+        if (phase > 0) {
+            FrierenCastPose cast = FrierenCastPose.solve(slimArms, phase,
+                    (float) Math.toRadians(pitch), (float) Math.toRadians(yaw),
+                    StaffRenderConfig.scale / FrierenRenderer.SCALE, airborne, StaffHandFit.torsoYaw(1));
+            setBentArms(true);
+            this.body.yRot = cast.torsoYaw();
+            poseArm(rightArm, rightForearm, cast.rear());
+            poseArm(leftArm, leftForearm, cast.front());
+            // Vanilla's item layer knows only the upper arm. Relate the solved
+            // staff to that exact frame (including Alex's half-pixel offset).
+            PoseStack hand = new PoseStack();
+            translateToHand(HumanoidArm.RIGHT, hand);
+            this.heldStaff = StaffGripPose.itemTransform(hand.last().pose(), cast.staff());
+            return;
+        }
         StaffGripPose.Pose grip = StaffGripPose.thirdPerson(this.slimArms, phase,
                 (float) Math.toRadians(pitch), (float) Math.toRadians(yaw),
                 StaffRenderConfig.scale / FrierenRenderer.SCALE, airborne);
@@ -317,10 +334,10 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
     /**
      * Reference pose: knees pulled up together, boots planted side by side,
      * wrists resting on the knees. Articulated limbs are local to this mesh;
-     * the original twelve-pixel cubes remain unchanged for all other actions.
+     * walking and standing still use the original twelve-pixel cubes.
      */
     private void holdSittingPose() {
-        setSeatedArms(true);
+        setBentArms(true);
         setSeatedLegs(true);
         org.joml.Vector3f torso = FrierenPoseMath.torso().getTranslation(new org.joml.Vector3f()).mul(16.0F);
         this.body.setPos(torso.x, torso.y, torso.z);
@@ -345,8 +362,8 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.rightPants.getChild("lower_leg").copyFrom(this.rightLeg.getChild("lower_leg"));
         this.leftPants.getChild("lower_leg").copyFrom(this.leftLeg.getChild("lower_leg"));
 
-        poseSeatedArm(this.rightArm, this.rightForearm, false);
-        poseSeatedArm(this.leftArm, this.leftForearm, true);
+        poseArm(this.rightArm, this.rightForearm, FrierenPoseMath.arm(false, slimArms));
+        poseArm(this.leftArm, this.leftForearm, FrierenPoseMath.arm(true, slimArms));
         this.rightForeSleeve.copyFrom(this.rightForearm);
         this.leftForeSleeve.copyFrom(this.leftForearm);
 
@@ -366,8 +383,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.hat.copyFrom(this.head);
     }
 
-    private void poseSeatedArm(ModelPart upper, ModelPart lower, boolean left) {
-        FrierenPoseMath.ArmPose arm = FrierenPoseMath.arm(left, this.slimArms);
+    private static void poseArm(ModelPart upper, ModelPart lower, FrierenPoseMath.ArmPose arm) {
         upper.setPos(arm.shoulder().x * 16.0F, arm.shoulder().y * 16.0F, arm.shoulder().z * 16.0F);
         org.joml.Vector3f angles = arm.upperAngles();
         upper.setRotation(angles.x, angles.y, angles.z);

@@ -6,9 +6,11 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "com.mak.frieren.mixin.FrierenMixinPlugin",
   "mixins": [
+    "DefenseImpactMixin",
     "ZoltraakBeamMixin"
   ],
   "client": [
+    "DefenseRendererMixin",
     "PlayerAimPoseMixin"
   ],
   "injectors": {

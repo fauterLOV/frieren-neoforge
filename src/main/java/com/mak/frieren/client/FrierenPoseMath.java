@@ -4,7 +4,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Knees-up seated rest from the supplied reference; all lengths are model pixels. */
+/** Articulated poses. Joint lengths are in model pixels, returned positions in blocks. */
 public final class FrierenPoseMath {
     public static final float LEG_PITCH = -2.45F;
     public static final float BODY_PITCH = 0.08F;
@@ -50,6 +50,13 @@ public final class FrierenPoseMath {
         Vector3f shoulder = torso().transformPosition(new Vector3f(sign * 5.0F / 16.0F,
                 (slim ? 2.5F : 2.0F) / 16.0F, 0.0F)).mul(16.0F);
         Vector3f target = new Vector3f(sign * LEG_X, KNEE_Y - 2.65F, KNEE_Z - 0.30F);
+        // Elbows outside the knees, not below them.
+        return reach(left, slim, shoulder, target, new Vector3f(sign, 0.15F, 0.0F), 0);
+    }
+
+    /** Two fixed-length segments, solved in torso space, then turned with the shoulders. */
+    static ArmPose reach(boolean left, boolean slim, Vector3f shoulder, Vector3f target,
+                         Vector3f pole, float turn) {
         Vector3f palm = palmLocal(left, slim);
         Vector3f direction = new Vector3f(target).sub(shoulder);
         float distance = direction.length();
@@ -57,16 +64,14 @@ public final class FrierenPoseMath {
         float along = (ELBOW_Y * ELBOW_Y - palm.lengthSquared() + distance * distance)
                 / (2.0F * distance);
         float height = (float) Math.sqrt(Math.max(0.0F, ELBOW_Y * ELBOW_Y - along * along));
-        // Elbows outside the knees, not below them: the old downward pole made
-        // both forearms point up toward the mouth like a praying pose.
-        Vector3f pole = new Vector3f(sign, 0.15F, 0.0F);
         pole.sub(new Vector3f(direction).mul(pole.dot(direction))).normalize();
         Vector3f elbow = new Vector3f(shoulder).fma(along, direction).fma(height, pole);
         Quaternionf upper = new Quaternionf().rotationTo(new Vector3f(0, 1, 0),
                 new Vector3f(elbow).sub(shoulder).normalize());
         Quaternionf lower = new Quaternionf().rotationTo(new Vector3f(palm).normalize(),
                 new Vector3f(target).sub(elbow).normalize());
-        return new ArmPose(shoulder.div(16.0F), StaffPoseMath.eulerZYX(upper),
-                StaffPoseMath.eulerZYX(new Quaternionf(upper).invert().mul(lower)), target.div(16.0F));
+        Quaternionf joint = new Quaternionf(upper).invert().mul(lower);
+        return new ArmPose(shoulder.rotateY(turn).div(16.0F), StaffPoseMath.eulerZYX(upper.rotateLocalY(turn)),
+                StaffPoseMath.eulerZYX(joint), target.rotateY(turn).div(16.0F));
     }
 }
