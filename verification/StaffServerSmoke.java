@@ -2,6 +2,7 @@ package com.mak.frieren.verify;
 
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.compat.Compat;
+import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.item.FrierenItems;
 import com.mak.frieren.item.StaffFlightSpell;
@@ -29,9 +30,111 @@ public final class StaffServerSmoke {
             FrierenMod.LOG.info("FLIGHT_RUNTIME_PASS: {} checks; scroll learning, staff activation, mana drain, cleanup", checks);
             verify(event);
             FrierenMod.LOG.info("STAFF_RUNTIME_PASS: {} checks; real spell pipeline, mana, repeat, refusal, release, aim timeout", checks);
+            int previous = checks;
+            verifyDefense(event);
+            FrierenMod.LOG.info("DEFENSE_RUNTIME_PASS: {} checks; staff, reflex, barrier capacity, breach, proactive cast and cleanup", checks-previous);
         } catch (Throwable failure) {
             FrierenMod.LOG.error("STAFF_RUNTIME_FAIL", failure);
         }
+    }
+
+    private static void verifyDefense(ServerStartedEvent event) throws Exception {
+        var world = event.getServer().overworld();
+        var player = FakePlayerFactory.getMinecraft(world);
+        var data = MagicData.getPlayerMagicData(player);
+        var stack = new ItemStack(FrierenItems.STAFF.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        StaffSpellConfig.select(player, 2);
+        check(StaffSpellConfig.current(player).id().equals("frierenvoid:defense"), "default defense slot");
+        check(StaffSpellConfig.spells().stream().filter(s -> s.id().equals("frierenvoid:defense")).count() == 1,
+                "exactly one defense slot");
+        var spell = SpellRegistry.getSpell("frierenvoid:defense");
+        int cost = spell.getManaCost(1);
+        data.setMana(0);
+        var staff = FrierenItems.STAFF.get();
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        check(barriers(world).isEmpty(), "no free shield without mana");
+        data.setMana(100);
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        for (int i = 0; i < 25; i++) staff.onUseTick(world, player, stack, 72000-i);
+        player.stopUsingItem();
+        check(barriers(world).size() == 1, "one barrier on a held staff click");
+        near(data.getMana(), 100 - cost, "exactly one mana payment for defense");
+        staff.use(world, player, InteractionHand.MAIN_HAND);
+        player.stopUsingItem();
+        near(data.getMana(), 100 - cost, "cooldown does not take extra mana");
+        check(barriers(world).size() == 1 && beamCount(world) == 0, "defense does not cast a beam");
+        barriers(world).forEach(net.minecraft.world.entity.Entity::discard);
+        StaffSpellConfig.select(player, 0);
+        var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+        var warden = net.minecraft.world.entity.EntityType.WARDEN.create(world);
+        mage.moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
+        mage.setNoAi(true);
+        zombie.moveTo(mage.getX(), mage.getY(), mage.getZ()-1, 0, 0);
+        warden.moveTo(mage.getX(), mage.getY(), mage.getZ()-1, 0, 0);
+        check(world.addFreshEntity(mage), "registered barrier owner");
+        try {
+            float hp = mage.getHealth();
+            check(!mage.hurt(world.damageSources().mobAttack(zombie), 4), "ordinary surprise strike intercepted");
+            var ward = DefenseMagic.find(mage);
+            check(ward != null && mage.isDefending() && mage.hasStaffOut(), "actual addon ward raised with staff");
+            var capacity = ward.getClass().getMethod("capacity");
+            float maximum = (float)ward.getClass().getMethod("maximum").invoke(ward);
+            near((float)capacity.invoke(ward), maximum - 4, "one real contact, no double absorption");
+            mage.hurt(world.damageSources().mobAttack(zombie), 3);
+            check(DefenseMagic.find(mage) == ward, "repeated attack reuses same shield");
+            near((float)capacity.invoke(ward), maximum - 7, "second close hit consumed shield capacity");
+            near(mage.getHealth(), hp, "ordinary enemy cannot remove health");
+            check(mage.hurt(world.damageSources().mobAttack(warden), 9), "warden can breach from behind");
+            check(mage.getHealth() < hp, "strong enemy deals real damage");
+            mage.invulnerableTime = 0;
+            mage.setHealth(hp);
+            check(mage.hurt(world.damageSources().magic(), 2), "environmental magic is not intercepted");
+            mage.invulnerableTime = 0;
+            mage.setHealth(hp);
+            check(mage.hurt(world.damageSources().mobAttack(zombie), 21), "exceptional strike bypasses extra guard");
+            mage.setKneeling(true);
+            check(!mage.isDefending() && DefenseMagic.find(mage) == null, "rest dismisses shield");
+            mage.invulnerableTime = 0;
+            mage.setHealth(hp);
+            check(mage.hurt(world.damageSources().mobAttack(zombie), 3), "no invisible immunity during rest");
+            mage.setKneeling(false);
+        } finally {
+            mage.discard();
+            warden.discard();
+        }
+        var vigilant = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+        vigilant.moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
+        zombie.moveTo(player.getX(), player.getY(), player.getZ()+4, 180, 0);
+        vigilant.setNoAi(true);
+        check(world.addFreshEntity(vigilant), "proactive defense owner");
+        try {
+            vigilant.setTarget(zombie);
+            var checkDefense = vigilant.getClass().getDeclaredMethod("tickDefense");
+            checkDefense.setAccessible(true);
+            checkDefense.invoke(vigilant);
+            check(DefenseMagic.find(vigilant) != null, "warned before the first hit");
+            float hp = vigilant.getHealth();
+            float power = (float)DefenseMagic.find(vigilant).getClass().getMethod("maximum").invoke(DefenseMagic.find(vigilant));
+            check(vigilant.hurt(world.damageSources().mobAttack(zombie), power + 5), "front hit passes excess damage");
+            check(vigilant.getHealth() < hp && vigilant.getHealth() >= hp - 5.01F, "only overflow reaches health");
+            check(DefenseMagic.find(vigilant) == null, "shattered barrier is inactive");
+            FrierenMod.LOG.info("DEFENSE_REFERENCE: mana={} playerLevel=1 companionCapacity={}", cost, power);
+        } finally {
+            vigilant.discard();
+            zombie.discard();
+            barriers(world).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+    }
+
+    private static java.util.List<net.minecraft.world.entity.Entity> barriers(net.minecraft.server.level.ServerLevel world) {
+        var result = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        for (var entity : world.getAllEntities()) {
+            if (entity.getClass().getName().equals("com.frierenvoid.DefenseEntity") && !entity.isRemoved()) result.add(entity);
+        }
+        return result;
     }
 
     private static void verify(ServerStartedEvent event) {

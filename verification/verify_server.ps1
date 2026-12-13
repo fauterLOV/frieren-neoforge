@@ -113,5 +113,8 @@ if ($WithIntegrations -and $log -notmatch 'STAFF_RUNTIME_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'FLIGHT_RUNTIME_PASS:') {
     throw "Flight scroll/mana runtime checks did not pass; see $output"
 }
+if ($WithIntegrations -and $log -notmatch 'DEFENSE_RUNTIME_PASS:') {
+    throw "Defense runtime checks did not pass; see $output"
+}
 Write-Output "SERVER PASS: $mode; registered commands, loaded fresh world, summoned Frieren, clean shutdown."
 Write-Output "Isolated log: $output"

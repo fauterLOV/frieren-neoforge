@@ -12,6 +12,7 @@ $seed = Get-ChildItem -LiteralPath $scratch -Directory -Filter 'frieren-server-i
         (Test-Path -LiteralPath (Join-Path $_.FullName 'verification-world\level.dat')) -and
         (Test-Path -LiteralPath $log) -and
         (Select-String -LiteralPath $log -SimpleMatch 'STAFF_RUNTIME_PASS:' -Quiet) -and
+        (Select-String -LiteralPath $log -SimpleMatch 'DEFENSE_RUNTIME_PASS:' -Quiet) -and
         (Select-String -LiteralPath $log -SimpleMatch 'All dimensions are saved' -Quiet)
     } | Select-Object -First 1
 if (!$seed) { throw 'First run verify_server.ps1 -WithIntegrations.' }

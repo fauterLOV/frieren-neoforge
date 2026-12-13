@@ -74,6 +74,12 @@ public class StaffItem extends SwordItem {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {
             player.displayClientMessage(Component.literal("Неизвестное заклинание: " + slot.id()), true);
+        } else if (StaffSpellConfig.DEFENSE.equals(slot.id())) {
+            // One barrier per press. The addon supplies its cost, cooldown,
+            // position and lifetime; the Zoltraak aim channel is not started.
+            String failure = Compat.castFromStaff(server, stack, slot.id(), slot.level(), true,
+                    hand == InteractionHand.MAIN_HAND ? "mainhand" : "offhand");
+            if (failure != null) server.displayClientMessage(Component.literal(failure), true);
         } else {
             CHANNELS.put(server, new Channel(slot));
         }

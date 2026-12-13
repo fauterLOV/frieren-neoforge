@@ -2,6 +2,7 @@ package com.mak.frieren.verify;
 
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.client.StaffItemRenderer;
+import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.entity.FrierenEntities;
 import com.mak.frieren.entity.FrierenEntity;
@@ -54,6 +55,7 @@ public final class StaffClientSmoke {
     private static final AtomicInteger shots = new AtomicInteger();
     private static final long started = System.nanoTime();
     private static volatile int actorId = -1, ready = -1;
+    private static volatile int shieldId = -1;
     private static volatile Throwable serverFailure;
     private static int stage, age, captured;
     private static boolean requested, finished, confirmed;
@@ -152,6 +154,28 @@ public final class StaffClientSmoke {
         } else if (phase == 7) {
             if (!StaffFlightSpell.active(player)) throw new AssertionError("casting ended flight");
             StaffSpellConfig.select(player, 1);
+        } else if (phase == 8) {
+            data.setMana(100);
+            StaffSpellConfig.select(player, 2);
+        } else if (phase == 9) {
+            var ward = DefenseMagic.find(player);
+            if (ward == null) throw new AssertionError("missing player barrier");
+            ward.discard();
+            var mage = FrierenEntities.FRIEREN.get().create(world);
+            mage.moveTo(player.getX() - .75, player.getY(), player.getZ() + 5.0, 125, 0);
+            mage.setNoAi(true);
+            mage.setNoGravity(true);
+            if (!world.addFreshEntity(mage)) throw new AssertionError("companion spawn");
+            actorId = mage.getId();
+            var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+            zombie.moveTo(mage.getX()-2, mage.getY(), mage.getZ()-2, 0, 0);
+            float hp = mage.getHealth();
+            mage.hurt(world.damageSources().mobAttack(zombie), 5);
+            zombie.discard();
+            var guard = DefenseMagic.find(mage);
+            if (guard == null || mage.getHealth() != hp) throw new AssertionError("failed automatic shield");
+            shieldId = guard.getId();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }
         ready = VIEWS.length + phase;
     }
@@ -201,8 +225,8 @@ public final class StaffClientSmoke {
                 pending = VIEWS[stage].name;
                 return;
             }
-            if (!mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) return;
             int phase = stage - VIEWS.length;
+            if (phase != 9 && !mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) return;
             if (phase >= 5 && ready != stage) {
                 mc.options.keyUse.setDown(false);
                 if (ready == stage - 1 && !mc.player.isUsingItem()) {
@@ -221,8 +245,12 @@ public final class StaffClientSmoke {
             }
             mc.options.setCameraType(phase == 2 || phase == 5 || phase == 6
                     ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+            if (phase == 9) {
+                mc.options.hideGui = true;
+                mc.player.setXRot(9);
+            }
             mc.options.keyUse.setDown(phase == 1 || phase == 2 || phase == 6
-                    || ((phase == 5 || phase == 7) && age < 9));
+                    || ((phase == 5 || phase == 7 || phase == 8) && age < 9));
             float aim = StaffAimState.phase(mc.player);
             ++age;
             if (phase >= 5 && (age == 5 || age == 20 || age == 40)) {
@@ -254,8 +282,13 @@ public final class StaffClientSmoke {
                 FrierenMod.LOG.info("CLIENT_PROBE: mana at end of hover {}, cast while flying", lastMana);
                 pending = "tp-hover-cast";
             }
-            if (phase == 7 && age >= 30 && !mc.player.isUsingItem() && !StaffFlightSpell.active(mc.player)
-                    && !mc.player.mayFly() && !mc.player.getAbilities().flying && mc.player.onGround()) pending = "fp-landed";
+            if (phase == 7 && age >= 45 && !mc.player.isUsingItem() && !StaffFlightSpell.active(mc.player)
+                    && !mc.player.mayFly() && !mc.player.getAbilities().flying && mc.player.onGround() && aim == 0) pending = "fp-landed";
+            if (phase == 8 && age >= 16 && aim == 0 && !mc.player.isUsingItem()
+                    && mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(5),
+                            e -> e.getClass().getName().equals("com.frierenvoid.DefenseEntity")).size() == 1) pending = "fp-defense";
+            if (phase == 9 && age >= 15 && mc.level.getEntity(actorId) instanceof FrierenEntity mage
+                    && mage.isDefending() && mage.hasStaffOut() && mc.level.getEntity(shieldId) != null) pending = "companion-defense";
             if (age > 170) throw new AssertionError("stage=" + stage + " aim=" + aim + " shots=" + shots);
         } catch (Throwable t) { fail(mc, t); }
     }
@@ -267,7 +300,7 @@ public final class StaffClientSmoke {
         try {
             if (System.nanoTime() - started > 120_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
             if (pending == null) return;
-            if (stage >= VIEWS.length && StaffItemRenderer.getBeamAnchorAge(mc.player.getId()) > 2)
+            if (stage >= VIEWS.length && stage != VIEWS.length + 9 && StaffItemRenderer.getBeamAnchorAge(mc.player.getId()) > 2)
                 throw new AssertionError("no player crystal in " + pending);
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
                 image.writeToFile(Path.of(RUN, "screenshots", pending + ".png"));
@@ -277,9 +310,9 @@ public final class StaffClientSmoke {
             pending = null;
             ++stage;
             age = 0;
-            if (stage == VIEWS.length + 8) {
+            if (stage == VIEWS.length + 10) {
                 finished = true;
-                FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} server shots, held aim, release, takeoff, cast in flight and landing", captured, shots);
+                FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} shots, held aim, flight, landing, staff and companion defense", captured, shots);
                 mc.stop();
             }
         } catch (Throwable t) { fail(mc, t); }

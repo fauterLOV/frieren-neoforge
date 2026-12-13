@@ -25,6 +25,9 @@ public final class FrierenConfig {
     public final ModConfigSpec.BooleanValue spellChargesEnabled;
     public final ModConfigSpec.BooleanValue mimics;
     public final ModConfigSpec.BooleanValue spawnOnWorldStart;
+    public final ModConfigSpec.BooleanValue autoDefense;
+    public final ModConfigSpec.DoubleValue strongEnemyHealth;
+    public final ModConfigSpec.DoubleValue strongHitDamage;
 
     private FrierenConfig(ModConfigSpec.Builder b) {
         b.comment("How Frieren behaves on this server.").push("frieren");
@@ -61,6 +64,15 @@ public final class FrierenConfig {
                 .comment("She is already in the world when the first player arrives, and there is only ever one of her.")
                 .define("spawnOnWorldStart", true);
 
+        b.push("defense");
+        autoDefense = b.comment("Automatically use Defensive Magic when Frieren Spells is available.")
+                .define("enabled", true);
+        strongEnemyHealth = b.comment("Maximum health in HP that qualifies a mob for piercing the extra close-range guard. Bosses always qualify.")
+                .defineInRange("strongEnemyHealth", 100D, 1D, 1000000D);
+        strongHitDamage = b.comment("Individual hits at or above this damage in HP also count as very strong.")
+                .defineInRange("strongHitDamage", 20D, 1D, 1000000D);
+        b.pop();
+
         b.pop();
     }
 
@@ -95,4 +107,8 @@ public final class FrierenConfig {
     public static boolean spawnOnWorldStart() {
         return SPEC.isLoaded() ? INSTANCE.spawnOnWorldStart.get() : true;
     }
+
+    public static boolean autoDefense() { return !SPEC.isLoaded() || INSTANCE.autoDefense.get(); }
+    public static double strongEnemyHealth() { return SPEC.isLoaded() ? INSTANCE.strongEnemyHealth.get() : 100D; }
+    public static double strongHitDamage() { return SPEC.isLoaded() ? INSTANCE.strongHitDamage.get() : 20D; }
 }

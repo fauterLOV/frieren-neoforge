@@ -7,6 +7,7 @@ import com.mak.frieren.ai.Mind;
 import com.mak.frieren.ai.Personality;
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.compat.Compat;
+import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.event.FrierenEvents;
 import com.mak.frieren.config.FrierenConfig;
 import com.mak.frieren.util.FrierenLang;
@@ -26,6 +27,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -95,6 +98,10 @@ public class FrierenEntity extends PathfinderMob {
     /** Airborne flag, synced: the renderer needs it for the flying pose. */
     private static final EntityDataAccessor<Boolean> FLYING =
             SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DEFENDING =
+            SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
+    private Entity barrier;
+    private long nextBarrierTick;
 
     /** Bumped on every cast; the client turns it into a short pose timer. */
     private static final EntityDataAccessor<Integer> CASTING_STAMP =
@@ -217,6 +224,7 @@ public class FrierenEntity extends PathfinderMob {
         b.define(CASTING_STAMP, 0);
         b.define(BEAM_AIM, new org.joml.Vector3f());
         b.define(FLYING, false);
+        b.define(DEFENDING, false);
         b.define(STAFF_OUT, false);
         b.define(STAFF_STAMP, 0);
     }
@@ -232,6 +240,7 @@ public class FrierenEntity extends PathfinderMob {
         if (pose == null) pose = TestPose.OFF;
         this.entityData.set(TEST_POSE, pose.ordinal());
         if (pose != TestPose.OFF) {
+            dismissBarrier();
             landIfFlying();
             // Freeze the inspection pose. Goal selectors still run inside
             // super.tick(), so the yaw is re-applied every tick below.
@@ -271,6 +280,7 @@ public class FrierenEntity extends PathfinderMob {
         boolean was = isKneeling();
         this.entityData.set(KNEELING, v);
         if (v && !was) {
+            dismissBarrier();
             // The goal selector runs inside super.tick(), before our kneeling
             // branch, so stopping here is what actually kills the old path.
             this.getNavigation().stop();
@@ -485,6 +495,7 @@ public class FrierenEntity extends PathfinderMob {
             return;
         }
 
+        tickDefense();
         updateStaff();
 
         // Flight: she is a mage, not a walker. Airborne beats pathfinding.
@@ -890,7 +901,7 @@ public class FrierenEntity extends PathfinderMob {
         TestPose test = testPose();
         boolean wanted = test != TestPose.OFF
                 ? test == TestPose.CAST || test == TestPose.FLY
-                : !isKneeling() && ((combatTarget() != null)
+                : !isKneeling() && ((combatTarget() != null) || isDefending()
                     || this.tickCount - lastCastTick < 100
                     || isFlying()
                     || wantsFlight());
@@ -1207,6 +1218,7 @@ public class FrierenEntity extends PathfinderMob {
 
     /** She opens the chest. The chest opens back. */
     private void swallow(Mob mimic) {
+        dismissBarrier();
         landIfFlying();
         this.swallowedBy = mimic.getUUID();
         this.swallowedTicks = 600;
@@ -1824,6 +1836,78 @@ public class FrierenEntity extends PathfinderMob {
 
     // ---------------------------------------------------------------- survival
 
+    public boolean isDefending() { return this.entityData.get(DEFENDING); }
+
+    private boolean canDefend() {
+        return !level().isClientSide() && isAlive() && !isKneeling() && !isSwallowed()
+                && testPose() == TestPose.OFF && FrierenConfig.autoDefense() && DefenseMagic.available();
+    }
+
+    private void dismissBarrier() {
+        if (level().isClientSide()) return;
+        if (barrier != null && !barrier.isRemoved()) barrier.discard();
+        barrier = null;
+        entityData.set(DEFENDING, false);
+    }
+
+    private void tickDefense() {
+        if (!canDefend()) {
+            if (barrier != null) dismissBarrier();
+            return;
+        }
+        if (barrier != null && !DefenseMagic.active(barrier)) {
+            barrier = null;
+            entityData.set(DEFENDING, false);
+        }
+        if (barrier != null || tickCount % 4 != 0 || level().getGameTime() < nextBarrierTick) return;
+        LivingEntity enemy = combatTarget();
+        if (enemy == null || enemy.level() != level() || distanceToSqr(enemy) > 24 * 24) return;
+        boolean threatening = distanceToSqr(enemy) <= 25 || enemy instanceof Mob mob && mob.getTarget() == this;
+        if (threatening && hasLineOfSight(enemy)) raiseBarrier(enemy, false);
+    }
+
+    private boolean raiseBarrier(LivingEntity attacker, boolean reflex) {
+        if (DefenseMagic.active(barrier)) return true;
+        long now = level().getGameTime();
+        if (!reflex && now < nextBarrierTick) return false;
+        // Reuse a barrier restored with the world. Never share cooldowns with
+        // Zoltraak, or turn an in-progress cast away from its target.
+        barrier = DefenseMagic.find(this);
+        if (barrier == null) {
+            if (!isCastingNow() && combatTarget() == null) facePoint(attacker.getEyePosition());
+            nextBarrierTick = now + 40;
+            if (!Compat.castSpell(this, "frierenvoid", "defense", 3)) return false;
+            barrier = DefenseMagic.find(this);
+        }
+        entityData.set(DEFENDING, barrier != null);
+        if (barrier != null) updateStaff();
+        return barrier != null;
+    }
+
+    /** A master can catch an ordinary attack even at point-blank range. Against
+     * bosses and powerful hits only the addon's normal directional ward applies. */
+    private boolean defend(DamageSource source, float amount) {
+        if (!(amount > 0) || !Float.isFinite(amount) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || !canDefend()) return false;
+        Entity cause = source.getEntity();
+        if (cause == null && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p)
+            cause = p.getOwner();
+        if (!(cause instanceof LivingEntity attacker) || attacker == this || attacker.level() != level()
+                || isAlliedTo(attacker) || attacker.getUUID().equals(ownerUuid)) return false;
+        boolean strong = attacker.getType().is(Tags.EntityTypes.BOSSES)
+                || attacker.getMaxHealth() >= FrierenConfig.strongEnemyHealth()
+                || amount >= FrierenConfig.strongHitDamage();
+        if (!raiseBarrier(attacker, !strong) || strong) return false;
+        // A successful interception ends here so DefenseEvents cannot bill the
+        // same hit again. A missing/disabled addon never grants passive immunity.
+        return DefenseMagic.intercept(barrier, amount);
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity other) {
+        return (ownerUuid != null && ownerUuid.equals(other.getUUID())) || super.isAlliedTo(other);
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Entity src = source.getEntity();
@@ -1833,11 +1917,13 @@ public class FrierenEntity extends PathfinderMob {
                 say("frieren.line.hurtByOwner");
             }
         }
+        if (defend(source, amount)) return false;
         return super.hurt(source, amount);
     }
 
     @Override
     public void die(DamageSource source) {
+        dismissBarrier();
         landIfFlying();
         if (!FrierenConfig.canDie()) {
             // A Warden must not turn a fight into a nap: recover and keep going.

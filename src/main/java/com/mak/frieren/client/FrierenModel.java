@@ -169,6 +169,12 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         } else if (entity.hasStaffOut()) {
             holdStaffPose(0, headPitch, 0, false);
         }
+        if (entity.isDefending() && entity.hasStaffOut()) {
+            // The other hand guides the ward. A simultaneous offensive cast
+            // takes precedence above and keeps both palms on the shaft.
+            this.leftArm.setRotation(-1.47F + (float) Math.toRadians(headPitch),
+                    (float) Math.toRadians(netHeadYaw) + .10F, -.08F);
+        }
         syncClothing();
     }
 

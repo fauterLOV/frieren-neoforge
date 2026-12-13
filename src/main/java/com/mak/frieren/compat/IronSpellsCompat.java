@@ -49,6 +49,7 @@ final class IronSpellsCompat {
             return "каст отклонён";
         }
         if (!spell.checkPreCastConditions(player.level(), level, player, data)) {
+            if (com.mak.frieren.config.StaffSpellConfig.DEFENSE.equals(id)) return "Защитный барьер уже активен";
             // The addon's own gate: Zoltraak refuses to start while a beam from
             // the same caster is still alive. That is a "wait a moment", not a
             // broken staff, so it has to say so.
@@ -132,7 +133,7 @@ final class IronSpellsCompat {
 
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
         AbstractSpell spell = SpellRegistry.REGISTRY.get(id);
-        if (spell == null) return false;
+        if (spell == null || spell == SpellRegistry.none() || !spell.isEnabled()) return false;
 
         Level level_ = living.level();
         if (level_.isClientSide()) return false;
@@ -142,6 +143,10 @@ final class IronSpellsCompat {
         MagicData data = new MagicData();
         data.setMana(100000.0F);
 
+        if (id.toString().equals(com.mak.frieren.config.StaffSpellConfig.DEFENSE)) {
+            level = Math.min(level, spell.getMaxLevel());
+            if (level < 1 || !spell.checkPreCastConditions(level_, level, living, data)) return false;
+        }
         spell.onCast(level_, level, living, CastSource.MOB, data);
         return true;
     }

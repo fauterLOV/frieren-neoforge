@@ -24,6 +24,8 @@ import java.util.List;
  */
 public final class StaffSpellConfig {
 
+    public static final String DEFENSE = "frierenvoid:defense";
+
     public record Slot(String id, int level, String name) {
         public String label() {
             return name == null || name.isBlank() ? id : name;
@@ -72,6 +74,11 @@ public final class StaffSpellConfig {
                 }
                 config.spells.add(insertAt, flightSlot());
                 if (config.selected >= insertAt) config.selected++;
+            }
+            // Old and customized spell lists may predate the barrier. Append it
+            // without renumbering saved slots or replacing a custom spell level.
+            if (config.spells.stream().noneMatch(slot -> DEFENSE.equals(slot.id()))) {
+                config.spells.add(defenseSlot());
             }
 
         } catch (Exception e) {
@@ -134,6 +141,10 @@ public final class StaffSpellConfig {
         return new Slot(StaffFlightSpell.SPELL_ID, 1, "Полёт Фрирен");
     }
 
+    private static Slot defenseSlot() {
+        return new Slot(DEFENSE, 1, "Защитная магия");
+    }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -150,7 +161,7 @@ public final class StaffSpellConfig {
         c.spells = new ArrayList<>();
         c.spells.add(new Slot("frierenvoid:zoltraak", 1, "Зольтраак"));
         c.spells.add(flightSlot());
-        c.spells.add(new Slot("frierenvoid:defense", 1, "Защитная магия"));
+        c.spells.add(defenseSlot());
         c.spells.add(new Slot("irons_spellbooks:fireball", 1, "Огненный шар"));
         c.spells.add(new Slot("irons_spellbooks:magic_missile", 1, "Магическая стрела"));
         c.spells.add(new Slot("irons_spellbooks:heal", 1, "Лечение"));
