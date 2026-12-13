@@ -6,6 +6,16 @@
 
 [Скачать 1.5.0-beta.5](https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.5) · [Стабильная версия](https://github.com/fauterLOV/frieren-neoforge/releases/latest) · [Зависимости](DEPENDENCIES.md) · [История версий](CHANGELOG.md)
 
+## Фрирен и посох в 3D
+
+<p align="center">
+  <a href="docs/models/Frieren-with-staff.stl"><img src="docs/models/Frieren.png" height="360" alt="Фрирен с посохом — открыть 3D"></a>
+  <a href="docs/models/Frieren-with-staff.stl"><img src="docs/models/Back.png" height="360" alt="Фрирен со спины — открыть 3D"></a>
+  <a href="docs/models/Staff.stl"><img src="docs/models/Staff.png" height="360" alt="Посох с кристаллом — открыть 3D"></a>
+</p>
+
+Нажми на изображение, чтобы вращать модель на GitHub. Для просмотра в цвете скачай [Фрирен с посохом](docs/models/Frieren-with-staff.glb) или [посох отдельно](docs/models/Staff.glb) и открой GLB в Blender. [Исходники Blockbench и описание моделей](docs/models/).
+
 ## Сундуки, печка и мимики
 
 Встань рядом с блоком, наведи на него прицел и дай Фрирен поручение. Пока она подходит, держи блок в прицеле и не меняй предметы в руках. Команда «Фрирен, стой» отменяет поручение.
