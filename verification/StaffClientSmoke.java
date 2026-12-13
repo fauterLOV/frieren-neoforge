@@ -76,6 +76,13 @@ public final class StaffClientSmoke {
             new View("work-chest", TestPose.OFF, 0, 20),
             new View("work-mimic", TestPose.OFF, 0, 14),
             new View("work-rescue", TestPose.OFF, 0, 14),
+            new View("work-treasure", TestPose.OFF, 0, 16),
+            new View("work-shut", TestPose.OFF, 0, 16),
+            new View("work-trap", TestPose.OFF, 0, 12),
+            new View("work-dark", TestPose.OFF, 0, 12),
+            new View("work-escape", TestPose.OFF, 0, 12),
+            new View("work-timeout", TestPose.OFF, 0, 12),
+            new View("work-tab", TestPose.OFF, 0, 14),
             new View("player-block", TestPose.OFF, 0, 12),
             new View("player-door", TestPose.OFF, 0, 12),
             new View("player-pet", TestPose.OFF, 0, 12),
@@ -105,12 +112,86 @@ public final class StaffClientSmoke {
     private static volatile int animalId;
     private static volatile BlockPos contact;
     private static int contactFrames;
+    private static float reachX, reachZ;
+
+    // Animation mods can restore model parts after a draw. Observe the arm during the render.
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void playerRendered(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post event) {
+        if (RUN == null || finished || stage >= VIEWS.length || !VIEWS[stage].name.startsWith("player-")
+                || event.getEntity() != Minecraft.getInstance().player) return;
+        var arm = event.getRenderer().getModel().rightArm;
+        reachX = arm.xRot;
+        reachZ = arm.zRot;
+    }
     private static volatile int mimicId;
     private static boolean chestSeen;
+    private static BlockPos station;
+
+    private static com.mak.frieren.entity.CofferMimic placeMimic(ServerPlayer player, BlockPos pos) {
+        var world = player.serverLevel();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.MIMIC_EGG.get()));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos),
+                net.minecraft.core.Direction.UP, pos.below(), false);
+        var ctx = new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+        if (!FrierenItems.MIMIC_EGG.get().useOn(ctx).consumesAction()) throw new AssertionError("egg rejected");
+        var mobs = world.getEntitiesOfClass(com.mak.frieren.entity.CofferMimic.class, new net.minecraft.world.phys.AABB(pos));
+        if (mobs.size()!=1 || !mobs.getFirst().isPersistenceRequired() || !world.isEmptyBlock(pos))
+            throw new AssertionError("egg did not place one persistent mob " + mobs);
+        mimicId = mobs.getFirst().getId();
+        return mobs.getFirst();
+    }
 
     private static void workFixture(ServerPlayer player, FrierenEntity f, String action) throws Exception {
         var world = player.serverLevel();
         contact = player.blockPosition().south(3);
+        if (action.equals("work-treasure")) {
+            station = contact;
+            world.setBlockAndUpdate(station, Blocks.CHEST.defaultBlockState());
+            var box = (net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(station);
+            box.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON);
+            world.setBlockAndUpdate(station.west(2), Blocks.CHEST.defaultBlockState());
+            f.moveTo(player.getX()-4,player.getY(),player.getZ()+2,-90,0);
+            return;
+        }
+        if (action.equals("work-shut")) return;
+        if (action.equals("work-trap")) {
+            var box = (net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(station);
+            var home = (net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(station.west(2));
+            if (box.getLootTable() == null || !box.getPersistentData().getBoolean("frieren_inspected")
+                    || home.getPersistentData().getBoolean("frieren_inspected") || player.containerMenu != player.inventoryMenu)
+                throw new AssertionError("treasure inspection changed loot, home or menu");
+            box.setLootTable(null);
+            world.setBlockAndUpdate(station,Blocks.AIR.defaultBlockState());
+            world.setBlockAndUpdate(station.west(2),Blocks.AIR.defaultBlockState());
+            f.moveTo(player.getX()-4,player.getY(),player.getZ()+3,-90,0);
+            var trap = placeMimic(player,station);
+            player.interactOn(trap,InteractionHand.MAIN_HAND);
+            if (player.getVehicle()!=trap || !trap.open()) throw new AssertionError("player capture");
+            return;
+        }
+        if (action.equals("work-escape") || action.equals("work-dark")) return;
+        if (action.equals("work-timeout")) {
+            var trap = (com.mak.frieren.entity.CofferMimic)world.getEntity(mimicId);
+            if (trap.open() || trap.isVehicle() || trap.disguised() || player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) throw new AssertionError("shift escape");
+            trap.discard();
+            player.setShiftKeyDown(false);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 500, 1));
+            var second = placeMimic(player,station);
+            player.interactOn(second,InteractionHand.MAIN_HAND);
+            if (player.getVehicle()!=second) throw new AssertionError("second capture");
+            return;
+        }
+        if (action.equals("work-tab")) {
+            var trap = (com.mak.frieren.entity.CofferMimic)world.getEntity(mimicId);
+            if (trap.open() || trap.isVehicle()) throw new AssertionError("timed release");
+            var previous = player.getEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+            if (previous == null || previous.getAmplifier() != 1) throw new AssertionError("prior blindness removed");
+            player.removeEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+            trap.discard();
+            player.teleportTo(world,station.getX()+.5,station.getY(),station.getZ()-2.5,0,14);
+            player.setGameMode(GameType.CREATIVE);
+            return;
+        }
         if (action.equals("work-rescue")) {
             var mimic = (com.mak.frieren.entity.CofferMimic)world.getEntity(mimicId);
             if (!f.isSwallowed() || !mimic.open()) throw new AssertionError("capture not synced");
@@ -142,10 +223,7 @@ public final class StaffClientSmoke {
         f.setOnGround(true);
         player.setYRot(0); player.setXRot(20);
         if (action.equals("work-mimic")) {
-            var mimic = FrierenEntities.MIMIC.get().create(world);
-            mimic.moveTo(contact.getX()+.5,contact.getY(),contact.getZ()+.5,180,0);
-            if (!world.addFreshEntity(mimic)) throw new AssertionError("mimic spawn");
-            mimicId = mimic.getId();
+            placeMimic(player,contact);
             return;
         }
         boolean cook = action.equals("work-cook");
@@ -459,6 +537,13 @@ public final class StaffClientSmoke {
         Minecraft mc = Minecraft.getInstance();
         try {
             confirmExperiment(mc);
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
+                    && stage > 0 && stage <= VIEWS.length && VIEWS[stage-1].name.equals("work-tab")) {
+                mc.setScreen(null);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var id = mc.player.getUUID();
+                mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getPlayerList().getPlayer(id).setGameMode(GameType.SURVIVAL));
+            }
             if (mc.player != null && mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen
                     && stage < VIEWS.length && VIEWS[stage].name.equals("work-chest")) {
                 if (mc.player.containerMenu.getSlot(0).getItem().getCount() != 3) return;
@@ -504,6 +589,27 @@ public final class StaffClientSmoke {
                     else if (action.equals("work-rescue")) {
                         if (age < 14 || f.isSwallowed() || f.isNoAi()) return;
                         FrierenMod.LOG.info("COMPANION_WORK_PASS: real smelting, chest menu, capture, rescue, local AI pause/resume");
+                    } else if (action.equals("work-treasure") || action.equals("work-shut")) {
+                        if (!(mc.level.getBlockEntity(station) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box)) return;
+                        if (action.equals("work-treasure") ? box.getOpenNess(1) < .9 : box.getOpenNess(1) > .01) return;
+                    } else if (action.equals("work-trap")) {
+                        mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                        if (age < 16 || !(mc.player.getVehicle() instanceof com.mak.frieren.entity.CofferMimic m) || !m.open()) return;
+                    } else if (action.equals("work-dark")) {
+                        mc.options.setCameraType(CameraType.FIRST_PERSON);
+                        if (age < 6) return;
+                        if (!mc.player.isPassenger() || !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS))
+                            throw new AssertionError("missing blindness during capture");
+                    } else if (action.equals("work-escape")) {
+                        mc.options.keyShift.setDown(age < 6);
+                        if (age < 18 || mc.player.isPassenger() || mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return;
+                    } else if (action.equals("work-timeout")) {
+                        if (age == 80 && !mc.player.isPassenger()) throw new AssertionError("early escape");
+                        if (age < 210 || mc.player.isPassenger()) return;
+                    } else if (action.equals("work-tab")) {
+                        if (!mc.player.isCreative()) return;
+                        scrolls(mc);
+                        FrierenMod.LOG.info("MIMIC_PASS: tab, persistent egg, automatic inspection, untouched loot, player dismount and timeout");
                     }
                     pending = action;
                     return;
@@ -528,6 +634,8 @@ public final class StaffClientSmoke {
                     mc.options.setCameraType(player ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
                     if (++age > 190) throw new AssertionError(action+" timeout " + f.position()+" "+f.contactAge()+" "+f.intent());
                     if (player && age == 9) {
+                        reachX = reachZ = 0;
+                        FrierenMod.LOG.info("CLIENT_PROBE: {} at {} hand={} target={}",action,mc.player.position(),mc.player.getMainHandItem(),contact);
                         if (action.endsWith("pet")) {
                             var sheep = mc.level.getEntity(animalId);
                             mc.gameMode.interactAt(mc.player,sheep,new net.minecraft.world.phys.EntityHitResult(sheep,sheep.position().add(0,1,-.4)),InteractionHand.MAIN_HAND);
@@ -536,15 +644,24 @@ public final class StaffClientSmoke {
                                     contact.getCenter().add(.2,.44,-.5),net.minecraft.core.Direction.NORTH,contact,false));
                         }
                     }
+                    // A contact from the previous view can still be playing while the next
+                    // fixture is syncing. Require a fresh gesture for the new target.
                     if (player ? age < 14 : f.contactAge() < 4 || f.contactAge() > 10) return;
+                    if (action.equals("mage-block") && !contact.equals(BlockPos.containing(f.contactPoint()))) return;
                     if (action.endsWith("door") && !mc.level.getBlockState(contact).getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) return;
-                    if (action.endsWith("pet") && !(mc.level.getEntity(animalId) instanceof net.minecraft.world.entity.animal.Sheep sheep && sheep.getHealth()==sheep.getMaxHealth())) throw new AssertionError("animal harmed");
+                    if (action.endsWith("pet")) {
+                        if (!(mc.level.getEntity(animalId) instanceof net.minecraft.world.entity.animal.Sheep sheep)) return;
+                        if (sheep.getHealth()!=sheep.getMaxHealth()) throw new AssertionError("animal harmed: " + sheep.getHealth());
+                        if (!player && !sheep.getBoundingBox().inflate(.1).contains(f.contactPoint())) return;
+                    }
                     if (action.endsWith("block") && !mc.level.getBlockState(contact).is(player ? Blocks.OAK_PLANKS : Blocks.POPPY)) throw new AssertionError("changed block");
                     var actor = player ? (net.minecraft.world.entity.LivingEntity) mc.player : f;
                     var renderer = (LivingEntityRenderer<?,?>)mc.getEntityRenderDispatcher().getRenderer(actor);
                     var model = (net.minecraft.client.model.PlayerModel<?>)renderer.getModel();
-                    if (Math.abs(model.rightArm.xRot) < .4f && Math.abs(model.rightArm.zRot)<.4f) return;
-                    FrierenMod.LOG.info("CONTACT_PASS: {} rot={} {} {}",action,model.rightArm.xRot,model.rightArm.yRot,model.rightArm.zRot);
+                    float x = player ? reachX : model.rightArm.xRot, z = player ? reachZ : model.rightArm.zRot;
+                    if (player && age == 14) FrierenMod.LOG.info("CLIENT_PROBE: {} rendered={} {} final={} {}",action,x,z,model.rightArm.xRot,model.rightArm.zRot);
+                    if (Math.abs(x) < .4f && Math.abs(z)<.4f) return;
+                    FrierenMod.LOG.info("CONTACT_PASS: {} rotX={} rotZ={}",action,x,z);
                     ++contactFrames;
                     pending = action;
                     return;
@@ -710,6 +827,9 @@ public final class StaffClientSmoke {
         var tab = FrierenItems.TAB.get();
         select.invoke(screen, tab);
         var row = List.copyOf(tab.getDisplayItems());
+        if (row.size() < 3 || !row.get(2).is(FrierenItems.MIMIC_EGG.get())
+                || !mc.getItemRenderer().getModel(row.get(2),mc.level,mc.player,0).isCustomRenderer())
+            throw new AssertionError("missing mimic chest icon");
         int start = -1;
         for (int i = 0; i < row.size(); i++) if (row.get(i).is(FrierenItems.FLIGHT_SCROLL.get())) start = i;
         if (start < 0 || row.size() - start < 4) throw new AssertionError("missing scrolls: " + row);
@@ -727,7 +847,7 @@ public final class StaffClientSmoke {
         if (RUN == null || finished) return;
         var mc = Minecraft.getInstance();
         try {
-            if (System.nanoTime() - started > 120_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
+            if (System.nanoTime() - started > 180_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
             if (extraFrame != null) {
                 if (extraFrame.startsWith("step-")) {
                     var f = (FrierenEntity)mc.level.getEntity(actorId);
@@ -763,6 +883,13 @@ public final class StaffClientSmoke {
                     && stage < VIEWS.length + 14 && StaffItemRenderer.getBeamAnchorAge(mc.player.getId()) > 2)
                 throw new AssertionError("no player crystal in " + pending);
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                if (pending.equals("work-dark") || pending.equals("work-trap") || pending.equals("work-escape") || pending.equals("work-timeout")) {
+                    int bright = 0;
+                    for (int y=8; y<image.getHeight(); y+=16) for (int x=8; x<image.getWidth(); x+=16)
+                        if ((image.getPixelRGBA(x,y) & 0x00ffffff) != 0) bright++;
+                    if (bright < 100)
+                        throw new AssertionError("wrong camera visibility " + pending + ": " + bright);
+                }
                 image.writeToFile(Path.of(RUN, "screenshots", pending + ".png"));
             }
             FrierenMod.LOG.info("CLIENT_PROBE: {} aim={} shots={}", pending, StaffAimState.phase(mc.player), shots);
@@ -776,9 +903,9 @@ public final class StaffClientSmoke {
                 FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} shots, held aim, flight, landing, staff and companion defense", captured, shots);
                 mc.stop();
             }
-            if (Boolean.getBoolean("frieren.previewOnly") && "work-rescue".equals(VIEWS[stage-1].name)) {
+            if (Boolean.getBoolean("frieren.previewOnly") && "work-tab".equals(VIEWS[stage-1].name)) {
                 finished = true;
-                FrierenMod.LOG.info("CLIENT_PREVIEW_PASS: {} companion frames through mimic rescue", captured);
+                FrierenMod.LOG.info("CLIENT_PREVIEW_PASS: {} companion frames through player escape and creative tab", captured);
                 mc.stop();
             }
         } catch (Throwable t) { fail(mc, t); }

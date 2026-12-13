@@ -27,7 +27,7 @@ final class CofferRenderer extends EntityRenderer<CofferMimic> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-90 * Math.round(yaw / 90)));
         pose.translate(-.5, 0, -.5);
-        float angle = mob.open() ? -.86F + .16F * (float)Math.sin((mob.tickCount + partial) * .55) : 0;
+        float angle = mob.open() ? -1.44F + .09F * (float)Math.sin((mob.tickCount + partial) * .55) : 0;
         chest.getChild("lid").xRot = chest.getChild("lock").xRot = angle;
         chest.render(pose, Sheets.CHEST_LOCATION.buffer(buf, RenderType::entityCutout), light, OverlayTexture.NO_OVERLAY);
         if (mob.open()) {

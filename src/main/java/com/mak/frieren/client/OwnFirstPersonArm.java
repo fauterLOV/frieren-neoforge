@@ -61,6 +61,7 @@ public final class OwnFirstPersonArm {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         if (!mc.options.getCameraType().isFirstPerson()) return;
+        if (mc.player.getVehicle() instanceof com.mak.frieren.entity.CofferMimic) return;
         if (!mc.player.getMainHandItem().is(com.mak.frieren.item.FrierenItems.STAFF.get())) {
             if (++skipLog % 200 == 1) {
                 FrierenMod.LOG.info("Own first-person arm skipped: mainHand={} "
@@ -131,7 +132,10 @@ public final class OwnFirstPersonArm {
         local.translate(StaffRenderConfig.fpGripX, StaffRenderConfig.fpGripY,
                 StaffRenderConfig.fpGripZ);
         Vector3f grip = local.last().pose().getTranslation(new Vector3f());
-        Vector3f targetGrip = new Vector3f(grip).lerp(new Vector3f(.30F + StaffRenderConfig.fpSceneX, -.57F, -1.09F), carry)
+        // Pull the entire flight rig toward the chest. Both palms and the beam anchor
+        // are solved from this point so they stay together throughout the cast.
+        Vector3f targetGrip = new Vector3f(grip).lerp(new Vector3f(.29F + StaffRenderConfig.fpSceneX, -.57F, -.97F), carry)
+                .add(-.018F * eased * flight, -.056F * eased * flight, .07F * eased * flight)
                 .add(.19F * reachIn, -.64F * reachIn + .15F * lift, .08F * reachIn);
         Vector3f shiftRight = new Vector3f(targetGrip).sub(grip);
         grip = targetGrip;

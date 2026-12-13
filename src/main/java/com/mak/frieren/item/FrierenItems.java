@@ -74,6 +74,9 @@ public final class FrierenItems {
             () -> new DeferredSpawnEggItem(FrierenEntities.FRIEREN, 0xE9E6DF, 0x7FA98A,
                     new Item.Properties()));
 
+    public static final DeferredItem<DeferredSpawnEggItem> MIMIC_EGG = ITEMS.register("coffer_mimic_spawn_egg",
+            () -> new DeferredSpawnEggItem(FrierenEntities.MIMIC, 0x956229, 0x49281B, new Item.Properties()));
+
     public static final net.neoforged.neoforge.registries.DeferredHolder<CreativeModeTab, CreativeModeTab> TAB =
             TABS.register("main", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.frieren"))
@@ -81,6 +84,7 @@ public final class FrierenItems {
                     .displayItems((params, output) -> {
                         output.accept(STARTER_GRIMOIRE.get());
                         output.accept(FRIEREN_SPAWN_EGG.get());
+                        output.accept(MIMIC_EGG.get());
                         output.accept(ZOLTRAAK_CHARGE.get());
                         output.accept(STAFF.get());
                         output.accept(FLIGHT_SCROLL.get());

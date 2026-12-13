@@ -2,6 +2,16 @@ package com.mak.frieren.client;
 
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.entity.FrierenEntities;
+import com.mak.frieren.item.FrierenItems;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
@@ -29,6 +39,27 @@ public final class FrierenClient {
             ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "textures/entity/frieren.png");
 
     private FrierenClient() {}
+
+    // The chest item is a built-in renderer that dispatches by item, not just by model.
+    @SubscribeEvent
+    public static void mimicIcon(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            private BlockEntityWithoutLevelRenderer renderer;
+            @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    var client = Minecraft.getInstance();
+                    renderer = new BlockEntityWithoutLevelRenderer(client.getBlockEntityRenderDispatcher(), client.getEntityModels()) {
+                        private final ItemStack chest = new ItemStack(Items.CHEST);
+                        @Override public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose,
+                                                           MultiBufferSource buffers, int light, int overlay) {
+                            client.getItemRenderer().getBlockEntityRenderer().renderByItem(chest, context, pose, buffers, light, overlay);
+                        }
+                    };
+                }
+                return renderer;
+            }
+        }, FrierenItems.MIMIC_EGG.get());
+    }
 
     // Frieren Spells uses Iron's Ender-school scroll. Resolve the model from
     // the active pack, so resource packs apply to the whole row of scrolls.
@@ -62,6 +93,7 @@ public final class FrierenClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(ContactPose::registerEmfCondition);
         boolean slim = isSlimSkin();
         EntityRenderers.register(FrierenEntities.FRIEREN.get(), ctx -> new FrierenRenderer(ctx, slim));
         EntityRenderers.register(FrierenEntities.MIMIC.get(), CofferRenderer::new);

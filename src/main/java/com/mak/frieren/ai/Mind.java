@@ -52,9 +52,6 @@ public final class Mind {
         if (self.riteTargetPos() != null) {
             return Intent.RITE;
         }
-        if (!self.isStaying() && FrierenConfig.mimics() && self.mimicReady() && findMimic(self) != null) {
-            return Intent.MIMIC;
-        }
         if (self.isStaying()) {
             return Intent.IDLE;
         }

@@ -23,6 +23,22 @@ public final class ContactPose {
     private static int playerId, start;
     private static Vec3 point;
 
+    // FA+Player evaluates its arm animation after setupAnim. Keep the standard
+    // bones while our reach or two-handed staff pose owns the player's arms.
+    static void registerEmfCondition() {
+        if (!net.neoforged.fml.ModList.get().isLoaded("entity_model_features")) return;
+        try {
+            var api = Class.forName("traben.entity_model_features.EMFAnimationApi");
+            java.util.function.Function<Object, Boolean> posing = entity ->
+                    (entity instanceof LocalPlayer local && active(local))
+                    || (entity instanceof net.minecraft.world.entity.player.Player player && StaffRenderConfig.castArmPose
+                        && player.getMainHandItem().is(com.mak.frieren.item.FrierenItems.STAFF.get()));
+            api.getMethod("registerVanillaModelCondition", java.util.function.Function.class).invoke(null, posing);
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            FrierenMod.LOG.warn("EMF contact pose integration unavailable", ex);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void block(PlayerInteractEvent.RightClickBlock e) {
         begin(e,e.getHitVec().getLocation());
@@ -43,10 +59,14 @@ public final class ContactPose {
         point = target;
     }
 
+    private static boolean active(LocalPlayer p) {
+        return point != null && p.getId() == playerId && p.tickCount >= start && p.tickCount - start < 14
+                && !p.isUsingItem() && !p.isSleeping() && p.getMainHandItem().isEmpty()
+                && !p.isFallFlying() && !p.isSwimming() && !p.isPassenger();
+    }
+
     public static void player(LocalPlayer p, PlayerModel<?> model, float partial) {
-        if (point == null || p.getId() != playerId) return;
-        if (p.tickCount - start >= 14 || p.tickCount < start || p.isUsingItem() || p.isSleeping()
-                || !p.getMainHandItem().isEmpty() || p.isFallFlying() || p.isSwimming() || p.isPassenger()) {
+        if (!active(p)) {
             point = null;
             return;
         }

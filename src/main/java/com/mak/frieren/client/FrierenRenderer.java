@@ -63,6 +63,12 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
     @Override
     public void render(FrierenEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        var chest = entity.captor();
+        if (chest != null) {
+            MimicPose.render(entity, chest, partialTicks, poseStack, buffer, packedLight);
+            if (entity.isSpeaking()) renderBubble(entity, poseStack, buffer, packedLight);
+            return;
+        }
         poseStack.pushPose();
         poseStack.scale(SCALE, SCALE, SCALE);
         if (entity.isSwallowed()) {

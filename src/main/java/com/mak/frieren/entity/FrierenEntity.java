@@ -199,9 +199,10 @@ public class FrierenEntity extends PathfinderMob {
 
     /** She has opinions about chests. The chests have teeth. */
     private CompanionWork work;
+    private TreasureGoal treasure;
     private int mimicCooldown;
-    private static final EntityDataAccessor<Boolean> CAUGHT =
-            SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> CAUGHT =
+            SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.INT);
     @Nullable
     private UUID swallowedBy;
     private int swallowedTicks;
@@ -283,7 +284,7 @@ public class FrierenEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(KNEELING, false);
-        b.define(CAUGHT, false);
+        b.define(CAUGHT, -1);
         b.define(CONTACT, new org.joml.Vector3f());
         b.define(CONTACT_STAMP, 0);
         b.define(TEST_POSE, TestPose.OFF.ordinal());
@@ -463,6 +464,8 @@ public class FrierenEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         work = new CompanionWork(this);
         this.goalSelector.addGoal(1, work);
+        treasure = new TreasureGoal(this);
+        this.goalSelector.addGoal(1, treasure);
         this.goalSelector.addGoal(1, new CompanionBedGoal(this));
         this.goalSelector.addGoal(2, new CompanionFollowGoal(this));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F) {
@@ -524,6 +527,7 @@ public class FrierenEntity extends PathfinderMob {
         if (pathClearCooldown > 0) pathClearCooldown--;
 
         if (work.pending() && !work.valid()) work.interrupt();
+        if (treasure.active() && !treasure.canContinueToUse()) treasure.stop();
         if (swallowedTicks > 0) {
             tickSwallowed();
             return;
@@ -592,6 +596,10 @@ public class FrierenEntity extends PathfinderMob {
             setIntent(work.cooking() ? Intent.COOK : Intent.CHEST);
             return;
         }
+        if (treasure.active()) {
+            setIntent(treasure.intent());
+            return;
+        }
 
         // Flight: she is a mage, not a walker. Airborne beats pathfinding.
         if (isFlying()) {
@@ -646,6 +654,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     @Override public void remove(RemovalReason reason) {
+        if (treasure != null && treasure.active()) treasure.stop();
         if (work != null) work.cancel();
         if (!level().isClientSide() && reason.shouldDestroy() && isSleeping()) stopSleeping();
         super.remove(reason);
@@ -884,19 +893,6 @@ public class FrierenEntity extends PathfinderMob {
                         strike(blocker, aim);
                         pathClearCooldown = 15;
                     }
-                }
-            }
-            case MIMIC -> {
-                Mob mimic = Mind.findMimic(this);
-                if (mimic == null) return;
-                if (this.distanceToSqr(mimic) < 2.65D && hasLineOfSight(mimic)) {
-                    getNavigation().stop();
-                    getLookControl().setLookAt(mimic, 45, 40);
-                    if (contactAge() >= 18) reachFor(mimic.getBoundingBox().getCenter().add(0, .16, 0));
-                    if (contactAge() >= 7 && contactAge() < 18) swallow(mimic);
-                } else {
-                    this.getNavigation().moveTo(mimic, 1.0D);
-                    this.getLookControl().setLookAt(mimic, 10.0F, getMaxHeadXRot());
                 }
             }
             case REST -> nap();
@@ -1335,23 +1331,31 @@ public class FrierenEntity extends PathfinderMob {
     // ---------------------------------------------------------------- mimics
 
     public boolean isSwallowed() {
-        return entityData.get(CAUGHT);
+        return entityData.get(CAUGHT) != -1;
+    }
+
+    @Nullable public CofferMimic captor() {
+        return isSwallowed() && level().getEntity(entityData.get(CAUGHT)) instanceof CofferMimic chest ? chest : null;
     }
 
     @Override public boolean isPickable() { return !isSwallowed() && super.isPickable(); }
 
     public boolean requestWork(net.minecraft.server.level.ServerPlayer player, boolean cook) {
-        return work.request(player, cook);
+        if (!work.request(player, cook)) return false;
+        if (treasure.active()) treasure.stop();
+        return true;
     }
+
+    boolean hasOrder() { return work.pending(); }
 
     public boolean mimicReady() {
         return swallowedTicks <= 0 && mimicCooldown <= 0;
     }
 
     /** She opens the chest. The chest opens back. */
-    private void swallow(Mob mimic) {
+    void swallow(Mob mimic) {
         if (mimic instanceof CofferMimic coffer && !coffer.catchMage(this)) return;
-        entityData.set(CAUGHT, true);
+        entityData.set(CAUGHT, mimic.getId());
         dismissBarrier();
         landIfFlying();
         this.swallowedBy = mimic.getUUID();
@@ -1398,11 +1402,11 @@ public class FrierenEntity extends PathfinderMob {
 
     private void freeFromMimic(boolean mimicDied) {
         if (mimic() instanceof CofferMimic c && c.holds(this)) c.release();
-        entityData.set(CAUGHT, false);
+        entityData.set(CAUGHT, -1);
         swallowedTicks = 0;
         swallowedBy = null;
         this.setNoAi(false);
-        this.mimicCooldown = 4000 + this.random.nextInt(2000);
+        this.mimicCooldown = 200;
         this.setHealth(Math.max(this.getHealth(), this.getMaxHealth() * 0.6F));
         say("frieren.line.mimic.free");
 

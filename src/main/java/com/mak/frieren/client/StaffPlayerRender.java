@@ -12,6 +12,12 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 public final class StaffPlayerRender {
     private StaffPlayerRender() {}
     @SubscribeEvent public static void before(RenderPlayerEvent.Pre event) {
+        if (event.getEntity() instanceof net.minecraft.client.player.AbstractClientPlayer player
+                && player.getVehicle() instanceof com.mak.frieren.entity.CofferMimic chest && !player.isSpectator()) {
+            MimicPose.render(player, chest, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            event.setCanceled(true); // A cancelled render has no Post event. Don't push the staff context.
+            return;
+        }
         StaffItemRenderer.pushHolder(false, StaffAimState.phase(event.getEntity()), event.getEntity().getId());
         StaffItemRenderer.thirdPersonPose(null);
     }
