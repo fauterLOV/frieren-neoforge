@@ -18,5 +18,9 @@ public final class FrierenEntities {
                             .clientTrackingRange(10)
                             .build("frieren"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<CofferMimic>> MIMIC =
+            ENTITY_TYPES.register("coffer_mimic", () -> EntityType.Builder.of(CofferMimic::new, MobCategory.MONSTER)
+                    .sized(.875F, .875F).clientTrackingRange(8).build("coffer_mimic"));
+
     private FrierenEntities() {}
 }

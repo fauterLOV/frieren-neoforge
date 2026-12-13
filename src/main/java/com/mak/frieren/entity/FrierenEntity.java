@@ -198,7 +198,10 @@ public class FrierenEntity extends PathfinderMob {
     private boolean riteForOwner;
 
     /** She has opinions about chests. The chests have teeth. */
+    private CompanionWork work;
     private int mimicCooldown;
+    private static final EntityDataAccessor<Boolean> CAUGHT =
+            SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
     @Nullable
     private UUID swallowedBy;
     private int swallowedTicks;
@@ -280,6 +283,7 @@ public class FrierenEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(KNEELING, false);
+        b.define(CAUGHT, false);
         b.define(CONTACT, new org.joml.Vector3f());
         b.define(CONTACT_STAMP, 0);
         b.define(TEST_POSE, TestPose.OFF.ordinal());
@@ -457,6 +461,8 @@ public class FrierenEntity extends PathfinderMob {
             goalSelector.addGoal(0, new CompanionDoorGoal(this));
         }
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        work = new CompanionWork(this);
+        this.goalSelector.addGoal(1, work);
         this.goalSelector.addGoal(1, new CompanionBedGoal(this));
         this.goalSelector.addGoal(2, new CompanionFollowGoal(this));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F) {
@@ -517,6 +523,11 @@ public class FrierenEntity extends PathfinderMob {
         if (retreatCooldown > 0) retreatCooldown--;
         if (pathClearCooldown > 0) pathClearCooldown--;
 
+        if (work.pending() && !work.valid()) work.interrupt();
+        if (swallowedTicks > 0) {
+            tickSwallowed();
+            return;
+        }
         if (testPose() != TestPose.OFF) {
             // Test poses are visual only: keep the AI from replacing them, and
             // keep the entity still so a cast/sit can be inspected from code.
@@ -530,11 +541,6 @@ public class FrierenEntity extends PathfinderMob {
             Vec3 d = this.getDeltaMovement();
             this.setDeltaMovement(0.0D, d.y, 0.0D);
             updateStaff();
-            return;
-        }
-
-        if (swallowedTicks > 0) {
-            tickSwallowed();
             return;
         }
 
@@ -582,6 +588,10 @@ public class FrierenEntity extends PathfinderMob {
         }
         tickDefense();
         updateStaff();
+        if (work.pending()) {
+            setIntent(work.cooking() ? Intent.COOK : Intent.CHEST);
+            return;
+        }
 
         // Flight: she is a mage, not a walker. Airborne beats pathfinding.
         if (isFlying()) {
@@ -636,6 +646,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     @Override public void remove(RemovalReason reason) {
+        if (work != null) work.cancel();
         if (!level().isClientSide() && reason.shouldDestroy() && isSleeping()) stopSleeping();
         super.remove(reason);
     }
@@ -878,8 +889,11 @@ public class FrierenEntity extends PathfinderMob {
             case MIMIC -> {
                 Mob mimic = Mind.findMimic(this);
                 if (mimic == null) return;
-                if (this.distanceToSqr(mimic) < 5.0D) {
-                    swallow(mimic);
+                if (this.distanceToSqr(mimic) < 2.65D && hasLineOfSight(mimic)) {
+                    getNavigation().stop();
+                    getLookControl().setLookAt(mimic, 45, 40);
+                    if (contactAge() >= 18) reachFor(mimic.getBoundingBox().getCenter().add(0, .16, 0));
+                    if (contactAge() >= 7 && contactAge() < 18) swallow(mimic);
                 } else {
                     this.getNavigation().moveTo(mimic, 1.0D);
                     this.getLookControl().setLookAt(mimic, 10.0F, getMaxHeadXRot());
@@ -1321,7 +1335,13 @@ public class FrierenEntity extends PathfinderMob {
     // ---------------------------------------------------------------- mimics
 
     public boolean isSwallowed() {
-        return swallowedTicks > 0;
+        return entityData.get(CAUGHT);
+    }
+
+    @Override public boolean isPickable() { return !isSwallowed() && super.isPickable(); }
+
+    public boolean requestWork(net.minecraft.server.level.ServerPlayer player, boolean cook) {
+        return work.request(player, cook);
     }
 
     public boolean mimicReady() {
@@ -1330,10 +1350,12 @@ public class FrierenEntity extends PathfinderMob {
 
     /** She opens the chest. The chest opens back. */
     private void swallow(Mob mimic) {
+        if (mimic instanceof CofferMimic coffer && !coffer.catchMage(this)) return;
+        entityData.set(CAUGHT, true);
         dismissBarrier();
         landIfFlying();
         this.swallowedBy = mimic.getUUID();
-        this.swallowedTicks = 600;
+        this.swallowedTicks = mimic instanceof CofferMimic ? 200 : 600;
         this.setNoAi(true);
         this.getNavigation().stop();
         this.setTarget(null);
@@ -1346,8 +1368,8 @@ public class FrierenEntity extends PathfinderMob {
         swallowedTicks--;
 
         Mob mimic = mimic();
-        if (mimic == null || !mimic.isAlive()) {
-            freeFromMimic(true);
+        if (mimic == null || !mimic.isAlive() || mimic instanceof CofferMimic c && !c.holds(this)) {
+            freeFromMimic(mimic != null && !mimic.isAlive());
             return;
         }
 
@@ -1356,7 +1378,8 @@ public class FrierenEntity extends PathfinderMob {
             this.moveTo(mimic.getX(), mimic.getY(), mimic.getZ());
         }
         if (swallowedTicks % 60 == 0) {
-            this.setHealth(Math.max(this.getHealth() - 1.0F, this.getMaxHealth() * 0.4F));
+            if (!(mimic instanceof CofferMimic) && getHealth() > getMaxHealth() * .4F)
+                this.setHealth(Math.max(this.getHealth() - 1.0F, this.getMaxHealth() * 0.4F));
             this.level().playSound(null, this.blockPosition(), SoundEvents.GENERIC_EAT,
                     this.getSoundSource(), 0.6F, 0.8F);
         }
@@ -1374,6 +1397,8 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private void freeFromMimic(boolean mimicDied) {
+        if (mimic() instanceof CofferMimic c && c.holds(this)) c.release();
+        entityData.set(CAUGHT, false);
         swallowedTicks = 0;
         swallowedBy = null;
         this.setNoAi(false);
@@ -1867,13 +1892,20 @@ public class FrierenEntity extends PathfinderMob {
         interruptSleep();
         String t = text.toLowerCase(java.util.Locale.ROOT).strip();
 
-        if (t.matches(".*\\b(стой|жди|подожди|оставайся)\\b.*")) {
+        String order = t.replaceFirst("^@?(фрирен|frieren|friren|фр)[\\s,:!—-]+", "").replaceFirst("[.!]+$", "").strip();
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            if (order.matches("(открой|проверь) (этот )?сундук")) { requestWork(sp, false); return; }
+            if (order.matches("(приготовь|переплавь|пожарь)( это| еду| в печке)?")) { requestWork(sp, true); return; }
+        }
+        if (t.matches("(?U).*\\b(стой|жди|подожди|оставайся)\\b.*")) {
+            work.cancel();
             staying = true;
             getNavigation().stop();
             sayKeyToChat(player, "frieren.line.stay");
             return;
         }
-        if (t.matches(".*\\b(иди|пошли|за мной|догоняй|пойд[её]м)\\b.*")) {
+        if (t.matches("(?U).*\\b(иди|пошли|за мной|догоняй|пойд[её]м)\\b.*")) {
+            work.cancel();
             staying = false;
             sayKeyToChat(player, "frieren.line.follow");
             return;
@@ -1881,18 +1913,28 @@ public class FrierenEntity extends PathfinderMob {
 
         FrierenAi.reply(this, player,
                 "Игрок говорит тебе: «" + text + "». Ответь ему одной-двумя фразами.",
-                localAnswer(t), fromChat);
+                localAnswer(t), fromChat, FrierenAi.Priority.PLAYER);
     }
 
     /** Without a model she still answers, just from a short shelf of lines. */
     private String localAnswer(String t) {
+        if (isSwallowed()) return "frieren.line.mimic.eaten";
+        if (t.contains("мимик") || t.contains("сундук")) return "frieren.talk.mimic";
+        if (t.contains("печк") || t.contains("печь") || t.contains("готовить") || t.contains("голод")) return "frieren.work.hint";
+        if (t.contains("гиммел") || t.contains("химмел")) return "frieren.talk.himmel";
+        if (t.contains("заклинан") || t.contains("маги")) return "frieren.talk.magic";
+        if (t.contains("дорог") || t.contains("путешеств")) return "frieren.talk.journey";
+        if (t.contains("что делаешь") || t.contains("чем занят")) return intent().key();
         if (t.contains("привет") || t.contains("здравств") || t.contains("хай")) return "frieren.line.greeting";
         if (t.contains("как дела") || t.contains("как ты") || t.contains("как жизнь")) return "frieren.line.calm";
         if (t.contains("спасибо")) return "frieren.line.thanks";
         if (t.contains("гримуар") || t.contains("книг")) return "frieren.line.grimoire";
         if (t.contains("спать") || t.contains("сон") || t.contains("устал")) return "frieren.line.nap";
         if (t.contains("умр") || t.contains("смерт")) return "frieren.talk.death";
-        return "frieren.line.calm";
+        if (combatTarget() != null) return "frieren.line.danger";
+        if (level().isNight()) return "frieren.line.night";
+        String mood = "frieren.line.calm." + personality.mood().name().toLowerCase(java.util.Locale.ROOT);
+        return FrierenLang.has(mood) ? mood : "frieren.line.calm";
     }
 
     public boolean isStaying() {
@@ -2100,6 +2142,9 @@ public class FrierenEntity extends PathfinderMob {
         tag.putString("Discussed", String.join(",", discussed));
         tag.putString("History", String.join("\n", history));
         tag.putBoolean("Staying", staying);
+        tag.putInt("MimicCooldown", mimicCooldown);
+        // The encounter is transient. Never leave her frozen by Mob's persisted NoAI.
+        if (isSwallowed()) tag.remove("NoAI");
     }
 
     @Override
@@ -2118,6 +2163,7 @@ public class FrierenEntity extends PathfinderMob {
             if (!topic.isBlank()) discussed.add(topic);
         }
         staying = tag.getBoolean("Staying");
+        mimicCooldown = tag.getInt("MimicCooldown");
         for (String line : tag.getString("History").split("\n")) {
             if (!line.isBlank()) history.add(line);
         }

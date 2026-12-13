@@ -64,6 +64,7 @@ public final class FrierenClient {
     public static void onClientSetup(FMLClientSetupEvent event) {
         boolean slim = isSlimSkin();
         EntityRenderers.register(FrierenEntities.FRIEREN.get(), ctx -> new FrierenRenderer(ctx, slim));
+        EntityRenderers.register(FrierenEntities.MIMIC.get(), CofferRenderer::new);
     }
 
     /**

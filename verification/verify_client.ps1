@@ -110,7 +110,7 @@ try {
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
         Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
-        Select-String 'WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+        Select-String 'COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
@@ -126,6 +126,7 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
     throw 'The new ward renderer did not run.'
 }
 Write-Output "Client frames: $run\screenshots"
+if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest, furnace and rescue verification' }
 if ($PreviewOnly -and !(Test-Path -LiteralPath (Join-Path $run 'screenshots\stand.png'))) { throw 'Missing Minecraft stand render.' }
 if ($FreshPlayer -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Player Port: active' -Quiet)) { throw 'Missing companion Fresh layer' }
 if ($FreshTouch -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Touch: foot grounding active' -Quiet)) { throw 'Missing foot grounding' }

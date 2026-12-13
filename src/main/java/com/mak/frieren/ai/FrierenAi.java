@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -106,6 +107,24 @@ public final class FrierenAi {
     }
 
     private static Settings settings;
+    private static volatile LocalDate localUntil;
+    private static Path pauseFile() { return file().resolveSibling("local-until.txt"); }
+    public static LocalDate until() { return localUntil; }
+    public static boolean paused() {
+        LocalDate end = localUntil;
+        return end != null && LocalDate.now().isBefore(end);
+    }
+
+    public static synchronized void pauseUntil(LocalDate end) throws java.io.IOException {
+        settings();
+        if (end == null) Files.deleteIfExists(pauseFile());
+        else {
+            if (!end.isAfter(LocalDate.now())) throw new java.time.DateTimeException("past date");
+            Files.createDirectories(pauseFile().getParent());
+            Files.writeString(pauseFile(), end.toString());
+        }
+        localUntil = end;
+    }
     private static volatile String lastError = "";
 
     private FrierenAi() {}
@@ -173,6 +192,12 @@ public final class FrierenAi {
         if (settings != null) return settings;
 
         Path path = file();
+        try {
+            localUntil = Files.exists(pauseFile()) ? LocalDate.parse(Files.readString(pauseFile()).strip()) : null;
+        } catch (java.io.IOException | java.time.DateTimeException badDate) {
+            localUntil = LocalDate.MAX;
+            FrierenMod.LOG.warn("Invalid local-until.txt, using local dialogue until /frieren ai resume");
+        }
         try {
             if (Files.exists(path)) {
                 settings = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), Settings.class);
@@ -258,7 +283,7 @@ public final class FrierenAi {
     public static void reply(FrierenEntity self, Player player, String situation, String fallbackKey,
                              boolean alsoChat, Priority priority, Runnable after) {
         Settings cfg = settings();
-        if (!cfg.enabled) {
+        if (!cfg.enabled || paused()) {
             replyLocal(self, player, fallbackKey, alsoChat, after);
             return;
         }
@@ -323,6 +348,10 @@ public final class FrierenAi {
         Settings cfg = settings();
         MinecraftServer server = self.getServer();
         if (server == null || server.isStopped()) return;
+        if (!cfg.enabled || paused() || cfg.chain().stream().noneMatch(p -> available(p, System.currentTimeMillis()))) {
+            replyLocal(self, player, fallbackKey, alsoChat, after);
+            return;
+        }
 
         if (!IN_FLIGHT.compareAndSet(false, true)) {
             replyLocal(self, player, fallbackKey, alsoChat, after);
@@ -353,7 +382,8 @@ public final class FrierenAi {
                     }
 
                     if (error != null || answer == null || answer.isBlank()) {
-                        lastError = error != null ? error.getMessage() : "empty answer";
+                        if (error != null) lastError = error.getClass().getSimpleName();
+                        else if (lastError.isBlank()) lastError = "empty answer";
                         FrierenMod.LOG.warn("AI reply failed: {}", lastError);
                         server.execute(() -> {
                             if (self.isRemoved() || player.isRemoved()) return;
@@ -373,6 +403,7 @@ public final class FrierenAi {
                     }
                     server.execute(() -> {
                         if (self.isRemoved() || player.isRemoved()) return;
+                        if (paused()) { replyLocal(self, player, fallbackKey, alsoChat, after); return; }
                         self.sayLine(player, clean, alsoChat);
                         self.rememberExchange(situation, clean);
                         run(after);
@@ -380,13 +411,18 @@ public final class FrierenAi {
                 });
     }
 
+    private static boolean available(Provider provider, long now) {
+        return provider.baseUrl != null && !provider.baseUrl.isBlank()
+                && PROVIDER_COOLDOWN.getOrDefault(provider.baseUrl, 0L) <= now;
+    }
+
     /** Walks the chain until someone answers. Always runs on the worker thread. */
     private static String call(Settings cfg, String prompt) {
         long now = System.currentTimeMillis();
 
         for (Provider provider : cfg.chain()) {
-            Long until = PROVIDER_COOLDOWN.get(provider.baseUrl);
-            if (until != null && until > now) continue;
+            if (paused()) return null;
+            if (!available(provider, now)) continue;
 
             String answer = callOne(cfg, provider, prompt);
             if (answer != null && !answer.isBlank()) {
@@ -395,7 +431,9 @@ public final class FrierenAi {
                 // A keyless gateway is throttled per IP, not per key: leave the
                 // window open for the next request instead of being refused.
                 if (isKeylessFree(provider)) {
-                    nextAllowedAt = System.currentTimeMillis() + KEYLESS_GAP_MS;
+                    long next = System.currentTimeMillis() + KEYLESS_GAP_MS;
+                    PROVIDER_COOLDOWN.put(provider.baseUrl, next);
+                    if (cfg.chain().size() == 1) nextAllowedAt = next;
                 }
                 return answer;
             }
@@ -439,13 +477,19 @@ public final class FrierenAi {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 
             if (response.statusCode() / 100 != 2) {
-                lastError = "HTTP " + response.statusCode() + ": " + trim(response.body(), 200);
+                lastError = "HTTP " + response.statusCode();
                 noteRefusal(provider, response.statusCode(), response.body());
                 return null;
             }
-            return extract(response.body());
+            String text = extract(response.body());
+            if (text == null || text.isBlank()) {
+                lastError = "empty answer";
+                noteRefusal(provider, 502, "");
+            }
+            return text;
         } catch (Exception e) {
-            lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
+            lastError = e.getClass().getSimpleName();
+            noteRefusal(provider, 503, "");
             return null;
         }
     }
@@ -470,8 +514,7 @@ public final class FrierenAi {
             } else {
                 cooldown = Math.max(hinted, 45L) * 1000L;
             }
-            // Whatever the reason, do not ask again before the provider allows it.
-            nextAllowedAt = Math.max(nextAllowedAt, now + cooldown);
+            // Only this endpoint is throttled. The next provider can still answer.
         } else if (status == 401 || status == 403) {
             cooldown = 60L * 60_000L;
         } else {

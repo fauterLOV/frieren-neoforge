@@ -72,6 +72,10 @@ public final class StaffClientSmoke {
             new View("off", TestPose.OFF, 180, 14),
             new View("sleep", TestPose.OFF, 180, 17),
             new View("wake", TestPose.OFF, 180, 14),
+            new View("work-cook", TestPose.OFF, 0, 20),
+            new View("work-chest", TestPose.OFF, 0, 20),
+            new View("work-mimic", TestPose.OFF, 0, 14),
+            new View("work-rescue", TestPose.OFF, 0, 14),
             new View("player-block", TestPose.OFF, 0, 12),
             new View("player-door", TestPose.OFF, 0, 12),
             new View("player-pet", TestPose.OFF, 0, 12),
@@ -101,6 +105,71 @@ public final class StaffClientSmoke {
     private static volatile int animalId;
     private static volatile BlockPos contact;
     private static int contactFrames;
+    private static volatile int mimicId;
+    private static boolean chestSeen;
+
+    private static void workFixture(ServerPlayer player, FrierenEntity f, String action) throws Exception {
+        var world = player.serverLevel();
+        contact = player.blockPosition().south(3);
+        if (action.equals("work-rescue")) {
+            var mimic = (com.mak.frieren.entity.CofferMimic)world.getEntity(mimicId);
+            if (!f.isSwallowed() || !mimic.open()) throw new AssertionError("capture not synced");
+            var tag = new net.minecraft.nbt.CompoundTag();
+            f.addAdditionalSaveData(tag);
+            if (tag.getBoolean("NoAI")) throw new AssertionError("capture left persistent NoAI");
+            mimic.mobInteract(player, InteractionHand.MAIN_HAND);
+            mimic.discard();
+            return;
+        }
+        if (action.equals("work-chest")) {
+            var oven = (net.minecraft.world.level.block.entity.FurnaceBlockEntity)world.getBlockEntity(contact);
+            if (!oven.getItem(2).is(net.minecraft.world.item.Items.BAKED_POTATO) || oven.getItem(2).getCount()!=1
+                    || player.getMainHandItem().getCount()!=1 || player.getOffhandItem().getCount()!=1)
+                throw new AssertionError("wrong cooking output or cost");
+            oven.clearContent();
+        }
+        if (action.equals("work-mimic")) {
+            var box = (net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(contact);
+            if (box.getItem(0).getCount()!=3 || player.containerMenu != player.inventoryMenu)
+                throw new AssertionError("chest contents or menu changed");
+            box.clearContent();
+        }
+        world.setBlockAndUpdate(contact,Blocks.AIR.defaultBlockState());
+        world.setBlockAndUpdate(contact.east(),Blocks.AIR.defaultBlockState());
+        f.getNavigation().stop();
+        f.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        f.moveTo(player.getX()-2.5, player.getY(), player.getZ()+3, -90, 0);
+        f.setOnGround(true);
+        player.setYRot(0); player.setXRot(20);
+        if (action.equals("work-mimic")) {
+            var mimic = FrierenEntities.MIMIC.get().create(world);
+            mimic.moveTo(contact.getX()+.5,contact.getY(),contact.getZ()+.5,180,0);
+            if (!world.addFreshEntity(mimic)) throw new AssertionError("mimic spawn");
+            mimicId = mimic.getId();
+            return;
+        }
+        boolean cook = action.equals("work-cook");
+        if (cook) {
+            var ai = com.mak.frieren.ai.FrierenAi.settings();
+            if (ai.enabled) throw new AssertionError("unexpected external AI in fixture");
+            com.mak.frieren.ai.FrierenAi.pauseUntil(java.time.LocalDate.now().plusDays(1));
+            com.mak.frieren.ai.FrierenAi.reload();
+            if (!com.mak.frieren.ai.FrierenAi.paused()) throw new AssertionError("AI pause not persisted");
+            com.mak.frieren.ai.FrierenAi.pauseUntil(null);
+            if (com.mak.frieren.ai.FrierenAi.paused()) throw new AssertionError("AI resume failed");
+            world.setBlockAndUpdate(contact, Blocks.FURNACE.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(net.minecraft.world.item.Items.POTATO,2));
+            player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(net.minecraft.world.item.Items.COAL,2));
+        } else {
+            player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            world.setBlockAndUpdate(contact,Blocks.CHEST.defaultBlockState());
+            ((net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(contact))
+                    .setItem(0,new ItemStack(net.minecraft.world.item.Items.BOOK,3));
+        }
+        if (!f.requestWork(player,cook)) throw new AssertionError("order rejected " + action + " " + player.pick(5,1,false));
+        if (f.requestWork(player,cook)) throw new AssertionError("duplicate order accepted");
+    }
 
     private static void fixture(ServerPlayer player, FrierenEntity f, String name) {
         var world = player.serverLevel();
@@ -188,7 +257,7 @@ public final class StaffClientSmoke {
         }
     }
 
-    private static void prepare(ServerPlayer player, int index) throws ReflectiveOperationException {
+    private static void prepare(ServerPlayer player, int index) throws Exception {
         var world = player.serverLevel();
         if (index == 0) {
             int x = player.getBlockX(), z = player.getBlockZ(), y = world.getMaxBuildHeight() - 48;
@@ -219,6 +288,11 @@ public final class StaffClientSmoke {
             MagicData.getPlayerMagicData(player).setMana(100F);
         } else {
             View v = VIEWS[index];
+            if (v.name.startsWith("work-")) {
+                workFixture(player,f,v.name);
+                ready = index;
+                return;
+            }
             if (v.name.startsWith("player-") || v.name.startsWith("mage-")) {
                 fixture(player,f,v.name);
                 ready = index;
@@ -385,6 +459,12 @@ public final class StaffClientSmoke {
         Minecraft mc = Minecraft.getInstance();
         try {
             confirmExperiment(mc);
+            if (mc.player != null && mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen
+                    && stage < VIEWS.length && VIEWS[stage].name.equals("work-chest")) {
+                if (mc.player.containerMenu.getSlot(0).getItem().getCount() != 3) return;
+                chestSeen = true;
+                mc.player.closeContainer();
+            }
             if (mc.player == null || mc.level == null || mc.screen != null || mc.getOverlay() != null) return;
             var server = mc.getSingleplayerServer();
             if (server == null || !server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize()
@@ -412,6 +492,22 @@ public final class StaffClientSmoke {
                 if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
                 boolean airCast = VIEWS[stage].name.equals("cast-air");
                 String action = VIEWS[stage].name;
+                if (action.startsWith("work-")) {
+                    if (++age > 330) throw new AssertionError(action+" timeout "+f.position()+" "+f.intent()+" "+f.contactAge());
+                    if (age == 50 || age == 100) FrierenMod.LOG.info("CLIENT_PROBE: {} {} {} contact={} block={}",action, f.position(),f.intent(),f.contactAge(), mc.level.getBlockState(contact));
+                    if (action.equals("work-cook")) {
+                        if (!(mc.level.getBlockEntity(contact) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity)
+                                || !mc.level.getBlockState(contact).getValue(net.minecraft.world.level.block.FurnaceBlock.LIT)) return;
+                        if (age < 265) return;
+                    } else if (action.equals("work-chest") && !chestSeen) return;
+                    else if (action.equals("work-mimic") && (!f.isSwallowed() || age < 40)) return;
+                    else if (action.equals("work-rescue")) {
+                        if (age < 14 || f.isSwallowed() || f.isNoAi()) return;
+                        FrierenMod.LOG.info("COMPANION_WORK_PASS: real smelting, chest menu, capture, rescue, local AI pause/resume");
+                    }
+                    pending = action;
+                    return;
+                }
                 if (action.equals("walk")) {
                     if (++age <= 16) return;
                     if (age <= 96) {
@@ -680,9 +776,9 @@ public final class StaffClientSmoke {
                 FrierenMod.LOG.info("CLIENT_PASS: {} frames, {} shots, held aim, flight, landing, staff and companion defense", captured, shots);
                 mc.stop();
             }
-            if (Boolean.getBoolean("frieren.previewOnly") && "wake".equals(VIEWS[stage-1].name)) {
+            if (Boolean.getBoolean("frieren.previewOnly") && "work-rescue".equals(VIEWS[stage-1].name)) {
                 finished = true;
-                FrierenMod.LOG.info("CLIENT_PREVIEW_PASS: {} companion frames through sleep and wake", captured);
+                FrierenMod.LOG.info("CLIENT_PREVIEW_PASS: {} companion frames through mimic rescue", captured);
                 mc.stop();
             }
         } catch (Throwable t) { fail(mc, t); }

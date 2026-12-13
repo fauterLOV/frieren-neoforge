@@ -65,6 +65,11 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.scale(SCALE, SCALE, SCALE);
+        if (entity.isSwallowed()) {
+            poseStack.translate(0, .74, 0);
+            poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180 + 10 * (float)Math.sin((entity.tickCount + partialTicks) * .65)));
+            poseStack.translate(0, -1.05, 0);
+        }
         if (entity.isSleeping() && entity.getBedOrientation() != null) {
             // Vanilla offsets by standing eye height before rotating the model.
             // Our mesh is 1.75 model blocks from sole to the middle of the head.

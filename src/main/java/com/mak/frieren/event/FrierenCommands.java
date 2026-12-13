@@ -44,7 +44,13 @@ public final class FrierenCommands {
                 .then(Commands.literal("reload")
                         .executes(FrierenCommands::reload))
                 .then(Commands.literal("ai")
-                        .executes(FrierenCommands::ai))
+                        .executes(FrierenCommands::ai)
+                        .then(Commands.literal("local").requires(FrierenCommands::canManageAi)
+                                .then(Commands.argument("until", StringArgumentType.word()).executes(c -> pause(c, StringArgumentType.getString(c, "until")))))
+                        .then(Commands.literal("resume").requires(FrierenCommands::canManageAi)
+                                .executes(c -> pause(c, null))))
+                .then(Commands.literal("chest").executes(c -> work(c, false)))
+                .then(Commands.literal("cook").executes(c -> work(c, true)))
                 .then(Commands.literal("count")
                         .executes(FrierenCommands::count))
                 .then(poseTestNode())
@@ -447,17 +453,42 @@ public final class FrierenCommands {
         return 1;
     }
 
+    private static int work(CommandContext<CommandSourceStack> ctx, boolean cook) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var mage = nearby(player);
+        if (mage == null) {
+            ctx.getSource().sendFailure(Component.translatable("frieren.command.no_companion"));
+            return 0;
+        }
+        return mage.requestWork(player, cook) ? 1 : 0;
+    }
+
+    private static boolean canManageAi(CommandSourceStack source) {
+        return source.hasPermission(2) || source.getEntity() instanceof ServerPlayer player
+                && source.getServer().isSingleplayerOwner(player.getGameProfile());
+    }
+
+    private static int pause(CommandContext<CommandSourceStack> ctx, String date) {
+        try {
+            FrierenAi.pauseUntil(date == null ? null : java.time.LocalDate.parse(date));
+            return ai(ctx);
+        } catch (java.time.DateTimeException | java.io.IOException e) {
+            ctx.getSource().sendFailure(Component.literal("Не удалось сохранить паузу. Нужна будущая дата ГГГГ-ММ-ДД."));
+            return 0;
+        }
+    }
+
     private static int ai(CommandContext<CommandSourceStack> ctx) {
         FrierenAi.Settings s = FrierenAi.settings();
 
-        String state = "AI: " + (s.enabled ? "включён" : "выключен")
-                + "  |  " + s.baseUrl
-                + "  |  " + s.model;
+        String state = !s.enabled ? "Диалоги: локальные. Внешний ИИ выключен."
+                : FrierenAi.paused() ? "Диалоги: локальные до " + FrierenAi.until() + " (время сервера)."
+                : "ИИ включён. Провайдеров: " + s.chain().size() + (FrierenAi.busy() ? ". Жду ответа." : "");
 
         ctx.getSource().sendSuccess(() -> Component.literal(state), false);
         ctx.getSource().sendSuccess(() -> Component.literal("Файл настроек: config/frieren/ai.json"), false);
 
-        if (!FrierenAi.lastError().isBlank()) {
+        if (!FrierenAi.paused() && !FrierenAi.lastError().isBlank()) {
             ctx.getSource().sendSuccess(() -> Component.literal("Последняя ошибка: " + FrierenAi.lastError()), false);
         }
         return 1;

@@ -57,7 +57,7 @@ public final class FrierenConfig {
                 .define("spellChargesEnabled", true);
 
         mimics = b
-                .comment("Let her fall for mimics: she walks up to one and gets swallowed until you kill it.")
+                .comment("Allow cave mimics to spawn and the companion to investigate mimics.")
                 .define("fallForMimics", true);
 
         spawnOnWorldStart = b

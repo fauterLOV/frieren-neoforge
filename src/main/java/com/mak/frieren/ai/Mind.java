@@ -52,7 +52,7 @@ public final class Mind {
         if (self.riteTargetPos() != null) {
             return Intent.RITE;
         }
-        if (FrierenConfig.mimics() && self.mimicReady() && findMimic(self) != null) {
+        if (!self.isStaying() && FrierenConfig.mimics() && self.mimicReady() && findMimic(self) != null) {
             return Intent.MIMIC;
         }
         if (self.isStaying()) {
@@ -122,7 +122,8 @@ public final class Mind {
         if (self.level().isClientSide()) return null;
         List<Mob> candidates = self.level().getEntitiesOfClass(Mob.class,
                 self.getBoundingBox().inflate(16.0D),
-                m -> m.isAlive() && Compat.isMimic(m));
+                m -> m.isAlive() && Compat.isMimic(m) && self.hasLineOfSight(m)
+                        && (!(m instanceof com.mak.frieren.entity.CofferMimic c) || c.disguised()));
 
         Mob best = null;
         double bestDistance = Double.MAX_VALUE;
