@@ -3,7 +3,12 @@ $root = Split-Path -Parent $PSScriptRoot
 $file = Join-Path $root 'README.md'
 $plan = [IO.File]::ReadAllText((Join-Path $root 'ROADMAP.md'))
 $readme = [IO.File]::ReadAllText($file)
+$today = [DateTime]::Today
+$started = @{mod = [DateTime]::new(2026, 12, 10); pack = [DateTime]::new(2026, 12, 13)}
+$readme = [regex]::Replace($readme, '(?<=<!-- asof -->)[0-9.]+(?=<!-- /asof -->)', $today.ToString('dd.MM.yyyy'))
 foreach ($scope in 'mod', 'pack') {
+    $day = ($today - $started[$scope]).Days + 1
+    $readme = [regex]::Replace($readme, "(?<=<!-- day:$scope -->)\d+(?=<!-- /day -->)", [string]$day)
     $section = [regex]::Matches($plan, "(?s)<!-- scope:$scope -->(.*?)<!-- /scope -->")
     $pattern = "(?<=<!-- progress:$scope -->).*?(?=<!-- /progress -->)"
     if ($section.Count -ne 1 -or [regex]::Matches($readme, $pattern).Count -ne 1) {
