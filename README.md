@@ -50,8 +50,8 @@
 ## Фрирен с посохом и кейсом в 3D
 
 <p align="center">
-  <a href="docs/models/Frieren-with-staff.stl"><img src="docs/models/Frieren.png" height="360" alt="Фрирен с посохом — открыть 3D"></a>
-  <a href="docs/models/Frieren-with-staff.stl"><img src="docs/models/Back.png" height="360" alt="Фрирен со спины — открыть 3D"></a>
+  <a href="docs/models/Frieren-with-staff.stl"><img src="docs/models/Frieren.png" height="360" alt="Фрирен в дорожном наряде с посохом и кейсом — открыть 3D"></a>
+  <a href="docs/models/Frieren-with-staff.stl"><img src="docs/models/Back.png" height="360" alt="Дорожный образ Фрирен со спины — открыть 3D"></a>
   <a href="docs/models/Staff.stl"><img src="docs/models/Staff.png" height="360" alt="Посох с кристаллом — открыть 3D"></a>
 </p>
 

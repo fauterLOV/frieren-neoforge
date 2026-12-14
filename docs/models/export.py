@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1] / 'src/main/resources/assets/frieren'
-TEX = [ASSETS / 'textures/entity/frieren_atlas.png', ASSETS / 'textures/entity/staff.png',
+TEX = [ASSETS / 'textures/entity/frieren_travel.png', ASSETS / 'textures/entity/staff.png',
        ASSETS / 'textures/block/travel_case.png']
 model = json.loads((HERE / 'Frieren.bbmodel').read_text(encoding='utf8'))
 staff = json.loads((ASSETS / 'staff/staff.json').read_text(encoding='utf8'))
