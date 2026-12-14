@@ -31,7 +31,7 @@ final class AiBehaviorProbe {
         var probe = new AiBehaviorProbe(world);
         var floor = new java.util.ArrayList<BlockPos>();
         try {
-            for (int x=-7;x<=7;x++) for (int z=-4;z<=10;z++) {
+            for (int x=-7;x<=7;x++) for (int z=-7;z<=16;z++) {
                 var p = probe.base.offset(x,-1,z);
                 if (!world.isEmptyBlock(p)) throw new AssertionError("occupied floor");
                 world.setBlockAndUpdate(p,Blocks.SMOOTH_STONE.defaultBlockState());
@@ -108,7 +108,143 @@ final class AiBehaviorProbe {
                 target==null ? "none" : EntityType.getKey(target.getType()),mage.intent(),mage.isFlying(),beams.size(),detail);
     }
 
+    private void groundCombat() {
+        for (boolean wall : new boolean[]{false,true}) {
+            setup();
+            mage.setNoGravity(false);
+            if (wall) for (int x=-6;x<=6;x++) for (int y=0;y<3;y++) stone(x,y,-1);
+            var enemy = spawn(EntityType.ZOMBIE,0,2);
+            var start = mage.position();
+            double worstFacing = 1;
+            var clock = world.getServer().getWorldData().overworldData();
+            long time = world.getGameTime();
+            try {
+                for (int i=0;i<55;i++) {
+                    clock.setGameTime(world.getGameTime()+1);
+                    advance(1);
+                    if (i>=12 && enemy.isAlive()) {
+                        var direction = enemy.getEyePosition().subtract(mage.getEyePosition()).normalize();
+                        worstFacing = Math.min(worstFacing,mage.getLookAngle().dot(direction));
+                    }
+                    var shots = new java.util.ArrayList<Entity>();
+                    for (var e : world.getAllEntities()) if (!e.isRemoved() && beams.contains(e.getId())) shots.add(e);
+                    shots.forEach(world::tickNonPassenger);
+                }
+            } finally { clock.setGameTime(time); }
+            String label = wall ? "wall_retreat" : "open_retreat";
+            record(label,"delta="+mage.position().subtract(start)+" minDot="+worstFacing+" hp="+enemy.getHealth());
+            expect(mage.distanceTo(enemy)>4 && mage.onGround(),label+" make space");
+            expect(worstFacing>.90,label+" face enemy");
+            expect(beams.size()==1 && enemy.getHealth()<enemy.getMaxHealth(),label+" hit while moving");
+        }
+
+        setup();
+        mage.setNoGravity(false);
+        var front = spawn(EntityType.ZOMBIE,0,2);
+        var behind = spawn(EntityType.ZOMBIE,0,-4);
+        double closest = mage.distanceTo(behind);
+        for (int i=0;i<60;i++) {
+            advance(1);
+            closest = Math.min(closest,mage.distanceTo(behind));
+        }
+        record("flanked","rearMin="+closest+" front="+mage.distanceTo(front));
+        expect(closest>2 && mage.distanceTo(front)>4 && beams.size()==1,"avoid retreating into another hostile");
+
+        setup();
+        mage.setNoGravity(false);
+        var close = spawn(EntityType.ZOMBIE,0,2);
+        advance(13);
+        close.discard();
+        advance(1);
+        record("retreat_end","pathDone="+mage.getNavigation().isDone());
+        expect(mage.getNavigation().isDone(),"cancel retreat when target vanishes");
+    }
+
+    private void movementCases() {
+        for (String scene : java.util.List.of("open", "wall", "edge", "cornered")) {
+            setup();
+            mage.setNoGravity(false);
+            mage.setOnGround(true);
+            if (scene.equals("edge")) mage.setPos(mage.position().add(0,0,-7));
+            if (scene.equals("wall") || scene.equals("cornered")) {
+                for (int y=0;y<3;y++) {
+                    for(int x=-6;x<=6;x++) stone(x,y,-1);
+                    if (scene.equals("cornered")) for(int z=0;z<4;z++) {
+                        stone(-1,y,z);
+                        stone(1,y,z);
+                    }
+                }
+            }
+            var enemy = spawn(EntityType.ZOMBIE,0,scene.equals("edge") ? -5 : 2);
+            var start = mage.position();
+            double worstYaw = 0;
+            for(int i=0;i<55;i++) {
+                advance(1);
+                var direction = enemy.position().subtract(mage.position());
+                if (i>=10) worstYaw = Math.max(worstYaw,Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                        Math.toDegrees(Math.atan2(-direction.x,direction.z))-mage.getYRot())));
+                expect(mage.getY()>=start.y-.25 && mage.distanceTo(enemy)>=1.8,"unsafe retreat "+scene);
+            }
+            record("retreat_"+scene,"distance="+mage.distanceTo(enemy)+" yawError="+worstYaw+" moved="+mage.position().subtract(start));
+            expect(beams.size()==1 && worstYaw<30,"aim during retreat "+scene);
+            if (scene.equals("cornered")) expect(mage.position().distanceTo(start)<.5,"hold corner");
+            else expect(mage.distanceTo(enemy)>4.5 && mage.distanceTo(enemy)<10,"gain space "+scene);
+        }
+        setup();
+        mage.setNoGravity(false);
+        mage.setOnGround(true);
+        mage.setPos(mage.position().add(0,0,-4));
+        var far = spawn(EntityType.ZOMBIE,0,10);
+        double min = 14;
+        for(int i=0;i<95;i++) {
+            advance(1);
+            min = Math.min(min,mage.distanceTo(far));
+        }
+        record("approach_hold","min="+min+" final="+mage.distanceTo(far));
+        expect(min>7 && mage.distanceTo(far)<=12 && mage.getNavigation().isDone(),"stop pursuit at casting range");
+
+        setup();
+        mage.setNoGravity(false);
+        mage.setOnGround(true);
+        var start = mage.position();
+        var close = spawn(EntityType.ZOMBIE,0,2);
+        var player = FakePlayerFactory.getMinecraft(world);
+        mage.hearCommand(player,"стой",false);
+        advance(30);
+        record("stay_cast","delta="+mage.position().subtract(start));
+        expect(mage.position().distanceTo(start)<.1 && beams.size()==1,"hold on command while casting");
+        mage.hearCommand(player,"за мной",false);
+        advance(35);
+        expect(mage.distanceTo(close)>4,"resume retreat after follow command");
+
+        setup();
+        mage.setNoGravity(false);
+        mage.setOnGround(true);
+        mage.setPos(mage.position().add(0,0,6));
+        var pursuer = spawn(EntityType.ZOMBIE,0,10);
+        var clock = world.getServer().getWorldData().overworldData();
+        long time = world.getGameTime();
+        double nearest = 4;
+        try {
+            for (int i=0;i<100 && pursuer.isAlive();i++) {
+                clock.setGameTime(world.getGameTime()+1);
+                var step = mage.position().subtract(pursuer.position()).normalize().scale(.105);
+                pursuer.setPos(pursuer.position().add(step));
+                advance(1);
+                nearest = Math.min(nearest,mage.distanceTo(pursuer));
+                var shots = new java.util.ArrayList<Entity>();
+                for (var e : world.getAllEntities()) if (!e.isRemoved() && beams.contains(e.getId())) shots.add(e);
+                shots.forEach(world::tickNonPassenger);
+                world.tickNonPassenger(pursuer);
+            }
+        } finally { clock.setGameTime(time); }
+        record("pursuit","min="+nearest+" hp="+pursuer.getHealth());
+        expect(nearest>2 && beams.size()==2 && !pursuer.isAlive(),"repeat cast while pursued");
+    }
+
     private void audit() throws ReflectiveOperationException {
+        groundCombat();
+        movementCases();
         var commands = world.getServer().getCommands().getDispatcher().getRoot().getChild("frieren");
         expect(commands.getChild("cook")==null && commands.getChild("chest")!=null,"chest only");
         setup();
@@ -149,6 +285,20 @@ final class AiBehaviorProbe {
         swallow.invoke(mage,fresh);
         expect(mage.isSwallowed() && fresh.open(),"different mimic can capture");
         record("mimic","hp="+restored.getHealth()+" recognized="+mage.recognizesMimic(restored)+" newTrap="+fresh.open());
+        setup();
+        var fallenTrap = spawn(FrierenEntities.MIMIC.get(),0,2);
+        fallenTrap.kill();
+        world.tickNonPassenger(fallenTrap);
+        int souls = mage.personality().soulsGuided();
+        expect(fallenTrap.deathTime > 0 && !fallenTrap.isRemoved(),"mimic death visible");
+        expect(Mind.findSoulToGuide(mage)==null && !mage.rememberedSoul(fallenTrap.getUUID()),"ignore fallen mimic");
+        advance(80);
+        expect(mage.riteTargetPos()==null && mage.personality().soulsGuided()==souls,"no mimic rite or credit");
+        var sheep = spawn(EntityType.SHEEP,1,1);
+        sheep.kill();
+        world.tickNonPassenger(sheep);
+        expect(sheep.blockPosition().equals(Mind.findSoulToGuide(mage)),"peaceful soul beside mimic");
+        record("mimic_no_rite","souls="+mage.personality().soulsGuided()+" sheep="+mage.rememberedSoul(sheep.getUUID()));
         setup();
         var zombie = spawn(EntityType.ZOMBIE,0,7);
         advance(16);
@@ -252,6 +402,7 @@ final class AiBehaviorProbe {
         var owner = FakePlayerFactory.getMinecraft(world);
         var before = owner.getPose();
         var old = owner.position();
+        float oldHealth = owner.getHealth();
         var companion = new FrierenEntity(FrierenEntities.FRIEREN.get(),world) {
             @Override public Player owner() { return owner; }
         };
@@ -263,6 +414,10 @@ final class AiBehaviorProbe {
         if (!world.addFreshEntity(mage)) throw new AssertionError("owner fixture");
         actors.add(mage);
         try {
+            owner.setPos(mage.position().add(12,0,0));
+            owner.setHealth(3);
+            advance(1);
+            expect(owner.getHealth()>3,"heal before combat");
             owner.setPos(mage.position().add(-2,0,0));
             owner.setPose(Pose.SWIMMING);
             var original = spawn(EntityType.ZOMBIE,0,7);
@@ -288,6 +443,7 @@ final class AiBehaviorProbe {
                 expect(mage.intent()==Intent.PROTECT && !mage.isFlying(),"real rescue");
             } finally { downed.remove(owner.getUUID()); }
         } finally {
+            owner.setHealth(oldHealth);
             owner.setPose(before);
             owner.setPos(old);
         }

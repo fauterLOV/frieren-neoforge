@@ -27,8 +27,47 @@ public final class FrierenHairAtlas {
             drawEar(atlas, skin, side);
             drawLocks(atlas, skin, side);
         }
+        if (hasScarf(skin)) {
+            for (ScarfBox box : SCARF) box.paint(atlas, skin);
+        }
         return atlas;
     }
+
+    // HD Alex: the eight spare texels after the right arm store seven yarn
+    // colours followed by the SCF marker. Ordinary skins remain untouched.
+    static boolean hasScarf(BufferedImage skin) {
+        return skin.getWidth() == 128 && skin.getRGB(119, 40) == 0xff534346;
+    }
+
+    record ScarfBox(String name, int u, float x, float y, float z, int w, int h, int d, String... front) {
+        void paint(BufferedImage atlas, BufferedImage skin) {
+            for (int row = 0; row < (d + h) * 2; row++) {
+                for (int col = 0; col < (w + d) * 4; col++) {
+                    int level;
+                    if (row < 2 * d) {
+                        if (col < 2 * d || col >= 2 * d + 4 * w) continue;
+                        level = col < 2 * (d + w) ? 4 : 1;
+                    } else {
+                        int fy = row - 2 * d;
+                        int fx = col - 2 * d;
+                        level = fx >= 0 && fx < 2 * w ? front[fy].charAt(fx) - '0'
+                                : fy == h * 2 - 1 ? 1 : fy < 2 ? 4 : 3;
+                    }
+                    atlas.setRGB(u * 2 + col, 96 + row, skin.getRGB(112 + level, 40));
+                }
+            }
+        }
+    }
+
+    static final ScarfBox[] SCARF = {
+        new ScarfBox("wrap", 64, -4f, .05f, -3.4f, 8, 3, 6,
+                "4455555544555544", "4555555544555544", "4444444433444443",
+                "3344443333344433", "2233333222333332", "1122222111222221"),
+        new ScarfBox("knot", 92, -2.5f, .32f, -4.15f, 4, 3, 1,
+                "34555543", "45555554", "44444443", "34444432", "23333322", "11222211"),
+        new ScarfBox("tail", 102, 1.2f, .55f, -3.77f, 3, 4, 1,
+                "344455", "334455", "234444", "233444", "123344", "223333", "323232", "121212")
+    };
 
     /** Pixel-for-pixel check against the Blockbench export used by the v6 model. */
     public static int compare(Path skinFile, Path atlasFile) throws IOException {

@@ -26,6 +26,7 @@ public final class StaffSpellConfig {
 
     public static final String ZOLTRAAK = "frierenvoid:zoltraak";
     public static final String DEFENSE = "frierenvoid:defense";
+    public static final String FLOWERS = "frieren:flower_field";
 
     public record Slot(String id, int level, String name) {
         public String label() {
@@ -80,6 +81,9 @@ public final class StaffSpellConfig {
             // without renumbering saved slots or replacing a custom spell level.
             if (config.spells.stream().noneMatch(slot -> DEFENSE.equals(slot.id()))) {
                 config.spells.add(defenseSlot());
+            }
+            if (config.spells.stream().noneMatch(slot -> FLOWERS.equals(slot.id()))) {
+                config.spells.add(flowerSlot());
             }
 
         } catch (Exception e) {
@@ -146,6 +150,8 @@ public final class StaffSpellConfig {
         return new Slot(DEFENSE, 1, "Защитная магия");
     }
 
+    private static Slot flowerSlot() { return new Slot(FLOWERS, 1, "Цветочное поле"); }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -166,6 +172,7 @@ public final class StaffSpellConfig {
         c.spells.add(new Slot("irons_spellbooks:fireball", 1, "Огненный шар"));
         c.spells.add(new Slot("irons_spellbooks:magic_missile", 1, "Магическая стрела"));
         c.spells.add(new Slot("irons_spellbooks:heal", 1, "Лечение"));
+        c.spells.add(flowerSlot());
         return c;
     }
 

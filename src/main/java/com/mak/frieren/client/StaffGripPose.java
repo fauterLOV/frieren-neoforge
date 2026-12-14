@@ -55,6 +55,13 @@ public final class StaffGripPose {
     /** Shoulder centres are in model space, including the current crouch or jump. */
     public static Pose thirdPerson(boolean slim, float phase, float pitch, float yaw, float size, float flight, float draw,
                                    Vector3f rightShoulder, Vector3f leftShoulder) {
+        return thirdPerson(slim, phase, pitch, yaw, size, flight, draw, rightShoulder, leftShoulder, false, 0);
+    }
+
+    /** Rigid player arms follow the same torso turn as the articulated companion.
+     * Yaw is already relative to the feet, not the newly rotated chest. */
+    public static Pose thirdPerson(boolean slim, float phase, float pitch, float yaw, float size, float flight, float draw,
+                                   Vector3f rightShoulder, Vector3f leftShoulder, boolean luggage, float turn) {
         float weight = StaffPoseMath.ease(phase);
         float catchWeight = 1 - (1 - flight) * (1 - StaffPoseMath.ease(phase / .75F));
         Vector3f rp = palm(false, slim), lp = palm(true, slim);
@@ -75,7 +82,7 @@ public final class StaffGripPose {
         float radius = (float) Math.sqrt(rp.lengthSquared() - normal.lengthSquared() * .25F);
         Vector3f centre = new Vector3f(rightShoulder).fma(.5F, normal);
         normal.normalize();
-        Vector3f forward = new Vector3f(0, .36F + .68F * carry, -1);
+        Vector3f forward = new Vector3f(0, .36F + .68F * carry, -1).rotateY(turn);
         forward.fma(-forward.dot(normal), normal).normalize();
         Vector3f rightTarget = centre.fma(radius, forward);
         Vector3f leftTarget = new Vector3f(rightTarget).fma(spacing, axis);
@@ -83,7 +90,15 @@ public final class StaffGripPose {
         Quaternionf restRight = new Quaternionf().rotationZYX(.08F + .15F * lift, -.18F * lift,
                 -.12F * draw - .49F * lift);
         Quaternionf restLeft = new Quaternionf().rotationZYX(-0.06F, 0, -0.05F);
-        Quaternionf right = restRight.slerp(aim(rp, rightTarget.sub(rightShoulder)), catchWeight);
+        Vector3f reach = rightTarget.sub(rightShoulder);
+        if (luggage) {
+            // Aim with the shoulder rather than solving a nonexistent second contact.
+            // Keep a small bend below the line of sight, even for a steep cast.
+            Vector3f single = new Vector3f(0, 0, -1).rotateX(Math.clamp(pitch * .78F + .22F, -1.35F, 1.40F))
+                    .rotateY(yaw + .08F).mul(rp.length());
+            reach.lerp(single, weight);
+        }
+        Quaternionf right = restRight.slerp(aim(rp, reach), catchWeight);
         Quaternionf left = restLeft.slerp(aim(lp, leftTarget.sub(leftShoulder)), catchWeight);
         Vector3f rightPalm = new Vector3f(rp).rotate(right).add(rightShoulder);
         Vector3f leftPalm = new Vector3f(lp).rotate(left).add(leftShoulder);
@@ -93,7 +108,7 @@ public final class StaffGripPose {
             float clearance = Math.max(.04F, 1.5F - rightPalm.y);
             restGrip += (1 - flight) * Math.min(0, SHAFT_MIN + clearance / (-axis.y * size) - restGrip);
         }
-        float gripAlong = restGrip + (SHAFT_MIN + .045F / size - restGrip) * weight;
+        float gripAlong = restGrip + ((luggage ? -.08F : SHAFT_MIN + .045F / size) - restGrip) * weight;
         // Turn the ring edge-on to the ground as the staff levels out.
         staffRotation.rotateY(-1.35F * weight - .85F * carry);
         Matrix4f staff = new Matrix4f().translation(rightPalm).rotate(staffRotation)
@@ -142,7 +157,7 @@ public final class StaffGripPose {
     }
 
     /** The articulated model supplies its actual translateToHand frame, including torso turn. */
-    static Matrix4f itemTransform(Matrix4f hand, Matrix4f staff) {
+    public static Matrix4f itemTransform(Matrix4f hand, Matrix4f staff) {
         Matrix4f item = new Matrix4f(hand).rotateX((float) (-Math.PI / 2)).rotateY((float) Math.PI)
                 .translate(1 / 16.0F, 0.125F, -0.625F);
         return item.invert().mul(staff);

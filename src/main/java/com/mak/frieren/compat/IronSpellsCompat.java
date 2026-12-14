@@ -89,7 +89,7 @@ final class IronSpellsCompat {
         return seconds > 0 ? wings.getManaCost(1) / (float) seconds : 0;
     }
 
-    static boolean flightMana(ServerPlayer player, float cost, boolean spend) {
+    static boolean debitMana(ServerPlayer player, float cost, boolean spend, boolean allowZero) {
         MagicData data = MagicData.getPlayerMagicData(player);
         if (data == null || !Float.isFinite(cost) || cost <= 0) return false;
         float before = data.getMana();
@@ -101,7 +101,7 @@ final class IronSpellsCompat {
         if (!player.isFakePlayer() && (int) after != (int) before)
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                 new io.redspace.ironsspellbooks.network.SyncManaPacket(data));
-        return after > 0.0001F && after < before;
+        return (allowZero || after > 0.0001F) && after < before;
     }
 
     /**

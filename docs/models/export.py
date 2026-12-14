@@ -3,11 +3,14 @@ from pathlib import Path
 from base64 import b64encode
 import json
 import struct
+from zipfile import ZipFile
+from argparse import ArgumentParser
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1] / 'src/main/resources/assets/frieren'
-TEX = [ASSETS / 'textures/entity/frieren_atlas.png', ASSETS / 'textures/entity/staff.png']
+TEX = [ASSETS / 'textures/entity/frieren_atlas.png', ASSETS / 'textures/entity/staff.png',
+       ASSETS / 'textures/block/travel_case.png']
 model = json.loads((HERE / 'Frieren.bbmodel').read_text(encoding='utf8'))
 staff = json.loads((ASSETS / 'staff/staff.json').read_text(encoding='utf8'))
 groups = {g['uuid']: g for g in model['groups']}
@@ -29,6 +32,31 @@ def arm(p):
     return (p - pivot) @ rotate([29, 0, 15]).T + pivot
 
 
+def carrying(p):
+    pivot = np.array([-5, 21.5, 0])
+    return (p - pivot) @ rotate([4, 0, -10]).T + pivot
+
+
+def suitcase(pack):
+    # Bundles To Briefcases 0.5, Schmonda (CC BY 4.0). Use its actual handle and UVs.
+    with ZipFile(pack) as z:
+        elements = json.loads(z.read('assets/minecraft/models/item/briefcase.json'))['elements']
+    sides = {'north': [6, 2, 0, 4], 'south': [3, 7, 5, 1],
+             'east': [7, 6, 4, 5], 'west': [2, 3, 1, 0],
+             'up': [2, 6, 7, 3], 'down': [1, 5, 4, 0]}
+    grip = carrying([-5.5, 12.05, 0]) * scale
+    for cube in elements:
+        bits = np.array([[i >> 2, i >> 1 & 1, i & 1] for i in range(8)])
+        corners = np.where(bits, cube['to'], cube['from'])
+        corners = (corners - [8, 11.6, 8]) @ rotate([0, 78, 0]).T * (.9 * scale) + grip
+        for side, face in cube['faces'].items():
+            u, v, r, b = face['uv']
+            if u == r or v == b or (cube['name'] == 'Handle' and side == 'south'):
+                continue
+            uv = np.array([[u, v], [r, v], [r, b], [u, b]]) / 16
+            yield 'case_' + cube['name'], 2, corners[sides[side][::-1]], uv[::-1]
+
+
 def character(branches, parents=()):
     for node in branches:
         if isinstance(node, dict):
@@ -42,6 +70,8 @@ def character(branches, parents=()):
         for group in (cube, *parents):
             if group['name'] == 'right_arm':
                 corners = arm(corners)
+            elif group['name'] == 'left_arm':
+                corners = carrying(corners)
             else:
                 origin = group['origin']
                 corners = (corners - origin) @ rotate(group['rotation']).T + origin
@@ -141,11 +171,16 @@ def export(name, quads):
 
 
 if __name__ == '__main__':
+    parser = ArgumentParser()
+    parser.add_argument('pack', type=Path, help='Original Briefcase_Bundle_backport.zip')
+    args = parser.parse_args()
     figure = list(character(model['outliner']))
     floor = min(p[:, 1].min() for _, _, p, _ in figure)
     held = list(rod(True, floor))
     assert np.isclose(min(p[:, 1].min() for _, _, p, _ in held), floor)
-    export('Frieren-with-staff', figure + held)
+    case = list(suitcase(args.pack))
+    assert min(p[:, 1].min() for _, _, p, _ in case) > floor, 'Case must clear the ground'
+    export('Frieren-with-staff', figure + held + case)
     export('Staff', rod(False))
     template = (HERE / 'viewer.html').read_text(encoding='utf8')
     data = b64encode((HERE / 'Frieren-with-staff.glb').read_bytes()).decode('ascii')

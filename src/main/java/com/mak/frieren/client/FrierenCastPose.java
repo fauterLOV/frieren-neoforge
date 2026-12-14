@@ -9,6 +9,15 @@ public record FrierenCastPose(FrierenPoseMath.ArmPose rear, FrierenPoseMath.ArmP
                               Matrix4f staff, float torsoYaw) {
     private static final float GRIP_SPAN = 10.7F; // model pixels between palm centres
 
+    private static float sideAngle(float twist) {
+        return Math.clamp((float) Math.toRadians(56) + twist, 1.10F, 1.34F);
+    }
+
+    /** Keep the luggage shoulder back and give the staff arm room to extend. */
+    public static float turn(float yaw, float twist, boolean luggage) {
+        return yaw + (luggage ? -.22F : sideAngle(twist));
+    }
+
     public static FrierenCastPose solve(boolean slim, float phase, float pitch, float yaw,
                                         float size, boolean airborne, float twist) {
         return solve(slim, phase, pitch, yaw, size, airborne ? 1 : 0, 1, twist);
@@ -20,8 +29,8 @@ public record FrierenCastPose(FrierenPoseMath.ArmPose rear, FrierenPoseMath.ArmP
         float armY = slim ? 2.5F : 2F;
         // Work in the turned torso frame. The shaft stays beside the ribs even
         // while tracking sideways; only the final turn takes it into model space.
-        float side = Math.clamp((float) Math.toRadians(56) + twist, 1.10F, 1.34F);
-        float turn = (yaw + side) * t;
+        float side = sideAngle(twist);
+        float turn = turn(yaw, twist, false) * t;
         // At full extension the torso turn cancels the local heading. Pitch is
         // already the angle to the target, including when the caster hovers.
         float start = StaffGripPose.restPitch(flight, draw);

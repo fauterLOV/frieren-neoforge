@@ -17,6 +17,7 @@ public final class StaffGripGeometrySmoke {
         for (boolean slim : new boolean[]{false, true}) {
             verifyTransition(slim);
             verifyMovingChest(slim);
+            verifyPlayerDirections(slim);
             for (boolean air : new boolean[]{false,true}) verifyCompanion(slim, air);
             for (float size : new float[]{.85F, 1.0F}) {
                 for (int pitch : new int[]{-89, -70, -35, 0, 35, 70, 89}) {
@@ -93,6 +94,31 @@ public final class StaffGripGeometrySmoke {
             }
         }
         System.out.println("GRIP PASS: " + checks + " checks; pitched/yawed Alex/Steve player/Frieren, max support gap=" + maxGap);
+    }
+
+    private static void verifyPlayerDirections(boolean slim) {
+        for (boolean luggage : new boolean[]{true,false}) for (float flight : new float[]{0,.5F,1})
+            for (int y : new int[]{-85,-45,0,45,85}) for (int p : new int[]{-90,-45,0,45,90}) {
+                float yaw = (float)Math.toRadians(y), pitch = (float)Math.toRadians(p);
+                Vector3f last = null;
+                for (int i=0;i<=80;i++) {
+                    float phase = i/80F, t = StaffPoseMath.ease(phase);
+                    float turn = FrierenCastPose.turn(yaw,.21F,luggage)*t;
+                    var chest = new Matrix4f().rotateZYX(-.04F*t,turn,.05F*t);
+                    var main = chest.transformPosition(new Vector3f(-5,slim?2.5F:2F,0)).div(16);
+                    var off = chest.transformPosition(new Vector3f(5,slim?2.5F:2F,0)).div(16);
+                    var pose = StaffGripPose.thirdPerson(slim,phase,pitch,yaw,.85F,flight,1,main,off,luggage,turn);
+                    String key = " luggage="+luggage+" yaw="+y+" pitch="+p+" phase="+phase+" flight="+flight;
+                    check(pose.staff().isFinite() && onWood(new Matrix4f(pose.staff()).invert().transformPosition(new Vector3f(pose.rightPalm())),.85F),"palm detached"+key);
+                    check(last == null || last.distance(pose.rightPalm())<.10F,"wrist jumped"+key);
+                    last = pose.rightPalm();
+                    if (i==80) {
+                        var gaze = new Vector3f(0,0,-1).rotateX(pitch).rotateY(yaw);
+                        check(StaffPoseMath.axis(pose.staff()).distance(gaze)<.00001F,"incorrect heading"+key);
+                        if (!luggage) check(pose.supportGap()<.00001F,"lost second hand"+key);
+                    }
+                }
+            }
     }
 
     private static void verifyMovingChest(boolean slim) {

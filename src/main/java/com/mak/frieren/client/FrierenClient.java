@@ -40,6 +40,16 @@ public final class FrierenClient {
 
     private FrierenClient() {}
 
+    @SubscribeEvent
+    public static void briefcase(net.neoforged.neoforge.event.AddPackFindersEvent event) {
+        BriefcasePack.register(event);
+    }
+
+    @SubscribeEvent
+    public static void onScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(com.mak.frieren.luggage.Suitcase.MENU.get(), SuitcaseScreen::new);
+    }
+
     // The chest item is a built-in renderer that dispatches by item, not just by model.
     @SubscribeEvent
     public static void mimicIcon(RegisterClientExtensionsEvent event) {

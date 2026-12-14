@@ -1,0 +1,5 @@
+{
+  "parent":"frieren:block/travel_case",
+  "render_type":"minecraft:cutout",
+  "textures":{"0":"frieren:block/travel_case","particle":"frieren:block/travel_case"}
+}

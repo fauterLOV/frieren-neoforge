@@ -1,12 +1,15 @@
 param(
     [switch]$WithIntegrations,
     [switch]$AiAudit,
+    [switch]$Seasons,
     [string]$Minecraft = "$env:APPDATA\.minecraft",
     [string]$EulaFile = (Join-Path $PSScriptRoot '..\run\eula.txt'),
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
 if ($AiAudit -and !$WithIntegrations) { throw 'Use -AiAudit with -WithIntegrations.' }
+if ($Seasons -and !$WithIntegrations) { throw 'Use -Seasons with -WithIntegrations.' }
+$seasonCommands = ''
 $auditFlag = $AiAudit.IsPresent.ToString().ToLowerInvariant()
 $project = Split-Path -Parent $PSScriptRoot
 $mode = if ($WithIntegrations) { 'integrations' } else { 'standalone' }
@@ -32,6 +35,15 @@ if ($WithIntegrations) {
     $addons = Get-ChildItem -LiteralPath (Join-Path $Minecraft 'mods') -Filter '*.jar' |
         Where-Object { $_.Name -match '^(curios-|geckolib-|irons_lib-|irons_spellbooks-|frierenvoid-|player-animation-lib-)' }
     foreach ($addon in $addons) { Copy-Item -LiteralPath $addon.FullName -Destination (Join-Path $run 'mods') }
+    if ($Seasons) {
+        foreach ($mod in 'GlitchCore','SereneSeasons') {
+            $jar = @(Get-ChildItem -LiteralPath (Join-Path $Minecraft 'mods') -Filter "$mod-neoforge-*.jar")
+            if ($jar.Count -ne 1) { throw "Expected one $mod jar" }
+            Copy-Item -LiteralPath $jar[0].FullName -Destination (Join-Path $run 'mods')
+        }
+        $cycle = 'winter','spring','summer','autumn','winter'
+        $seasonCommands = ($cycle | ForEach-Object { "season set mid_$_\nseason get\n" }) -join ''
+    }
 }
 $runGradle = $run.Replace('\', '/').Replace("'", "\'")
 $smokeSources = $PSScriptRoot.Replace('\', '/').Replace("'", "\'")
@@ -56,7 +68,7 @@ allprojects {
             gameDirectory.set(file('$runGradle'))
             maxHeapSize = '768m'
             timeout = java.time.Duration.ofMinutes(4)
-            def commands = ('frieren pose\n' +
+            def commands = ('frieren pose\n$seasonCommands' +
                 'execute in minecraft:overworld positioned 0 100 0 summon frieren:frieren run say FRIEREN_ENTITY_OK\n' +
                 'stop\n').getBytes('UTF-8')
             // Feeding stdin before world creation caches a console source with
@@ -109,7 +121,13 @@ if ($log -notmatch 'Done \(' -or $log -notmatch 'FRIEREN_ENTITY_OK') {
     throw "Server started without completing the entity smoke test; see $output"
 }
 if ($log -match '/(?:ERROR|FATAL)\]') { throw "Server logged errors; see $output" }
+if ($Seasons) {
+    $observed = [regex]::Matches($log, 'Current season is Mid (\w+), day 1/') | ForEach-Object { $_.Groups[1].Value }
+    if (($observed -join ',') -ne ($cycle -join ',')) { throw "Season cycle failed; see $output" }
+    Write-Output 'SEASONS PASS: winter -> spring -> summer -> autumn -> winter'
+}
 if ($AiAudit -and $log -notmatch 'AI_AUDIT: complete') { throw "Incomplete AI probe; see $output" }
+if ($WithIntegrations -and $log -notmatch 'SUITCASE_PASS:') { throw "Suitcase verification failed; see $output" }
 if ($WithIntegrations -and $log -notmatch 'irons_spellbooks') {
     throw "Optional mods were not loaded; see $output"
 }

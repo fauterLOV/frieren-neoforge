@@ -1,6 +1,8 @@
 param(
     [string]$Minecraft = "$env:APPDATA\.minecraft",
     [string]$PlayerSkin,
+    [string]$CompanionSkin,
+    [string]$CompanionAtlas,
     [string]$FreshPlayer,
     [string]$FreshTouch,
     [string]$EntityModelFeatures,
@@ -11,6 +13,7 @@ param(
     [string]$Sodium,
     [string]$ShaderPack,
     [string[]]$ExtraMods,
+    [string]$BriefcasePack,
     [switch]$Benchmark,
     [switch]$PreviewOnly,
     [switch]$MovementOnly,
@@ -18,6 +21,7 @@ param(
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
+if ([bool]$CompanionSkin -ne [bool]$CompanionAtlas) { throw 'Supply both -CompanionSkin and -CompanionAtlas.' }
 if ($Benchmark -and ($AimOnly -or $MovementOnly -or $PreviewOnly -or $ShaderPack)) { throw 'Benchmark requires a separate shader-free run.' }
 if (($MovementOnly -and $PreviewOnly) -or ($AimOnly -and ($MovementOnly -or $PreviewOnly))) { throw 'Select only one client scenario.' }
 if (($Iris -or $Sodium -or $ShaderPack) -and !($Iris -and $Sodium -and $ShaderPack)) {
@@ -47,6 +51,10 @@ foreach ($sub in 'saves','config\frieren\staff','screenshots','mods','resourcepa
     New-Item -ItemType Directory -Path (Join-Path $run $sub) -Force | Out-Null
 }
 Copy-Item -LiteralPath (Join-Path $seed.FullName 'verification-world') -Destination (Join-Path $run 'saves') -Recurse
+if ($BriefcasePack) {
+    New-Item -ItemType Directory -Path "$run\config\frieren\packs" | Out-Null
+    Copy-Item -LiteralPath $BriefcasePack -Destination "$run\config\frieren\packs\Briefcase_Bundle_backport.zip"
+}
 if ($PlayerSkin) {
     Copy-Item -LiteralPath $PlayerSkin -Destination (Join-Path $run 'preview-player.png')
 }
@@ -102,6 +110,11 @@ if ($resourcePacks.Count -gt 1) {
 $dir = $run.Replace('\','/').Replace("'", "\'")
 $src = $PSScriptRoot.Replace('\','/').Replace("'", "\'")
 $atlasReference = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\main\resources\assets\frieren\textures\entity\frieren_atlas.png').Replace('\','/').Replace("'", "\'")
+if ($CompanionSkin) {
+    Copy-Item -LiteralPath $CompanionSkin -Destination "$run\config\frieren\frieren.png" -Force
+    Copy-Item -LiteralPath $CompanionAtlas -Destination "$run\expected-atlas.png"
+    $atlasReference = "$dir/expected-atlas.png"
+}
 $previewFlag = $PreviewOnly.IsPresent.ToString().ToLowerInvariant()
 $movementFlag = $MovementOnly.IsPresent.ToString().ToLowerInvariant()
 $aimFlag = $AimOnly.IsPresent.ToString().ToLowerInvariant()
@@ -186,6 +199,8 @@ if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'MIMIC_PASS
 if ($PreviewOnly -and !(Test-Path -LiteralPath (Join-Path $run 'screenshots\stand.png'))) { throw 'Missing Minecraft stand render.' }
 if ($FreshPlayer -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Player Port: active' -Quiet)) { throw 'Missing companion Fresh layer' }
 if ($FreshTouch -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Touch: foot grounding active' -Quiet)) { throw 'Missing foot grounding' }
+if ($BriefcasePack -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'SUITCASE_CLIENT_PASS:' -Quiet)) { throw 'Missing briefcase integration' }
+if ($BriefcasePack -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'SUITCASE_CAST_PASS:' -Quiet)) { throw 'Missing offhand cast verification' }
 if ($FreshAnimations -and $FreshPlayerPack -and $EntityModelFeatures -and $EntityTextureFeatures -and
     !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Animations EMF: active' -Quiet)) {
     throw 'Fresh Animations EMF did not animate the companion model.'

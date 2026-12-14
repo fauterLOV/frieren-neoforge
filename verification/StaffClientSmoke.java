@@ -1,6 +1,7 @@
 package com.mak.frieren.verify;
 
 import com.mak.frieren.FrierenMod;
+import com.mak.frieren.entity.Outfit;
 import com.mak.frieren.client.StaffItemRenderer;
 import com.mak.frieren.client.StaffMotion;
 import com.mak.frieren.client.StaffTeleportClient;
@@ -66,6 +67,12 @@ public final class StaffClientSmoke {
             new View("fly", TestPose.FLY, 145, 5), new View("cast", TestPose.CAST, 105, 14),
             new View("cast-front", TestPose.CAST, 181, 14), new View("cast-side", TestPose.CAST, 91, 14),
             new View("cast-other", TestPose.CAST, -115, 14),
+            new View("petals", TestPose.STAND, 180, 14),
+            new View("flowers", TestPose.STAND, 180, 14),
+            new View("season-spring", TestPose.STAND, 180, 14),
+            new View("season-summer", TestPose.STAND, 180, 14),
+            new View("season-autumn", TestPose.STAND, 180, 14),
+            new View("season-winter", TestPose.STAND, 180, 14),
             new View("cast-up", TestPose.OFF, 90, 10, -31),
             new View("cast-level", TestPose.OFF, 90, 10, 0),
             new View("cast-down", TestPose.OFF, 90, 10, 25),
@@ -73,6 +80,12 @@ public final class StaffClientSmoke {
             new View("off", TestPose.OFF, 180, 14),
             new View("sleep", TestPose.OFF, 180, 17),
             new View("wake", TestPose.OFF, 180, 14),
+            new View("work-case-held", TestPose.OFF, 0, 23),
+            new View("work-case-left", TestPose.OFF, 0, 0),
+            new View("work-case-staff", TestPose.OFF, 0, 0),
+            new View("work-case-offhand", TestPose.OFF, 0, 0),
+            new View("work-case-placed", TestPose.OFF, 0, 23),
+            new View("work-case-menu", TestPose.OFF, 0, 23),
             new View("work-chest", TestPose.OFF, 0, 20),
             new View("work-mimic", TestPose.OFF, 0, 14),
             new View("work-rescue", TestPose.OFF, 0, 14),
@@ -91,6 +104,7 @@ public final class StaffClientSmoke {
             new View("mage-door", TestPose.OFF, 0, 14)
     };
     private static final String RUN = System.getProperty("frieren.clientSmoke");
+    private static final boolean WITH_CASE = RUN != null && Files.isRegularFile(Path.of(RUN,"config/frieren/packs/Briefcase_Bundle_backport.zip"));
     private static final boolean MOVEMENT_ONLY = Boolean.getBoolean("frieren.movementOnly");
     private static final boolean AIM_ONLY = Boolean.getBoolean("frieren.aimOnly");
     private static final boolean BENCH = Boolean.getBoolean("frieren.benchmark");
@@ -132,18 +146,37 @@ public final class StaffClientSmoke {
     private static float bodyPitch, shoulderY, supportY;
     private static boolean crouchModel;
     private static float reachX, reachZ;
+    private static float playerAxisError;
+    private static int groundViews, flightViews;
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
     public static void playerRendered(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post event) {
         if (RUN == null || finished || event.getEntity() != Minecraft.getInstance().player) return;
-        if (stage == VIEWS.length || stage == VIEWS.length + 2) {
+        if (stage == VIEWS.length || stage == VIEWS.length + 2 || stage == VIEWS.length + 6) {
             var model = event.getRenderer().getModel();
             renderedAt = event.getEntity().tickCount;
             bodyPitch = model.body.xRot;
             crouchModel = model.crouching;
             shoulderY = model.rightArm.y;
             supportY = model.leftArm.y;
+            if (extraFrame != null && (extraFrame.startsWith("direction-") || extraFrame.startsWith("flight-direction-"))) {
+                try {
+                    var field = StaffItemRenderer.class.getDeclaredField("THIRD_PERSON_POSE");
+                    field.setAccessible(true);
+                    var held = (org.joml.Matrix4f)((ThreadLocal<?>)field.get(null)).get();
+                    var hand = new com.mojang.blaze3d.vertex.PoseStack();
+                    model.translateToHand(net.minecraft.world.entity.HumanoidArm.RIGHT, hand);
+                    var actual = hand.last().pose().rotateX(-(float)Math.PI / 2).rotateY((float)Math.PI)
+                            .translate(1/16F,.125F,-.625F).mul(held).transformDirection(new org.joml.Vector3f(0,1,0)).normalize();
+                    // Compare against the player's actual view, independently of the posed head.
+                    var player = event.getEntity();
+                    float bodyYaw = net.minecraft.util.Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot);
+                    actual.mul(-1, -1, 1).rotateY((float)Math.toRadians(180 - bodyYaw));
+                    var look = player.getViewVector(event.getPartialTick());
+                    playerAxisError = actual.distance((float)look.x, (float)look.y, (float)look.z);
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+            }
             var body = new com.mojang.blaze3d.vertex.PoseStack();
             model.body.translateAndRotate(body);
             var inverse = new org.joml.Matrix4f(body.last().pose()).invert();
@@ -180,6 +213,40 @@ public final class StaffClientSmoke {
     private static void workFixture(ServerPlayer player, FrierenEntity f, String action) throws Exception {
         var world = player.serverLevel();
         contact = player.blockPosition().south(3);
+        if (action.equals("work-case-held")) {
+            var bag = new ItemStack(FrierenItems.SUITCASE.get());
+            var contents = net.minecraft.core.NonNullList.withSize(40, ItemStack.EMPTY);
+            contents.set(39,new ItemStack(net.minecraft.world.item.Items.AMETHYST_SHARD,7));
+            bag.set(net.minecraft.core.component.DataComponents.CONTAINER,net.minecraft.world.item.component.ItemContainerContents.fromItems(contents));
+            player.setItemInHand(InteractionHand.MAIN_HAND,bag);
+            bag.use(world,player,InteractionHand.MAIN_HAND);
+            return;
+        }
+        if (action.equals("work-case-left")) return;
+        if (action.equals("work-case-staff")) {
+            StaffSpellConfig.select(player, 0);
+            MagicData.getPlayerMagicData(player).setMana(100F);
+            player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(FrierenItems.STAFF.get()));
+            return;
+        }
+        if (action.equals("work-case-offhand")) {
+            player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            player.getOffhandItem().use(world,player,InteractionHand.OFF_HAND);
+            return;
+        }
+        if (action.equals("work-case-placed")) {
+            world.setBlockAndUpdate(contact.below(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            world.setBlockAndUpdate(contact,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(contact),net.minecraft.core.Direction.UP,contact.below(),false);
+            var use = new net.minecraft.world.item.context.UseOnContext(player,InteractionHand.OFF_HAND,hit);
+            if (!use.getItemInHand().useOn(use).consumesAction()) throw new AssertionError("case placement");
+            return;
+        }
+        if (action.equals("work-case-menu")) {
+            var hit = new net.minecraft.world.phys.BlockHitResult(contact.getCenter(),net.minecraft.core.Direction.NORTH,contact,false);
+            if (!world.getBlockState(contact).useWithoutItem(world,player,hit).consumesAction()) throw new AssertionError("case UI");
+            return;
+        }
         if (action.equals("work-treasure")) {
             station = contact;
             world.setBlockAndUpdate(station, Blocks.CHEST.defaultBlockState());
@@ -269,7 +336,7 @@ public final class StaffClientSmoke {
             com.mak.frieren.ai.FrierenAi.pauseUntil(null);
             if (com.mak.frieren.ai.FrierenAi.paused()) throw new AssertionError("AI resume failed");
             player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
-            player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND,WITH_CASE ? new ItemStack(FrierenItems.SUITCASE.get()) : ItemStack.EMPTY);
             world.setBlockAndUpdate(contact,Blocks.CHEST.defaultBlockState());
             ((net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(contact))
                     .setItem(0,new ItemStack(net.minecraft.world.item.Items.BOOK,3));
@@ -391,6 +458,9 @@ public final class StaffClientSmoke {
             player.teleportTo(world, x+.5, y, z+.5, 0, 20);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             FrierenEntity f = FrierenEntities.FRIEREN.get().create(world);
+            if (!f.seasonalOutfit()) throw new AssertionError("wardrobe should start in auto mode");
+            f.chooseOutfit(Outfit.CUSTOM,false);
+            if (WITH_CASE) f.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FrierenItems.SUITCASE.get()));
             f.setNoAi(true);
             f.setNoGravity(true);
             f.moveTo(x+.5, y, z+3.5, 180, 0);
@@ -406,6 +476,7 @@ public final class StaffClientSmoke {
             if (!MOVEMENT_ONLY) for (int x=-5;x<=5;x++) for (int y=0;y<3;y++) world.setBlockAndUpdate(contact.offset(x,y,0),Blocks.AIR.defaultBlockState());
             f.discard();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            if (WITH_CASE) player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FrierenItems.SUITCASE.get()));
             MagicData.getPlayerMagicData(player).setMana(100F);
         } else {
             View v = BENCH ? VIEWS[3] : VIEWS[index];
@@ -443,6 +514,45 @@ public final class StaffClientSmoke {
             f.moveTo(player.getX() + shift, player.getY() + (v.pose == TestPose.FLY || airCast ? .5 : 0),
                     player.getZ() + (v.pose == TestPose.SIT ? 2.55 : 3.25), v.yaw, 0);
             f.setTestPose(v.pose);
+            if (v.name.startsWith("season-") && net.neoforged.fml.ModList.get().isLoaded("sereneseasons")) {
+                String name = v.name.substring(7);
+                var server = world.getServer();
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"season set mid_" + name);
+                var season = Outfit.currentSeason(world);
+                if (season==null || !season.name().equalsIgnoreCase(name)) throw new AssertionError("season lookup " + name);
+                if (name.equals("spring") && !f.chooseOutfit(Outfit.CUSTOM,true)) throw new AssertionError("auto rejected");
+                if (!f.seasonalOutfit()) throw new AssertionError("auto lost");
+                var key = season.clothes.answer(world,"почему ты так одета?");
+                if (!key.equals("frieren.line.season."+name) || !com.mak.frieren.util.FrierenLang.has(key)
+                        || !season.clothes.context(world,true).contains(season.label)) throw new AssertionError("season dialogue " + key);
+                f.setOnGround(true);
+                f.setNoGravity(false);
+            }
+            if (v.name.equals("petals")) {
+                f.setOnGround(true);
+                f.setNoGravity(false);
+                if (!f.chooseOutfit(com.mak.frieren.entity.Outfit.WINTER,false)) throw new AssertionError("wardrobe");
+            }
+            if (v.name.equals("flowers")) {
+                for (int dx=-6;dx<=6;dx++) for (int dz=-6;dz<=6;dz++)
+                    world.setBlockAndUpdate(player.blockPosition().offset(dx,-1,dz),Blocks.GRASS_BLOCK.defaultBlockState());
+                var slots = StaffSpellConfig.spells();
+                StaffSpellConfig.select(player,slots.indexOf(slots.stream().filter(s->StaffSpellConfig.FLOWERS.equals(s.id())).findFirst().orElseThrow()));
+                MagicData.getPlayerMagicData(player).setMana(100);
+                player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(FrierenItems.STAFF.get()));
+                player.getMainHandItem().use(world,player,InteractionHand.MAIN_HAND);
+                player.stopUsingItem();
+                player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+                StaffSpellConfig.select(player,0);
+            }
+            if (v.name.equals("cast-up")) {
+                f.setNoGravity(true);
+                for (int dx=-6;dx<=6;dx++) for (int dz=-6;dz<=6;dz++) {
+                    var at=player.blockPosition().offset(dx,0,dz);
+                    if(world.getBlockState(at).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)) world.removeBlock(at,false);
+                    world.setBlockAndUpdate(at.below(),Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+            }
             if (v.tracking() || v.name.equals("off")) {
                 // A target below the platform must remain visible to the combat selector.
                 if (!AIM_ONLY) for (int x=-8;x< -1;x++) for (int z=1;z<=4;z++)
@@ -495,8 +605,10 @@ public final class StaffClientSmoke {
         var world = player.serverLevel();
         var data = MagicData.getPlayerMagicData(player);
         if (phase == 5) {
+            ItemStack saved = player.getOffhandItem();
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FrierenItems.FLIGHT_SCROLL.get()));
             FrierenItems.FLIGHT_SCROLL.get().use(world, player, InteractionHand.OFF_HAND);
+            if (WITH_CASE) player.setItemInHand(InteractionHand.OFF_HAND, saved);
             if (!StaffFlightSpell.learned(player)) throw new AssertionError("could not learn flight");
             StaffSpellConfig.select(player, 1);
             if (!StaffFlightSpell.isSpell(StaffSpellConfig.current(player).id())) throw new AssertionError("wrong flight slot");
@@ -517,6 +629,7 @@ public final class StaffClientSmoke {
             if (ward == null) throw new AssertionError("missing player barrier");
             ward.discard();
             var mage = FrierenEntities.FRIEREN.get().create(world);
+            if (WITH_CASE) mage.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FrierenItems.SUITCASE.get()));
             mage.moveTo(player.getX() + 1.0, player.getY(), player.getZ() + 6.45, 141, 0);
             mage.setNoAi(true);
             mage.setNoGravity(true);
@@ -698,6 +811,29 @@ public final class StaffClientSmoke {
         Minecraft mc = Minecraft.getInstance();
         try {
             confirmExperiment(mc);
+            if (mc.player != null && mc.player.containerMenu instanceof com.mak.frieren.luggage.SuitcaseMenu menu
+                    && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && ready==stage) {
+                if (menu.slots.size()!=76) throw new AssertionError("case slot count");
+                if (++age>100) throw new AssertionError("case sync timeout");
+                if (menu.getSlot(39).getItem().getCount()!=7 || age<8) return;
+                boolean held = VIEWS[stage].name.equals("work-case-held");
+                if (held==menu.getSlot(67+mc.player.getInventory().selected).mayPickup(mc.player)) throw new AssertionError("case hotbar lock");
+                if (VIEWS[stage].name.equals("work-case-menu")) {
+                    // Frame the open model beside the inventory instead of behind it.
+                    mc.player.setYRot(age<=14 ? -32 : 0);
+                    if (age==14) extraFrame="case-open";
+                    if (age<20) return;
+                    var state=mc.level.getBlockState(contact);
+                    if (!state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) throw new AssertionError("closed lid with open menu");
+                    var faces=mc.getBlockRenderer().getBlockModel(state).getQuads(null,null,net.minecraft.util.RandomSource.create(42));
+                    for (String key : List.of("case_open_front","case_open_back")) {
+                        if (faces.stream().noneMatch(q -> q.getSprite().contents().name().getPath().endsWith(key))) throw new AssertionError("missing open case "+key);
+                    }
+                    FrierenMod.LOG.info("SUITCASE_CLIENT_PASS: both hands, open lid, placed menu, last slot and hotbar lock");
+                }
+                pending = VIEWS[stage].name;
+                return;
+            }
             if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
                     && stage > 0 && stage <= VIEWS.length && VIEWS[stage-1].name.equals("work-tab")) {
                 mc.setScreen(null);
@@ -718,6 +854,10 @@ public final class StaffClientSmoke {
                 throw new AssertionError("wrong test world");
             }
             if (serverFailure != null) throw new AssertionError(serverFailure);
+            if (stage==0 && !BENCH && mc.getWindow().getWidth()<100) {
+                org.lwjgl.glfw.GLFW.glfwRestoreWindow(mc.getWindow().getWindow());
+                return;
+            }
             if (stage <= VIEWS.length && ready != stage) {
                 if (!requested || ready == stage - 1) {
                     requested = true;
@@ -752,7 +892,89 @@ public final class StaffClientSmoke {
                 if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
                 boolean airCast = VIEWS[stage].name.equals("cast-air");
                 String action = VIEWS[stage].name;
+                if (action.startsWith("season-") && net.neoforged.fml.ModList.get().isLoaded("sereneseasons")) {
+                    if (++age<145) return;
+                    Outfit expected = switch(action) {
+                        case "season-spring" -> Outfit.TRAVEL;
+                        case "season-summer" -> Outfit.SUMMER;
+                        default -> Outfit.WINTER;
+                    };
+                    if (f.outfit()!=expected) throw new AssertionError(action + " got " + f.outfit());
+                    FrierenMod.LOG.info("OUTFIT_PASS: {} -> {} and dialogue", action, expected);
+                    pending=action;
+                    return;
+                }
+                if (action.equals("petals")) {
+                    if (++age==7) extraFrame="petals-start";
+                    if (age==16) extraFrame="petals-mid";
+                    if (age==23) extraFrame="petals-swap";
+                    if (age<42) return;
+                    if (f.outfit()!=com.mak.frieren.entity.Outfit.WINTER) throw new AssertionError("winter skin not synced");
+                    pending=action;
+                    return;
+                }
+                if (action.equals("flowers")) {
+                    if (++age==15) extraFrame="flowers-mid";
+                    if (age<52) return;
+                    if (!mc.level.getBlockState(mc.player.blockPosition().south(5)).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)) throw new AssertionError("field edge not synced");
+                    pending=action;
+                    return;
+                }
                 if (action.startsWith("work-")) {
+                    if (action.startsWith("work-case-")) {
+                        if (++age>100) throw new AssertionError("case timeout "+action);
+                        if (action.equals("work-case-left") || action.equals("work-case-staff")) {
+                            boolean staff = action.equals("work-case-staff");
+                            if (!staff && age==1) KeyMapping.click(mc.options.keySwapOffhand.getKey());
+                            if ((!staff && age<12) || !mc.player.getOffhandItem().is(FrierenItems.SUITCASE.get())) return;
+                            if (staff && !mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) return;
+                            if (staff) {
+                                // Keep HUD on in first person so F1 cannot mask offhand rendering bugs.
+                                mc.options.hideGui = !mc.options.getCameraType().isFirstPerson();
+                                if (age==4) extraFrame="case-draw-fp";
+                                if (age==12) extraFrame="case-left-fp";
+                                if (age==24) extraFrame="case-raise-fp";
+                                if (age==28) extraFrame="case-aim-fp";
+                                if (age==29) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                                mc.options.keyUse.setDown(age>=20 && age<41);
+                                if (age==34 || age==40) {
+                                    if (StaffAimState.phase(mc.player)<.99F || shots.get()==0)
+                                        throw new AssertionError("no confirmed cast with suitcase");
+                                    extraFrame = age==34 ? "case-cast-front" : "case-cast-fp";
+                                    FrierenMod.LOG.info("PLAYER_FP_CASE_PASS: {} phase={} staff={} offhand={}",extraFrame,
+                                            StaffAimState.phase(mc.player),mc.player.getMainHandItem(),mc.player.getOffhandItem());
+                                }
+                                if (age==35) mc.options.setCameraType(CameraType.FIRST_PERSON);
+                                if (age==76) extraFrame="case-lower-fp";
+                                if (age==82) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                                if (age<85 || StaffAimState.phase(mc.player)>0) return;
+                                FrierenMod.LOG.info("SUITCASE_CAST_PASS: cast, release and return with suitcase in offhand");
+                            }
+                            pending = action;
+                            return;
+                        }
+                        if (!action.equals("work-case-placed") || age<12) return;
+                        var state = mc.level.getBlockState(contact);
+                        if (!state.is(com.mak.frieren.luggage.Suitcase.BLOCK.get())) throw new AssertionError("case missing");
+                        var model = mc.getBlockRenderer().getBlockModel(state);
+                        var item = mc.getItemRenderer().getModel(new ItemStack(FrierenItems.SUITCASE.get()),mc.level,mc.player,0);
+                        for (var baked : List.of(model,item)) {
+                            var faces = baked.getQuads(null,null,net.minecraft.util.RandomSource.create(42));
+                            if (faces.isEmpty() || faces.stream().anyMatch(q -> q.getSprite().contents().name().getPath().equals("missingno")))
+                                throw new AssertionError("missing suitcase model or texture");
+                            if (Files.isRegularFile(Path.of(RUN,"config/frieren/packs/Briefcase_Bundle_backport.zip"))) {
+                                for (var face : faces) {
+                                    var sprite = face.getSprite().contents();
+                                    if (!sprite.name().toString().equals("frieren:block/travel_case") || sprite.width()!=32 || sprite.height()!=32)
+                                        throw new AssertionError("expected original 32x32 case layout on every face");
+                                }
+                            }
+                        }
+                        if (net.minecraft.client.resources.language.I18n.get("item.minecraft.bundle").equals("Briefcase"))
+                            throw new AssertionError("vanilla bundle renamed");
+                        pending = action;
+                        return;
+                    }
                     if (++age > 330) throw new AssertionError(action+" timeout "+f.position()+" "+f.intent()+" "+f.contactAge());
                     if (age == 50 || age == 100) FrierenMod.LOG.info("CLIENT_PROBE: {} {} {} contact={} block={}",action, f.position(),f.intent(),f.contactAge(), mc.level.getBlockState(contact));
                     if (action.equals("work-chest") && !chestSeen) return;
@@ -941,6 +1163,20 @@ public final class StaffClientSmoke {
             if (phase == 2 && age <= 49) shiftProbe(mc, age);
             if (phase == 0 && age >= 66 && age < 118) jumpProbe(mc, age - 66);
             if (phase == 2 && age >= 51 && age < 103) jumpProbe(mc, age - 51);
+            int directionTick = phase == 2 ? age - 104 : phase == 6 ? age - 16 : -1;
+            if (directionTick >= 0 && directionTick < 40) {
+                int view = directionTick / 8;
+                float heading = new float[]{-55, 55, 0, 0, 0}[view];
+                mc.player.setYRot(heading);
+                mc.player.setYHeadRot(heading);
+                mc.player.setXRot(new float[]{0, 0, -40, 40, 0}[view]);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                if (directionTick % 8 == 7) {
+                    playerAxisError = Float.NaN;
+                    extraFrame = (phase == 6 ? "flight-direction-" : "direction-")
+                            + new String[]{"left","right","up","down","level"}[view];
+                }
+            }
             if (phase == 5 && (age == 7 || age == 19)) {
                 float flight = StaffMotion.flight(mc.player, 0);
                 if (age == 7 ? !(flight > 0 && flight < 1) : flight != 1)
@@ -965,7 +1201,7 @@ public final class StaffClientSmoke {
             if (phase == 2) {
                 minimumAim = Math.min(minimumAim, aim);
                 seriesTicks++;
-                if (aim == 1 && shots.get() >= 2 && age >= 108) {
+                if (aim == 1 && shots.get() >= 2 && age >= 148) {
                     FrierenMod.LOG.info("CLIENT_PROBE: held series {} ticks, minimum aim={}", seriesTicks, minimumAim);
                     if (minimumAim < .999F) throw new AssertionError("aim dropped between confirmed shots: " + minimumAim);
                     pending = "tp-aim";
@@ -978,7 +1214,7 @@ public final class StaffClientSmoke {
                 FrierenMod.LOG.info("CLIENT_PROBE: hovered {} blocks above platform", mc.player.getY() - floorY);
                 pending = "tp-hover";
             }
-            if (phase == 6 && age >= 15 && shots.get() > shotsBeforeFlight && aim == 1
+            if (phase == 6 && age >= 59 && shots.get() > shotsBeforeFlight && aim == 1
                     && StaffFlightSpell.active(mc.player) && mc.player.getAbilities().flying) {
                 FrierenMod.LOG.info("CLIENT_PROBE: mana at end of hover {}, cast while flying", lastMana);
                 pending = "tp-hover-cast";
@@ -1084,6 +1320,19 @@ public final class StaffClientSmoke {
                 return;
             }
             if (extraFrame != null) {
+                if (extraFrame.startsWith("direction-") || extraFrame.startsWith("flight-direction-")) {
+                    if (!(playerAxisError < .01745F) || renderedAt != mc.player.tickCount)
+                        throw new AssertionError("misaligned staff: " + extraFrame + " " + playerAxisError);
+                    boolean airborne = extraFrame.startsWith("flight-");
+                    if (StaffAimState.phase(mc.player)<.99F || WITH_CASE != mc.player.getOffhandItem().is(FrierenItems.SUITCASE.get())
+                            || (airborne && (!mc.player.getAbilities().flying || !StaffFlightSpell.active(mc.player)
+                            || mc.player.onGround() || shots.get() <= shotsBeforeFlight)))
+                        throw new AssertionError("invalid cast state: " + extraFrame);
+                    if (airborne) ++flightViews; else ++groundViews;
+                    String marker = airborne ? "PLAYER_FLIGHT_AIM_PASS" : "PLAYER_AIM_PASS";
+                    FrierenMod.LOG.info("{}: {} errorDegrees={} suitcase={}", marker, extraFrame,
+                            Math.toDegrees(2*Math.asin(playerAxisError*.5)),WITH_CASE);
+                }
                 if (extraFrame.startsWith("shift-")) checkShift(mc, extraFrame);
                 if (extraFrame.startsWith("jump-")) checkJump(mc, extraFrame);
                 if (extraFrame.startsWith("step-")) {
@@ -1116,6 +1365,18 @@ public final class StaffClientSmoke {
                 return;
             }
             if (pending == null) return;
+            if (WITH_CASE) {
+                if (stage >= VIEWS.length && !mc.player.getOffhandItem().is(FrierenItems.SUITCASE.get()))
+                    throw new AssertionError("lost player suitcase: " + pending);
+                if ((stage < VIEWS.length || stage == VIEWS.length + 9) && mc.level.getEntity(actorId) instanceof FrierenEntity mage) {
+                    if (!mage.getOffhandItem().is(FrierenItems.SUITCASE.get())) throw new AssertionError("lost mage suitcase: " + pending);
+                    if (mage.hasStaffOut() && !mage.isSleeping() && !mage.isSwallowed()) {
+                        var renderer = (LivingEntityRenderer<?,?>)mc.getEntityRenderDispatcher().getRenderer(mage);
+                        var arm = ((com.mak.frieren.client.FrierenModel)renderer.getModel()).leftArm;
+                        if (arm.skipDraw || Math.abs(arm.xRot) > .35F) throw new AssertionError("mage lifted luggage: " + pending);
+                    }
+                }
+            }
             if (AIM_ONLY && VIEWS[stage].tracking()) checkRenderedAim(mc);
             checkShader(pending);
             if (stage >= VIEWS.length && stage != VIEWS.length + 9 && stage != VIEWS.length + 11
@@ -1132,6 +1393,8 @@ public final class StaffClientSmoke {
                 image.writeToFile(Path.of(RUN, "screenshots", pending + ".png"));
             }
             FrierenMod.LOG.info("CLIENT_PROBE: {} aim={} shots={}", pending, StaffAimState.phase(mc.player), shots);
+            if (pending.equals("work-case-staff")) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            if (pending.equals("work-case-held") || pending.equals("work-case-offhand") || pending.equals("work-case-menu")) mc.player.closeContainer();
             ++captured;
             pending = null;
             ++stage;
@@ -1159,6 +1422,7 @@ public final class StaffClientSmoke {
                 return;
             }
             if (stage == VIEWS.length + 15) {
+                if (groundViews != 5 || flightViews != 5) throw new AssertionError("direction coverage " + groundViews + "/" + flightViews);
                 if (contactFrames != 6) throw new AssertionError("contact checks incomplete");
                 verifyMovement();
                 finished = true;

@@ -69,7 +69,7 @@ final class MimicPose {
             pose.scale(scale, scale, scale);
             pose.translate(0, -.75, 0);
             if (!actor.isInvisible()) {
-                var skin = player == null ? FrierenSkinLoader.current() : player.getSkin().texture();
+                var skin = actor instanceof com.mak.frieren.entity.FrierenEntity f ? FrierenSkinLoader.texture(f) : player.getSkin().texture();
                 var vertices = buffers.getBuffer(RenderType.entityTranslucent(skin));
                 int overlay = LivingEntityRenderer.getOverlayCoords(actor, 0);
                 model.leftLeg.render(pose, vertices, light, overlay);

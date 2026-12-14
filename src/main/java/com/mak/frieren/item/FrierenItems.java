@@ -62,6 +62,8 @@ public final class FrierenItems {
     /** Fallback reagent for her magic when Iron's Spells is not installed. */
     /** Her staff: a real weapon item, so the hand holds it the vanilla way. */
     public static final DeferredItem<Item> STAFF = ITEMS.register("staff", StaffItem::new);
+    public static final DeferredItem<com.mak.frieren.luggage.SuitcaseItem> SUITCASE =
+            ITEMS.register("suitcase", com.mak.frieren.luggage.SuitcaseItem::new);
 
     /** Teaches the player the staff's personal flight spell. */
     public static final DeferredItem<Item> FLIGHT_SCROLL = ITEMS.register("flight_scroll", FlightScrollItem::new);
@@ -85,6 +87,7 @@ public final class FrierenItems {
                         output.accept(STARTER_GRIMOIRE.get());
                         output.accept(FRIEREN_SPAWN_EGG.get());
                         output.accept(MIMIC_EGG.get());
+                        output.accept(SUITCASE.get());
                         output.accept(ZOLTRAAK_CHARGE.get());
                         output.accept(STAFF.get());
                         output.accept(FLIGHT_SCROLL.get());

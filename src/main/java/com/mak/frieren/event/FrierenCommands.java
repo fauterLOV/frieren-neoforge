@@ -4,6 +4,7 @@ import com.mak.frieren.FrierenMod;
 import com.mak.frieren.ai.FrierenAi;
 import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.entity.FrierenEntity;
+import com.mak.frieren.entity.Outfit;
 import com.mak.frieren.entity.FrierenSpawner;
 import com.mak.frieren.util.FrierenText;
 import com.mojang.brigadier.CommandDispatcher;
@@ -53,8 +54,18 @@ public final class FrierenCommands {
                 .then(Commands.literal("count")
                         .executes(FrierenCommands::count))
                 .then(poseTestNode())
+                .then(outfitNode())
                 .then(Commands.literal("staff")
                         .executes(FrierenCommands::staffList)
+                        .then(Commands.literal("flowers").executes(ctx -> {
+                            var slots = StaffSpellConfig.spells();
+                            for (int i=0; i<slots.size(); i++) if (StaffSpellConfig.FLOWERS.equals(slots.get(i).id())) {
+                                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(),i);
+                                ctx.getSource().sendSuccess(() -> Component.literal("Цветочное поле · ПКМ с посохом"),false);
+                                return 1;
+                            }
+                            return 0;
+                        }))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -69,6 +80,53 @@ public final class FrierenCommands {
                         .then(Commands.literal("select")
                                 .then(Commands.argument("slot", IntegerArgumentType.integer(1))
                                         .executes(FrierenCommands::staffSelect)))));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> outfitNode() {
+        var node = Commands.literal("outfit").executes(ctx -> {
+            var f = nearby(ctx.getSource().getPlayerOrException());
+            var season = f == null ? null : Outfit.currentSeason(f.level());
+            if (f != null) {
+                String mode = !f.seasonalOutfit() ? "вручную" : season == null ? "сезон недоступен" : "авто · " + season.label;
+                ctx.getSource().sendSuccess(() -> Component.literal("Сейчас: " + outfitName(f.outfit()) + " · " + mode), false);
+            }
+            ctx.getSource().sendSuccess(() -> Component.literal("/frieren outfit spring | summer | autumn | winter | custom | auto"), false);
+            return 1;
+        });
+        for (String mode : java.util.List.of("spring","summer","autumn","winter","original","travel","custom","auto")) {
+            boolean auto = mode.equals("auto");
+            Outfit choice = switch (mode) {
+                case "travel", "original" -> Outfit.TRAVEL;
+                case "custom", "auto" -> Outfit.CUSTOM;
+                default -> Outfit.Season.valueOf(mode.toUpperCase(java.util.Locale.ROOT)).clothes;
+            };
+            node.then(Commands.literal(mode).executes(ctx -> {
+                var f = nearby(ctx.getSource().getPlayerOrException());
+                if (f==null) {
+                    ctx.getSource().sendFailure(Component.translatable("frieren.command.no_companion"));
+                    return 0;
+                }
+                if (!f.chooseOutfit(choice,auto)) {
+                    String message = auto && Outfit.currentSeason(f.level()) == null
+                            ? "Для auto нужен Serene Seasons в Верхнем мире." : "Дождись конца смены наряда.";
+                    ctx.getSource().sendFailure(Component.literal(message));
+                    return 0;
+                }
+                ctx.getSource().sendSuccess(() -> Component.literal(auto ? "Фрирен снова выбирает одежду по сезону."
+                        : "Выбран образ: " + outfitName(choice) + ". Вернуть смену по сезону: /frieren outfit auto"),false);
+                return 1;
+            }));
+        }
+        return node;
+    }
+
+    private static String outfitName(Outfit outfit) {
+        return switch (outfit) {
+            case TRAVEL -> "оригинальный наряд";
+            case SUMMER -> "летнее платье";
+            case WINTER -> "пальто с шарфом";
+            case CUSTOM -> "пользовательский скин";
+        };
     }
 
     /**

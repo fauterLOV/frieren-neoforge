@@ -87,10 +87,18 @@ public final class Compat {
         }
     }
 
+    public static boolean spendFlowerMana(net.minecraft.server.level.ServerPlayer player, float cost) {
+        return flightMana(player,cost,false) && debitMana(player,cost,true,true);
+    }
+
     public static boolean flightMana(net.minecraft.server.level.ServerPlayer player, float cost, boolean spend) {
+        return debitMana(player,cost,spend,false);
+    }
+
+    private static boolean debitMana(net.minecraft.server.level.ServerPlayer player, float cost, boolean spend, boolean allowZero) {
         if (!ironSpellsLoaded()) return false;
         try {
-            return IronSpellsCompat.flightMana(player, cost, spend);
+            return IronSpellsCompat.debitMana(player, cost, spend, allowZero);
         } catch (Throwable t) {
             FrierenMod.LOG.warn("Could not access flight mana", t);
             return false;

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["LSL", "GCG", "LLL"],
+  "key": {
+    "L": {"item": "minecraft:leather"},
+    "S": {"item": "minecraft:string"},
+    "G": {"item": "minecraft:gold_ingot"},
+    "C": {"item": "minecraft:chest"}
+  },
+  "result": {"id": "frieren:suitcase", "count": 1}
+}

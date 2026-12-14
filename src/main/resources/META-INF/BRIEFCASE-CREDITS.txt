@@ -1,0 +1,11 @@
+Bundles To Briefcases 0.5 by Schmonda
+https://modrinth.com/resourcepack/bundles-to-briefcases/version/NAghVezN
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+The optional original ZIP is unmodified. The client maps its briefcase geometry
+to the Frieren suitcase, with new hand transforms and a placeable block.
+travel_case.png is a palette-only edit of textures/item/brown_briefcase.png
+(original 32x32 layout and alpha), under the same CC BY 4.0 license.
+The open block uses the pack's brown_bundle_open_front and brown_bundle_open_back
+sprites for the rim, handle and lining on a new hinged 3D mesh (CC BY 4.0).

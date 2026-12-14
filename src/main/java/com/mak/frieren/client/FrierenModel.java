@@ -17,9 +17,7 @@ import net.minecraft.world.entity.HumanoidArm;
 /**
  * Her model on the vanilla player skeleton.
  *
- * The staff is heavy for her, so whenever it is summoned both hands support it:
- * the right hand holds the grip and the left hand steadies the shaft. The sleeves
- * copy the arm rotations, otherwise the second layer looks torn off.
+ * The left hand steadies the shaft unless it is carrying luggage.
  */
 public class FrierenModel extends PlayerModel<FrierenEntity> {
 
@@ -61,6 +59,12 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         addLeg(root, "left_leg", 16, 48, false);
         addLeg(root, "right_pants", 0, 32, true);
         addLeg(root, "left_pants", 0, 48, true);
+        PartDefinition scarf = root.getChild("body").addOrReplaceChild("winter_scarf",
+                CubeListBuilder.create(), PartPose.ZERO);
+        for (var box : FrierenHairAtlas.SCARF) {
+            scarf.addOrReplaceChild(box.name(), CubeListBuilder.create().texOffs(box.u(), 48)
+                    .addBox(box.x(), box.y(), box.z(), box.w(), box.h(), box.d()), PartPose.ZERO);
+        }
         PartDefinition head = root.getChild("head");
         addEar(head, "left_ear", false);
         addEar(head, "right_ear", true);
@@ -133,6 +137,7 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
     public FrierenModel(ModelPart root, boolean slim) {
         super(root, slim);
         this.slimArms = slim;
+        this.body.getChild("winter_scarf").visible = false;
         movement = new CompanionMotion(slim);
         leftElfEar = head.getChild("left_ear");
         rightElfEar = head.getChild("right_ear");
@@ -254,8 +259,13 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
             }
             if (contactActor != null) {
                 ContactPose.companion(contactActor, this, contactPartial);
+                if (carryingCase() && !contactActor.isSleeping() && !leftArm.skipDraw) {
+                    // Apply after Fresh Touch so walk/ward animation cannot take the handle.
+                    SuitcasePose.carry(this);
+                }
                 hairPhysics.update(contactActor, contactPartial, this, leftHairLocks, rightHairLocks);
             }
+            body.getChild("winter_scarf").visible = FrierenSkinLoader.scarfVisible(contactActor);
             super.renderToBuffer(pose, vertices, light, overlay, color);
         } finally { pose.popPose(); }
     }
@@ -435,8 +445,12 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         this.body.zRot = -.04F * weight;
     }
 
+    private boolean carryingCase() {
+        return contactActor != null && contactActor.getOffhandItem().is(com.mak.frieren.item.FrierenItems.SUITCASE.get());
+    }
+
     private void holdStaffPose(float phase, float pitch, float yaw, float flight, float draw) {
-        if (phase > 0) {
+        if (phase > 0 && !carryingCase()) {
             FrierenCastPose cast = FrierenCastPose.solve(slimArms, phase,
                     (float) Math.toRadians(pitch), (float) Math.toRadians(net.minecraft.util.Mth.wrapDegrees(yaw)),
                     StaffRenderConfig.scale / FrierenRenderer.SCALE, flight, draw, StaffHandFit.torsoYaw(1));
@@ -451,14 +465,23 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
             this.heldStaff = StaffGripPose.itemTransform(hand.last().pose(), cast.staff());
             return;
         }
-        StaffGripPose.Pose grip = StaffGripPose.thirdPerson(this.slimArms, phase,
-                (float) Math.toRadians(pitch), (float) Math.toRadians(yaw),
-                StaffRenderConfig.scale / FrierenRenderer.SCALE, flight, draw);
+        float heading = (float) Math.toRadians(net.minecraft.util.Mth.wrapDegrees(yaw));
+        boolean luggage = carryingCase();
+        float turn = luggage ? FrierenCastPose.turn(heading, 0, true) * StaffPoseMath.ease(phase) : 0;
+        if (luggage) {
+            body.yRot = turn;
+            rightArm.setPos(-5F * (float)Math.cos(turn), rightArm.y, 5F * (float)Math.sin(turn));
+            leftArm.setPos(-rightArm.x, leftArm.y, -rightArm.z);
+        }
+        var main = new org.joml.Vector3f(rightArm.x, rightArm.y, rightArm.z).div(16F);
+        var off = new org.joml.Vector3f(leftArm.x, leftArm.y, leftArm.z).div(16F);
+        StaffGripPose.Pose grip = StaffGripPose.thirdPerson(this.slimArms, phase, (float)Math.toRadians(pitch), heading,
+                StaffRenderConfig.scale / FrierenRenderer.SCALE, flight, draw, main, off, luggage, turn);
         org.joml.Vector3f r = StaffPoseMath.eulerZYX(grip.right());
         org.joml.Vector3f l = StaffPoseMath.eulerZYX(grip.left());
         this.rightArm.setRotation(r.x, r.y, r.z);
         this.leftArm.setRotation(l.x, l.y, l.z);
-        this.heldStaff = StaffGripPose.itemTransform(grip, this.slimArms);
+        this.heldStaff = StaffGripPose.itemTransform(grip, this.slimArms, main);
     }
 
     /**

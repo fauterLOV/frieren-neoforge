@@ -38,6 +38,26 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
         this.layers.removeIf(layer -> layer.getClass() == ItemInHandLayer.class);
         this.addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()) {
             @Override
+            protected void renderArmWithItem(net.minecraft.world.entity.LivingEntity holder, net.minecraft.world.item.ItemStack stack,
+                                             net.minecraft.world.item.ItemDisplayContext context, net.minecraft.world.entity.HumanoidArm arm,
+                                             PoseStack pose, MultiBufferSource buffers, int light) {
+                if (holder instanceof FrierenEntity mage && stack.is(com.mak.frieren.item.FrierenItems.SUITCASE.get())
+                        && (mage.testPose() == FrierenEntity.TestPose.SIT || (mage.testPose() == FrierenEntity.TestPose.OFF && mage.isKneeling()))) {
+                    // Both hands rest on the knees. Offset from the seated floor, not the arm.
+                    pose.pushPose();
+                    pose.translate(.61F, FrierenPoseMath.GROUND_Y / 16F - .45F, 0);
+                    pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180));
+                    pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(70));
+                    pose.scale(.9F, .9F, .9F);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(stack, net.minecraft.world.item.ItemDisplayContext.NONE,
+                            light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, buffers, mage.level(), mage.getId());
+                    pose.popPose();
+                    return;
+                }
+                super.renderArmWithItem(holder, stack, context, arm, pose, buffers, light);
+            }
+
+            @Override
             public void render(PoseStack pose, MultiBufferSource buffers, int light,
                                FrierenEntity entity, float swing, float amount, float partial,
                                float age, float yaw, float pitch) {
@@ -57,7 +77,7 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
 
     @Override
     public ResourceLocation getTextureLocation(FrierenEntity entity) {
-        return FrierenSkinLoader.current();
+        return FrierenSkinLoader.texture(entity);
     }
 
     @Override

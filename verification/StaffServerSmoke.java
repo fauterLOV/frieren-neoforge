@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -41,6 +42,11 @@ public final class StaffServerSmoke {
                         "expected stock Frieren Spells 1.11.7 levels after sync: " + id + " max=" + spell.getMaxLevel());
             }
             int previous = checks;
+            verifySuitcase(event);
+            FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, save, drop and reopen",checks-previous);
+            verifyFlowers(event);
+            verifyOutfitCommands(event);
+            previous = checks;
             verifyFlight(event);
             FrierenMod.LOG.info("FLIGHT_RUNTIME_PASS: {} checks; scroll learning, staff activation, mana drain, cleanup", checks-previous);
             previous = checks;
@@ -56,6 +62,145 @@ public final class StaffServerSmoke {
             verifyTargets(event.getServer().overworld());
         } catch (Throwable failure) {
             FrierenMod.LOG.error("STAFF_RUNTIME_FAIL", failure);
+        }
+    }
+
+    private static void verifyOutfitCommands(ServerStartedEvent event) {
+        var server = event.getServer();
+        var world = server.overworld();
+        var player = FakePlayerFactory.getMinecraft(world);
+        var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+        var origin = player.position();
+        try {
+            player.setPos(Vec3.atBottomCenterOf(world.getSharedSpawnPos().atY(world.getMaxBuildHeight()-20)));
+            mage.setPos(player.position());
+            mage.setOwnerUuid(player.getUUID());
+            check(world.addFreshEntity(mage),"wardrobe actor");
+            var dispatcher = server.getCommands().getDispatcher();
+            var source = player.createCommandSourceStack().withSuppressedOutput();
+            check(dispatcher.execute("frieren outfit",source)==1,"wardrobe status");
+            for (var mode : java.util.List.of("spring","summer","autumn","winter","original","travel","custom")) {
+                check(dispatcher.execute("frieren outfit "+mode,source)==1 && !mage.seasonalOutfit(),"manual "+mode);
+            }
+            boolean seasons = net.neoforged.fml.ModList.get().isLoaded("sereneseasons");
+            check(dispatcher.execute("frieren outfit auto",source)==(seasons ? 1 : 0) && mage.seasonalOutfit()==seasons,"auto mode");
+            FrierenMod.LOG.info("WARDROBE_COMMANDS_PASS: status, manual choices, seasonal mode={}",seasons);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+            throw new AssertionError(ex);
+        } finally {
+            mage.discard();
+            player.setPos(origin);
+        }
+    }
+
+    private static void verifyFlowers(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var p = FakePlayerFactory.getMinecraft(world);
+        var pos = world.getSharedSpawnPos().atY(world.getMaxBuildHeight()-20);
+        var origin = p.position();
+        var held = p.getMainHandItem();
+        int selected = StaffSpellConfig.selectedIndex(p);
+        var magic = MagicData.getPlayerMagicData(p);
+        float mana = magic.getMana();
+        var blocks = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        try {
+            for (int z=-6;z<=6;z++) for (int x=-6;x<=6;x++) {
+                var at = pos.offset(x,0,z);
+                check(world.isEmptyBlock(at) && world.isEmptyBlock(at.below()),"empty field");
+                blocks.add(at);
+                world.setBlockAndUpdate(at.below(),net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
+            }
+            world.setBlockAndUpdate(pos.east(2),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            p.setPos(Vec3.atBottomCenterOf(pos));
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(FrierenItems.STAFF.get()));
+            var spells = StaffSpellConfig.spells();
+            StaffSpellConfig.select(p,spells.indexOf(spells.stream().filter(s -> s.id().equals(StaffSpellConfig.FLOWERS)).findFirst().orElseThrow()));
+            magic.setMana(25F);
+            p.getMainHandItem().use(world,p,InteractionHand.MAIN_HAND);
+            p.stopUsingItem();
+            check(!world.isEmptyBlock(pos) && world.isEmptyBlock(pos.west()) && magic.getMana()==0,"center first, exact mana");
+            for (int i=1;i<=40;i++) {
+                com.mak.frieren.item.FlowerField.advance(p);
+                if (i==20) check(!world.isEmptyBlock(pos.west(3)) && world.isEmptyBlock(pos.west(4)),"half radius");
+            }
+            check(world.getBlockState(pos.east(2)).is(net.minecraft.world.level.block.Blocks.STONE),"obstacle preserved");
+            check(blocks.stream().filter(at -> world.getBlockState(at).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)).count()==112,"full disk");
+            var palette = java.util.Set.of(Blocks.OXEYE_DAISY, Blocks.AZURE_BLUET, Blocks.DANDELION,
+                    Blocks.PINK_TULIP, Blocks.ORANGE_TULIP);
+            var blooms = blocks.stream().map(world::getBlockState).filter(s -> s.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS))
+                    .map(s -> s.getBlock()).collect(java.util.stream.Collectors.toSet());
+            check(palette.containsAll(blooms), "vanilla meadow palette only");
+            FrierenMod.LOG.info("FLOWERS_PASS: center, half, 112 flowers, {} vanilla varieties, stone preserved, 25 mana", blooms.size());
+        } finally {
+            for (var at : blocks) { world.removeBlock(at,false); world.removeBlock(at.below(),false); }
+            p.setPos(origin); p.setItemInHand(InteractionHand.MAIN_HAND,held);
+            StaffSpellConfig.select(p,selected); magic.setMana(mana);
+        }
+    }
+
+    private static void verifySuitcase(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var p = FakePlayerFactory.getMinecraft(world);
+        var pos = world.getSharedSpawnPos().atY(world.getMaxBuildHeight()-22);
+        var inv = p.getInventory();
+        var oldPosition = p.position();
+        var oldHand = p.getMainHandItem();
+        var oldStack = inv.getItem(9);
+        var oldOff = p.getOffhandItem();
+        var bag = new ItemStack(FrierenItems.SUITCASE.get());
+        var items = net.minecraft.world.item.Items.PAPER;
+        var name = net.minecraft.network.chat.Component.literal("Luggage test");
+        bag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,name);
+        check(world.isEmptyBlock(pos) && world.isEmptyBlock(pos.below()),"empty case fixture");
+        try {
+            p.setPos(Vec3.atBottomCenterOf(pos.north(2)));
+            p.setItemInHand(InteractionHand.MAIN_HAND,bag);
+            var menu = com.mak.frieren.luggage.SuitcaseMenu.held(1,inv,inv.selected);
+            check(menu.slots.size()==76 && !menu.getSlot(0).mayPlace(bag)
+                    && !menu.getSlot(39).mayPlace(new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX)),"case nesting");
+            inv.setItem(9,new ItemStack(items,1));
+            menu.clicked(40,inv.selected,net.minecraft.world.inventory.ClickType.SWAP,p);
+            check(p.getMainHandItem()==bag,"hotbar swap blocked");
+            menu.quickMoveStack(p,40);
+            check(inv.getItem(9).isEmpty() && menu.getSlot(0).getItem().getCount()==1,"case shift click");
+            for(int i=1;i<40;i++) menu.getSlot(i).set(new ItemStack(items,i+1));
+            menu.removed(p);
+            var saved = bag.save(world.registryAccess());
+            var restored = ItemStack.parse(world.registryAccess(),saved).orElseThrow();
+            p.setItemInHand(InteractionHand.MAIN_HAND,restored);
+            check(!menu.stillValid(p),"stale item invalidated");
+            world.setBlockAndUpdate(pos.below(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(pos),net.minecraft.core.Direction.UP,pos.below(),false);
+            check(restored.useOn(new net.minecraft.world.item.context.UseOnContext(p,InteractionHand.MAIN_HAND,hit)).consumesAction(),"place suitcase");
+            var placed = (com.mak.frieren.luggage.SuitcaseEntity)world.getBlockEntity(pos);
+            check(placed!=null && placed.getContainerSize()==40 && name.equals(placed.getDisplayName()),"placed case name and size");
+            var blockMenu = placed.createMenu(2,inv,p);
+            var open = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+            check(world.getBlockState(pos).getValue(open),"lid opens");
+            blockMenu.removed(p);
+            check(!world.getBlockState(pos).getValue(open),"lid closes");
+            blockMenu = placed.createMenu(2,inv,p);
+            check(blockMenu!=null && blockMenu.stillValid(p) && blockMenu.getSlot(39).getItem().getCount()==40,"placed menu");
+            var nbt = placed.saveWithFullMetadata(world.registryAccess());
+            var state = world.getBlockState(pos);
+            var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos,state,nbt,world.registryAccess());
+            var drops = net.minecraft.world.level.block.Block.getDrops(state,world,pos,loaded);
+            check(drops.size()==1 && drops.getFirst().is(FrierenItems.SUITCASE.get()) && name.equals(drops.getFirst().getHoverName()),"packed case loot");
+            world.removeBlock(pos,false);
+            check(!blockMenu.stillValid(p),"no ghost inventory");
+            p.setItemInHand(InteractionHand.OFF_HAND,drops.getFirst());
+            var reopened = com.mak.frieren.luggage.SuitcaseMenu.held(3,inv,40);
+            for (int i=0;i<40;i++) check(reopened.getSlot(i).getItem().is(items) && reopened.getSlot(i).getItem().getCount()==i+1,"case slot "+i);
+            reopened.clicked(0,40,net.minecraft.world.inventory.ClickType.SWAP,p);
+            check(p.getOffhandItem()==drops.getFirst(),"offhand protected");
+            reopened.removed(p);
+        } finally {
+            world.removeBlock(pos,false);
+            world.removeBlock(pos.below(),false);
+            inv.setItem(9,oldStack);
+            p.setItemInHand(InteractionHand.MAIN_HAND,oldHand);
+            p.setItemInHand(InteractionHand.OFF_HAND,oldOff);
+            p.setPos(oldPosition);
         }
     }
 

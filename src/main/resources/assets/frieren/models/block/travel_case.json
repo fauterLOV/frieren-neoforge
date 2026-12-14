@@ -1,0 +1,11 @@
+{
+  "textures":{"leather":"minecraft:block/brown_terracotta","metal":"minecraft:block/gold_block","trim":"minecraft:block/dark_oak_planks"},
+  "elements":[
+    {"from":[1,0,6],"to":[15,9,10],"faces":{"north":{"texture":"#leather"},"south":{"texture":"#leather"},"east":{"texture":"#leather"},"west":{"texture":"#leather"},"up":{"texture":"#leather"},"down":{"texture":"#trim"}}},
+    {"from":[1,9,6],"to":[15,10,10],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"}}},
+    {"from":[7,8,5.75],"to":[9,10,6],"faces":{"north":{"texture":"#metal"},"east":{"texture":"#metal"},"west":{"texture":"#metal"},"up":{"texture":"#metal"},"down":{"texture":"#metal"}}},
+    {"from":[5,10,7.5],"to":[6,11,8.5],"faces":{"north":{"texture":"#metal"},"south":{"texture":"#metal"},"east":{"texture":"#metal"},"west":{"texture":"#metal"}}},
+    {"from":[10,10,7.5],"to":[11,11,8.5],"faces":{"north":{"texture":"#metal"},"south":{"texture":"#metal"},"east":{"texture":"#metal"},"west":{"texture":"#metal"}}},
+    {"from":[5,11,7.5],"to":[11,12,8.5],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"},"down":{"texture":"#trim"}}}
+  ]
+}

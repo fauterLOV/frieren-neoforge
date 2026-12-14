@@ -187,6 +187,7 @@ public class FrierenEntity extends PathfinderMob {
     private int mobChatCooldown;
     private java.util.UUID mobChatLast;
     private int spellCooldown;
+    private int healCooldown;
     private int kneelTicks;
     int nextBedSearch;
     boolean goingToBed;
@@ -208,7 +209,9 @@ public class FrierenEntity extends PathfinderMob {
     private int swallowedTicks;
     private boolean staying;
     private int demonCooldown;
-    private int retreatCooldown;
+    private enum Footwork { HOLD, APPROACH, RETREAT }
+    private Footwork footwork = Footwork.HOLD;
+    private int nextCombatPath;
     private int pathClearCooldown;
 
     /** Last aimed point, kept on the client so the addon's beam follows the real target. */
@@ -258,6 +261,26 @@ public class FrierenEntity extends PathfinderMob {
                 return combatTarget() == null;
             }
         };
+        // Vanilla turns the body up to 90 degrees towards a path node each tick.
+        // Keep its jump and speed handling, but walk sideways/backwards relative to aim.
+        this.moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this) {
+            @Override public void tick() {
+                boolean steering = hasWanted() || operation == Operation.JUMPING;
+                float facing = mob.getYRot();
+                double dx = wantedX - mob.getX(), dz = wantedZ - mob.getZ();
+                super.tick();
+                if (footwork == Footwork.HOLD) return;
+                mob.setXxa(0);
+                if (!steering) return;
+                mob.setYRot(facing);
+                double length = Math.hypot(dx, dz);
+                if (length < 1.0e-4) { mob.setZza(0); return; }
+                double yaw = Math.toRadians(facing);
+                double scale = mob.getSpeed() / length;
+                mob.setXxa((float)((dx * Math.cos(yaw) + dz * Math.sin(yaw)) * scale));
+                mob.setZza((float)((dz * Math.cos(yaw) - dx * Math.sin(yaw)) * scale));
+            }
+        };
         this.setPersistenceRequired();
         this.xpReward = 0;
         this.followOffsetSide = this.random.nextInt(2) == 0 ? 1 : -1;
@@ -282,6 +305,63 @@ public class FrierenEntity extends PathfinderMob {
 
     // ---------------------------------------------------------------- data
 
+    private static final EntityDataAccessor<String> OUTFIT = SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Long> BLOOM_START = SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.LONG);
+    private boolean seasonalOutfit = true;
+    private Outfit requestedOutfit;
+    private Outfit.Season observedSeason;
+
+    public Outfit outfit() { return Outfit.parse(entityData.get(OUTFIT)); }
+    public boolean seasonalOutfit() { return seasonalOutfit; }
+    public boolean chooseOutfit(Outfit choice, boolean auto) {
+        if (level().isClientSide || entityData.get(BLOOM_START)>=0) return false;
+        var current = auto ? Outfit.currentSeason(level()) : null;
+        if (auto && current == null) return false;
+        seasonalOutfit = auto;
+        observedSeason = current;
+        requestedOutfit = auto ? current.clothes : choice;
+        return true;
+    }
+
+    private void tickOutfit() {
+        long start = entityData.get(BLOOM_START);
+        long age = level().getGameTime()-start;
+        if (level().isClientSide) {
+            if (start>=0 && age>=0 && age<36) Outfit.petals(this,(int)age);
+            return;
+        }
+        if (start<0 && seasonalOutfit && (tickCount==1 || tickCount%100==0)) {
+            observedSeason = Outfit.currentSeason(level());
+            requestedOutfit = observedSeason == null ? null : observedSeason.clothes;
+        }
+        if (start<0 && (requestedOutfit==null || requestedOutfit==outfit())) return;
+        if (isSleeping() || isSwallowed() || isFlying() || combatTarget()!=null || !isAlive() || isCastingNow() || isDefending()) {
+            if (start>=0) entityData.set(BLOOM_START,-1L);
+            return;
+        }
+        if (start<0) {
+            if (!onGround()) return;
+            if (seasonalOutfit && Outfit.currentSeason(level()) != observedSeason) {
+                requestedOutfit = null;
+                return;
+            }
+            entityData.set(BLOOM_START,level().getGameTime());
+            playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, .75F, 1.3F);
+        } else {
+            if (age>=18 && requestedOutfit!=null) {
+                entityData.set(OUTFIT,requestedOutfit.name());
+                requestedOutfit=null;
+                Player companion = owner();
+                if (seasonalOutfit && observedSeason != null && companion != null && distanceToSqr(companion)<144
+                        && speechQueue.isEmpty() && speechQueueTicks==0 && talkCooldown<=0) {
+                    FrierenAi.replyAmbient(this,companion,"Ты только что сменила наряд по сезону. Коротко прокомментируй свой выбор.",observedSeason.line());
+                    talkCooldown = 200;
+                }
+            }
+            if (age>=36 || age<0) entityData.set(BLOOM_START,-1L);
+        }
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
@@ -301,6 +381,8 @@ public class FrierenEntity extends PathfinderMob {
         b.define(DEFENDING, false);
         b.define(STAFF_OUT, false);
         b.define(STAFF_STAMP, 0);
+        b.define(OUTFIT, Outfit.CUSTOM.name());
+        b.define(BLOOM_START, -1L);
     }
 
     /** Pose forced by the test command; never persisted. */
@@ -482,15 +564,26 @@ public class FrierenEntity extends PathfinderMob {
                 return combatTarget() == null && super.canUse();
             }
         });
-        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.7D));
+        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
+            private boolean freeToWalk() {
+                return combatTarget() == null && !isStaying() && !isFlying() && !isKneeling()
+                        && !needsRescue() && riteTargetPos == null && testPose() == TestPose.OFF;
+            }
+            @Override public boolean canUse() { return freeToWalk() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return freeToWalk() && super.canContinueToUse(); }
+        });
     }
 
     // ---------------------------------------------------------------- tick
 
     @Override
     public void tick() {
+        if (!level().isClientSide() && footwork != Footwork.HOLD
+                && (combatTarget() == null || needsRescue() || isStaying() || isKneeling()
+                || isSwallowed() || isFlying() || testPose() != TestPose.OFF)) stopFootwork();
         super.tick();
         personality.tick();
+        tickOutfit();
 
         if (aimLockTicks > 0) {
             aimLockTicks--;
@@ -531,7 +624,7 @@ public class FrierenEntity extends PathfinderMob {
         if (mimicCooldown > 0) mimicCooldown--;
         if (demonCooldown > 0) demonCooldown--;
         if (flightCooldown > 0) flightCooldown--;
-        if (retreatCooldown > 0) retreatCooldown--;
+        if (healCooldown > 0) healCooldown--;
         if (pathClearCooldown > 0) pathClearCooldown--;
 
         if (work.pending() && !work.valid()) work.interrupt();
@@ -745,6 +838,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private void selectTarget(@Nullable Mob next) {
+        stopFootwork();
         setTarget(next);
         focus = next;
         targetLockTicks = next == null ? 0 : 100;
@@ -910,16 +1004,7 @@ public class FrierenEntity extends PathfinderMob {
                 // nodded up and down for the whole fight.
                 aimAt(t);
 
-                // She is a mage with a thousand years of practice, not a boxer:
-                // if something gets close she steps back and keeps casting.
-                // Too far to matter: close the gap instead of standing around.
-                if (this.distanceToSqr(t) > 144.0D) {
-                    this.getNavigation().moveTo(t, 0.9D);
-                }
-
-                if (this.distanceToSqr(t) < 20.0D) {
-                    retreat(t);
-                }
+                positionForCast(t);
                 // Casting no longer waits for distance: she fires while stepping back.
                 if (spellCooldown <= 0) {
                     castZoltraak(t);
@@ -1131,7 +1216,7 @@ public class FrierenEntity extends PathfinderMob {
 
         LivingEntity enemy = combatTarget();
         if (enemy != null) {
-            return worthFlyingAgainst(enemy) && this.distanceToSqr(enemy) > 25.0D;
+            return !isStaying() && worthFlyingAgainst(enemy) && this.distanceToSqr(enemy) > 25.0D;
         }
 
         if (riteTargetPos != null || isStaying()) return false;
@@ -1151,6 +1236,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private void takeOff() {
+        stopFootwork();
         LivingEntity enemy = combatTarget();
 
         if (enemy != null) {
@@ -1484,16 +1570,75 @@ public class FrierenEntity extends PathfinderMob {
         }
     }
 
-    /** Steps away from something that got too close, without turning her back. */
-    private void retreat(LivingEntity threat) {
-        if (retreatCooldown > 0) return;
-        retreatCooldown = 10;
+    /** Release the combat path without cancelling a newly started non-combat goal. */
+    private void stopFootwork() {
+        if (footwork != Footwork.HOLD) stopInPlace();
+        footwork = Footwork.HOLD;
+        nextCombatPath = 0;
+    }
 
-        Vec3 away = this.position().subtract(threat.position());
-        if (away.lengthSqr() < 0.01D) away = new Vec3(1.0D, 0.0D, 0.0D);
-        Vec3 spot = this.position().add(away.normalize().scale(5.0D));
+    private void positionForCast(LivingEntity enemy) {
+        double d = distanceToSqr(enemy);
+        // Different start/stop distances keep her from shuffling at a threshold.
+        Footwork wanted = Footwork.HOLD;
+        if (!isStaying() && canEngage(enemy) && hasLineOfSight(enemy)) {
+            if (d < 20 || footwork == Footwork.RETREAT && d < 36) wanted = Footwork.RETREAT;
+            else if (d > 144 || footwork == Footwork.APPROACH && d > 121) wanted = Footwork.APPROACH;
+        }
+        if (wanted != footwork) {
+            stopFootwork();
+            footwork = wanted;
+        }
+        var navigation = getNavigation();
+        if (wanted == Footwork.HOLD) {
+            // An earlier follow or stroll goal can still own the path on entry.
+            if (!navigation.isDone()) stopInPlace();
+            return;
+        }
+        if (tickCount < nextCombatPath) return;
+        nextCombatPath = tickCount + 8;
+        if (wanted == Footwork.APPROACH) {
+            navigation.moveTo(enemy, 0.9D);
+            return;
+        }
+        // The highest-priority spell target need not be the only nearby attacker.
+        // Scan once per path refresh, not once per candidate or per tick.
+        Player player = owner();
+        var others = level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(8, 3, 8),
+                m -> m != enemy && threat(m, player) && hasLineOfSight(m));
+        var active = navigation.getPath();
+        if (active != null && !active.isDone() && safeRetreat(active, enemy, others)) return;
+        stopInPlace();
+        Vec3 away = position().subtract(enemy.position()).multiply(1,0,1).normalize();
+        if (away.lengthSqr() < .01) away = new Vec3(1,0,0);
+        for (int length : new int[]{5,3}) {
+            for (int angle : new int[]{0,45,-45,90,-90}) {
+                var dest = BlockPos.containing(position().add(away.yRot((float)Math.toRadians(angle)).scale(length)));
+                if (!level().hasChunkAt(dest) || !level().getWorldBorder().isWithinBounds(dest)
+                        || !level().getBlockState(dest.below()).isFaceSturdy(level(), dest.below(), net.minecraft.core.Direction.UP)
+                        || !level().getFluidState(dest).isEmpty() || !level().noCollision(this,
+                        getBoundingBox().move(Vec3.atBottomCenterOf(dest).subtract(position())))) continue;
+                var path = navigation.createPath(dest, 0);
+                if (path != null && path.canReach() && safeRetreat(path, enemy, others) && navigation.moveTo(path,1.1D)) return;
+            }
+        }
+    }
 
-        this.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.1D);
+    // A valid destination behind a wall can still send her through the attacker.
+    private boolean safeRetreat(net.minecraft.world.level.pathfinder.Path path, LivingEntity enemy, List<Mob> others) {
+        double initial = distanceToSqr(enemy);
+        if (path.getNodeCount() > 9 || path.getNodeCount() == 0) return false;
+        for (int i=path.getNextNodeIndex(); i<path.getNodeCount(); i++) {
+            var node = path.getNode(i);
+            var step = path.getEntityPosAtNode(this,i);
+            if (node.costMalus > 0 || Math.abs(node.y-getBlockY()) > 1
+                    || step.distanceToSqr(enemy.position()) + .5 < initial) return false;
+            for (Mob other : others) {
+                double clearance = 2.0 + other.getBbWidth() * .5;
+                if (step.distanceToSqr(other.position()) + .25 < Math.min(distanceToSqr(other), clearance * clearance)) return false;
+            }
+        }
+        return path.getEntityPosAtNode(this,path.getNodeCount()-1).distanceToSqr(enemy.position()) > initial + 1;
     }
 
     /**
@@ -1616,10 +1761,10 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private void healOwner(Player o) {
-        if (this.spellCooldown > 0) return;
+        if (this.healCooldown > 0) return;
         // Nobody bleeds in creative or spectator: no point wasting a spell on them.
         if (o.isCreative() || o.isSpectator()) return;
-        this.spellCooldown = 300;
+        this.healCooldown = 300;
         o.heal(4.0F);
         if (this.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.HEART, o.getX(), o.getY() + 1.4, o.getZ(), 5, 0.3, 0.3, 0.3, 0.0);
@@ -1970,7 +2115,9 @@ public class FrierenEntity extends PathfinderMob {
         if (t.matches("(?U).*\\b(стой|жди|подожди|оставайся)\\b.*")) {
             work.cancel();
             staying = true;
-            getNavigation().stop();
+            stopFootwork();
+            landIfFlying();
+            stopInPlace();
             sayKeyToChat(player, "frieren.line.stay");
             return;
         }
@@ -1989,6 +2136,8 @@ public class FrierenEntity extends PathfinderMob {
     /** Without a model she still answers, just from a short shelf of lines. */
     private String localAnswer(String t) {
         if (isSwallowed()) return "frieren.line.mimic.eaten";
+        String wardrobe = outfit().answer(level(), t);
+        if (wardrobe != null) return wardrobe;
         if (t.contains("мимик") || t.contains("сундук")) return "frieren.talk.mimic";
         if (t.contains("гиммел") || t.contains("химмел")) return "frieren.talk.himmel";
         if (t.contains("заклинан") || t.contains("маги")) return "frieren.talk.magic";
@@ -2202,6 +2351,8 @@ public class FrierenEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
         tag.putInt("Affinity", personality.affinity());
+        tag.putString("Outfit",outfit().name());
+        tag.putBoolean("SeasonalOutfit",seasonalOutfit);
         tag.putInt("Souls", personality.soulsGuided());
         tag.putInt("Days", personality.daysTogether());
         tag.putString("Mood", personality.mood().name());
@@ -2220,6 +2371,11 @@ public class FrierenEntity extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Owner")) ownerUuid = tag.getUUID("Owner");
+        entityData.set(OUTFIT,Outfit.parse(tag.getString("Outfit")).name());
+        seasonalOutfit = !tag.contains("SeasonalOutfit") || tag.getBoolean("SeasonalOutfit");
+        observedSeason = null;
+        requestedOutfit = null;
+        entityData.set(BLOOM_START,-1L);
         personality.restoreTotals(tag.getInt("Affinity"), tag.getInt("Souls"), tag.getInt("Days"));
         try {
             personality.setMood(Personality.Mood.valueOf(tag.getString("Mood")), 400);

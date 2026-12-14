@@ -23,6 +23,7 @@ public class FrierenMod {
 
     public FrierenMod(IEventBus modBus, ModContainer container) {
         FrierenEntities.ENTITY_TYPES.register(modBus);
+        com.mak.frieren.luggage.Suitcase.register(modBus);
         FrierenItems.ITEMS.register(modBus);
         FrierenItems.TABS.register(modBus);
         modBus.addListener(com.mak.frieren.network.StaffShotPayload::register);

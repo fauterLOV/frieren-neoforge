@@ -608,6 +608,7 @@ public final class FrierenAi {
         StringBuilder sb = new StringBuilder();
 
         sb.append("Время: ").append(self.level().isNight() ? "ночь" : "день").append('\n');
+        sb.append(self.outfit().context(self.level(), self.seasonalOutfit())).append('\n');
         sb.append("Твоё настроение: ").append(moodWord(self)).append('\n');
         sb.append("Отношение к собеседнику (0..100): ").append(self.personality().affinity()).append('\n');
         sb.append("Дней в пути: ").append(self.personality().daysTogether()).append('\n');

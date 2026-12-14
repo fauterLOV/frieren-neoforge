@@ -43,6 +43,28 @@ public final class FrierenSkinLoader {
     private static long cachedAt;
     private static String loadedHash;
     private static boolean customActive;
+    private static boolean scarf;
+
+    static boolean scarfVisible(com.mak.frieren.entity.FrierenEntity actor) {
+        return actor != null && switch (actor.outfit()) {
+            case WINTER -> true;
+            case CUSTOM -> scarf && CUSTOM.equals(cached);
+            default -> false;
+        };
+    }
+
+    private static final ResourceLocation SUMMER = ResourceLocation.parse("frieren:textures/entity/frieren_summer.png");
+    private static final ResourceLocation WINTER = ResourceLocation.parse("frieren:textures/entity/frieren_winter.png");
+    private static final ResourceLocation TRAVEL = ResourceLocation.parse("frieren:textures/entity/frieren_travel.png");
+
+    static ResourceLocation texture(com.mak.frieren.entity.FrierenEntity actor) {
+        return switch(actor.outfit()) {
+            case WINTER -> WINTER;
+            case SUMMER -> SUMMER;
+            case TRAVEL -> TRAVEL;
+            case CUSTOM -> current();
+        };
+    }
 
     private FrierenSkinLoader() {}
 
@@ -96,10 +118,12 @@ public final class FrierenSkinLoader {
             releaseCustom(minecraft);
             minecraft.getTextureManager().register(CUSTOM, new DynamicTexture(image));
             customActive = true;
+            scarf = FrierenHairAtlas.hasScarf(skin);
             loadedHash = hash;
             FrierenMod.LOG.info("Frieren skin atlas composed from {}", source);
             return CUSTOM;
         } catch (Exception e) {
+            loadedHash = null;
             FrierenMod.LOG.warn("Could not build the v6 hair atlas; using the bundled atlas", e);
             return FrierenClient.TEXTURE;
         }

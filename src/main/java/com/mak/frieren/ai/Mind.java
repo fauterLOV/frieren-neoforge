@@ -84,8 +84,9 @@ public final class Mind {
                 e -> !(e instanceof Player)
                         && !e.isAlive()
                         && e.deathTime > 0
-                        // Hostile things get no rite. Demons least of all.
+                        // Chest mimics can be neutral mobs rather than Enemy instances.
                         && !(e instanceof Enemy)
+                        && !Compat.isMimic(e)
                         && !Compat.isDemon(e));
 
         for (LivingEntity body : bodies) {

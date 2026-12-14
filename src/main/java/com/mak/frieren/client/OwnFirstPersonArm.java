@@ -1,15 +1,20 @@
 package com.mak.frieren.client;
 
 import com.mak.frieren.FrierenMod;
+import com.mak.frieren.item.FrierenItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -42,13 +47,29 @@ public final class OwnFirstPersonArm {
 
     private OwnFirstPersonArm() {}
 
+    // The shared player renderer can still have animated children and hidden cubes
+    // from the empty-hand pass. Use only vanilla skin geometry for the view arms.
+    private record Arms(ModelPart rightArm, ModelPart rightSleeve, ModelPart leftArm, ModelPart leftSleeve) {
+        static final Arms CLASSIC = bake(false), SLIM = bake(true);
+
+        private static Arms bake(boolean slim) {
+            var root = PlayerModel.createMesh(CubeDeformation.NONE, slim).getRoot();
+            return new Arms(root.getChild("right_arm").bake(64, 64), root.getChild("right_sleeve").bake(64, 64),
+                    root.getChild("left_arm").bake(64, 64), root.getChild("left_sleeve").bake(64, 64));
+        }
+    }
+
     @SubscribeEvent
     public static void hideVanillaHand(RenderHandEvent event) {
         // The vanilla equip animation can still be drawing the previous item
         // for three ticks after a slot change. Do not draw it over the new hand.
         var player = Minecraft.getInstance().player;
-        if (player != null && StaffRenderConfig.fpOwnArm && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
-                && player.getMainHandItem().is(com.mak.frieren.item.FrierenItems.STAFF.get())) event.setCanceled(true);
+        if (event.getHand() == InteractionHand.OFF_HAND) {
+            if (event.getItemStack().is(FrierenItems.SUITCASE.get())) event.setCanceled(true);
+            return;
+        }
+        if (player != null && StaffRenderConfig.fpOwnArm && player.getMainHandItem().is(FrierenItems.STAFF.get()))
+            event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -62,7 +83,7 @@ public final class OwnFirstPersonArm {
         if (mc.player == null || mc.level == null) return;
         if (!mc.options.getCameraType().isFirstPerson()) return;
         if (mc.player.getVehicle() instanceof com.mak.frieren.entity.CofferMimic) return;
-        if (!mc.player.getMainHandItem().is(com.mak.frieren.item.FrierenItems.STAFF.get())) {
+        if (!mc.player.getMainHandItem().is(FrierenItems.STAFF.get())) {
             if (++skipLog % 200 == 1) {
                 FrierenMod.LOG.info("Own first-person arm skipped: mainHand={} "
                         + "(vanilla/animation library owns the hand)",
@@ -74,6 +95,7 @@ public final class OwnFirstPersonArm {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float phase = StaffItemRenderer.playerCastPhase(partial);
         float eased = StaffPoseMath.ease(phase);
+        boolean luggage = mc.player.getOffhandItem().is(FrierenItems.SUITCASE.get());
         float flight = StaffMotion.flight(mc.player, partial);
         float carry = flight * (1 - eased);
         float draw = StaffMotion.draw(mc.player, partial);
@@ -84,19 +106,9 @@ public final class OwnFirstPersonArm {
             return;
         }
 
-        PlayerModel<AbstractClientPlayer> model = renderer.getModel();
-        if (model.rightArm == null || model.leftArm == null
-                || model.rightSleeve == null || model.leftSleeve == null) return;
-
-        ArmState rightState = new ArmState(model.rightArm);
-        ArmState leftState = new ArmState(model.leftArm);
-        ArmState rightSleeveState = new ArmState(model.rightSleeve);
-        ArmState leftSleeveState = new ArmState(model.leftSleeve);
-        try {
-
-        // setupAnim now restores the true vanilla pivots for third person.
-        // This hand-built rig was tuned with the opposite signs, so reapply them
-        // before reading translateToHand(); otherwise the grip jumps sides.
+        boolean slim = mc.player.getSkin().model() == PlayerSkin.Model.SLIM;
+        Arms model = slim ? Arms.SLIM : Arms.CLASSIC;
+        // The view rig uses mirrored pivots compared with third person.
         StaffHandFit.resetPivotFirstPerson(model.rightArm, false);
         StaffHandFit.resetPivotFirstPerson(model.rightSleeve, false);
         StaffHandFit.resetPivotFirstPerson(model.leftArm, true);
@@ -126,7 +138,6 @@ public final class OwnFirstPersonArm {
         model.rightArm.translateAndRotate(local);
         // The staff is held by the fist, not by the shoulder-side part origin.
         local.translate(0.0F, FIST_ALONG_ARM, 0.0F);
-        boolean slim = model.rightArm.getInitialPose().y > 2.25F;
         float handX = slim ? -0.5F / 16.0F : -1.0F / 16.0F;
         local.translate(handX, 0, 0);
         local.translate(StaffRenderConfig.fpGripX, StaffRenderConfig.fpGripY,
@@ -137,6 +148,9 @@ public final class OwnFirstPersonArm {
         Vector3f targetGrip = new Vector3f(grip).lerp(new Vector3f(.29F + StaffRenderConfig.fpSceneX, -.57F, -.97F), carry)
                 .add(-.018F * eased * flight, -.056F * eased * flight, .07F * eased * flight)
                 .add(.19F * reachIn, -.64F * reachIn + .15F * lift, .08F * reachIn);
+        // Keep the single-handed grip slightly further right. Move the wrist
+        // before solving the shaft so the gem and beam follow the same curve.
+        if (luggage) targetGrip.add(.075F * eased, .028F * eased, -.055F * eased);
         Vector3f shiftRight = new Vector3f(targetGrip).sub(grip);
         grip = targetGrip;
         PoseStack pose = new PoseStack();
@@ -144,7 +158,8 @@ public final class OwnFirstPersonArm {
         pose.translate(shiftRight.x, shiftRight.y, shiftRight.z);
         rightArmChain(pose, phase);
         model.rightArm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
-        model.rightSleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        if (mc.player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE))
+            model.rightSleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
         buffers.endBatch();
 
         // Staff angle: upright at rest, laid along the forearm during the cast.
@@ -182,7 +197,7 @@ public final class OwnFirstPersonArm {
 
         // In flight the support hand is already on the shaft. Sliding it along
         // the wood avoids a second catch each time the player aims in the air.
-        if (StaffRenderConfig.fpLeftHand && (phase > 0 || flight > 0)) {
+        if (!luggage && StaffRenderConfig.fpLeftHand && (phase > 0 || flight > 0)) {
             float reach = StaffRenderConfig.catchCurve
                     ? StaffCatch.reach(phase, StaffRenderConfig.catchWindup) : phase;
             float gripW = StaffRenderConfig.catchCurve
@@ -200,7 +215,7 @@ public final class OwnFirstPersonArm {
             model.leftArm.xRot = (float) Math.toRadians(lp);
             model.leftArm.yRot = (float) Math.toRadians(lt);
             model.leftArm.zRot = (float) Math.toRadians(ly);
-            if (model.leftSleeve != null) model.leftSleeve.copyFrom(model.leftArm);
+            model.leftSleeve.copyFrom(model.leftArm);
 
             // Probe the visible palm, not the end of an imaginary longer cube.
             PoseStack probe = new PoseStack();
@@ -234,7 +249,7 @@ public final class OwnFirstPersonArm {
             leftArmChain(left);
             model.leftArm.render(left, buffers.getBuffer(RenderType.entitySolid(skin)),
                     light, OverlayTexture.NO_OVERLAY);
-            if (model.leftSleeve != null) {
+            if (mc.player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) {
                 model.leftSleeve.render(left, buffers.getBuffer(RenderType.entityTranslucent(skin)),
                         light, OverlayTexture.NO_OVERLAY);
             }
@@ -251,26 +266,6 @@ public final class OwnFirstPersonArm {
         }
 
         StaffItemRenderer.captureAnchorFrom(staffPose, mc.player.getId(), event.getCamera().getPosition());
-        } finally {
-            rightState.restore(model.rightArm);
-            leftState.restore(model.leftArm);
-            rightSleeveState.restore(model.rightSleeve);
-            leftSleeveState.restore(model.leftSleeve);
-        }
-    }
-
-    /** Our world-pass pose must not leak back into Fresh/vanilla's player model. */
-    private record ArmState(net.minecraft.client.model.geom.PartPose pose, float x, float y, float z) {
-        private ArmState(net.minecraft.client.model.geom.ModelPart part) {
-            this(part.storePose(), part.xScale, part.yScale, part.zScale);
-        }
-
-        private void restore(net.minecraft.client.model.geom.ModelPart part) {
-            part.loadPose(pose);
-            part.xScale = x;
-            part.yScale = y;
-            part.zScale = z;
-        }
     }
 
     /** Vanilla first-person arm placement for the main hand. */
