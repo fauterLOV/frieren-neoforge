@@ -93,6 +93,11 @@ public final class StaffClientSmoke {
     private static final String RUN = System.getProperty("frieren.clientSmoke");
     private static final boolean MOVEMENT_ONLY = Boolean.getBoolean("frieren.movementOnly");
     private static final boolean AIM_ONLY = Boolean.getBoolean("frieren.aimOnly");
+    private static final boolean BENCH = Boolean.getBoolean("frieren.benchmark");
+    private static final long WINDOW = 12_000_000_000L;
+    private static final long[] frames = new long[100000];
+    private static long benchStart, previousFrame;
+    private static int frameCount;
     private static volatile int beamId = -1;
     private static int aimViews;
     private static volatile Vec3 fixtureEye;
@@ -364,6 +369,11 @@ public final class StaffClientSmoke {
         var world = player.serverLevel();
         if (index == 0) {
             int x = player.getBlockX(), z = player.getBlockZ(), y = world.getMaxBuildHeight() - 48;
+            if (BENCH) {
+                x = 8; z = 8;
+                y = world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) + 5;
+                world.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false,world.getServer());
+            }
             // Keep the casts below eye level clear of the platform. This copy of
             // the disposable server world can still contain its damage-test drops.
             if (AIM_ONLY) {
@@ -377,7 +387,7 @@ public final class StaffClientSmoke {
             }
             world.setDayTime(6000);
             world.setWeatherParameters(6000, 0, false, false);
-            player.setGameMode(GameType.SURVIVAL);
+            player.setGameMode(BENCH ? GameType.CREATIVE : GameType.SURVIVAL);
             player.teleportTo(world, x+.5, y, z+.5, 0, 20);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             FrierenEntity f = FrierenEntities.FRIEREN.get().create(world);
@@ -398,7 +408,7 @@ public final class StaffClientSmoke {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             MagicData.getPlayerMagicData(player).setMana(100F);
         } else {
-            View v = VIEWS[index];
+            View v = BENCH ? VIEWS[3] : VIEWS[index];
             if (v.name.startsWith("work-")) {
                 workFixture(player,f,v.name);
                 ready = index;
@@ -719,6 +729,20 @@ public final class StaffClientSmoke {
                         catch (Throwable t) { serverFailure = t; }
                     });
                 }
+                return;
+            }
+            if (BENCH) {
+                if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose()!=TestPose.WALK) return;
+                if (benchStart == 0) {
+                    benchStart = System.nanoTime() + 2 * WINDOW;
+                    FrierenMod.LOG.info("BENCH_SCENE: {}x{} gpu={} view={} sim={} vsync={} maxFPS={} pos={}",
+                            mc.getWindow().getWidth(),mc.getWindow().getHeight(),org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER),
+                            mc.options.renderDistance().get(),mc.options.simulationDistance().get(),mc.options.enableVsync().get(),mc.options.framerateLimit().get(),mc.player.position());
+                }
+                double t = (System.nanoTime()-benchStart) * 2 * Math.PI / WINDOW;
+                mc.player.setYRot((float)(24 * Math.sin(t)));
+                mc.player.setXRot((float)(10 + 6 * Math.sin(2*t)));
+                mc.options.hideGui = true;
                 return;
             }
             mc.player.setYRot(0);
@@ -1043,6 +1067,22 @@ public final class StaffClientSmoke {
         var mc = Minecraft.getInstance();
         try {
             if (System.nanoTime() - started > 300_000_000_000L) throw new AssertionError("timeout at " + stage + " screen=" + mc.screen);
+            if (BENCH) {
+                long now = System.nanoTime();
+                if (benchStart == 0 || now < benchStart) return;
+                if (mc.screen != null || mc.getOverlay()!=null || org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(),org.lwjgl.glfw.GLFW.GLFW_ICONIFIED)!=0) throw new AssertionError("benchmark interrupted");
+                if (previousFrame != 0) frames[frameCount++] = now - previousFrame;
+                previousFrame = now;
+                if (now - benchStart >= 3 * WINDOW) {
+                    var out = new StringBuilder("frame_ns\n");
+                    for(int i=0;i<frameCount;i++) out.append(frames[i]).append('\n');
+                    Files.writeString(Path.of(RUN,"frames.csv"),out);
+                    finished = true;
+                    FrierenMod.LOG.info("BENCH_PASS: {} samples",frameCount);
+                    mc.stop();
+                }
+                return;
+            }
             if (extraFrame != null) {
                 if (extraFrame.startsWith("shift-")) checkShift(mc, extraFrame);
                 if (extraFrame.startsWith("jump-")) checkJump(mc, extraFrame);

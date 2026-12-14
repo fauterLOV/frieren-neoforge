@@ -10,12 +10,15 @@ param(
     [string]$Iris,
     [string]$Sodium,
     [string]$ShaderPack,
+    [string[]]$ExtraMods,
+    [switch]$Benchmark,
     [switch]$PreviewOnly,
     [switch]$MovementOnly,
     [switch]$AimOnly,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
+if ($Benchmark -and ($AimOnly -or $MovementOnly -or $PreviewOnly -or $ShaderPack)) { throw 'Benchmark requires a separate shader-free run.' }
 if (($MovementOnly -and $PreviewOnly) -or ($AimOnly -and ($MovementOnly -or $PreviewOnly))) { throw 'Select only one client scenario.' }
 if (($Iris -or $Sodium -or $ShaderPack) -and !($Iris -and $Sodium -and $ShaderPack)) {
     throw 'Supply -Iris, -Sodium and -ShaderPack together.'
@@ -53,6 +56,10 @@ foreach ($addon in @($FreshPlayer,$FreshTouch)) {
 foreach ($addon in @($EntityModelFeatures,$EntityTextureFeatures,$Iris,$Sodium)) {
     if ($addon) { Copy-Item -LiteralPath $addon -Destination (Join-Path $run 'mods') }
 }
+foreach ($addon in $ExtraMods) {
+    if ([IO.Path]::GetExtension($addon) -ne '.jar') { throw 'Expected a mod JAR' }
+    [IO.File]::Copy($addon,(Join-Path "$run\mods" ([IO.Path]::GetFileName($addon))),$false)
+}
 if ($ShaderPack) {
     $packs = New-Item -ItemType Directory -Path (Join-Path $run 'shaderpacks')
     Copy-Item -LiteralPath $ShaderPack -Destination $packs.FullName
@@ -83,6 +90,9 @@ enableVsync:false
 guiScale:2
 '@
 $resourcePacks = @('vanilla')
+if ($Benchmark) {
+    $options = $options.Replace('renderDistance:4','renderDistance:12').Replace('simulationDistance:5','simulationDistance:12').Replace('maxFps:45','maxFps:260')
+}
 if ($FreshAnimations) { $resourcePacks += 'file/' + [IO.Path]::GetFileName($FreshAnimations) }
 if ($FreshPlayerPack) { $resourcePacks += 'file/' + [IO.Path]::GetFileName($FreshPlayerPack) }
 if ($resourcePacks.Count -gt 1) {
@@ -95,6 +105,7 @@ $atlasReference = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\main\resour
 $previewFlag = $PreviewOnly.IsPresent.ToString().ToLowerInvariant()
 $movementFlag = $MovementOnly.IsPresent.ToString().ToLowerInvariant()
 $aimFlag = $AimOnly.IsPresent.ToString().ToLowerInvariant()
+$benchmarkFlag = $Benchmark.IsPresent.ToString().ToLowerInvariant()
 $init = Join-Path $run 'verify.gradle'
 $scriptText = @"
 allprojects {
@@ -114,6 +125,7 @@ allprojects {
             systemProperty 'frieren.previewOnly', '$previewFlag'
             systemProperty 'frieren.movementOnly', '$movementFlag'
             systemProperty 'frieren.aimOnly', '$aimFlag'
+            systemProperty 'frieren.benchmark', '$benchmarkFlag'
             systemProperty 'frieren.modelSkinReference', '$dir/config/frieren/frieren.png'
             systemProperty 'frieren.modelAtlasReference', '$atlasReference'
         }
@@ -138,7 +150,9 @@ try {
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
-if ($AimOnly) {
+if ($Benchmark) {
+    $marker = 'BENCH_PASS:'
+} elseif ($AimOnly) {
     $marker = 'RENDER_AIM_PASS: 4 casts'
 } elseif ($MovementOnly) {
     $marker = 'MOVEMENT_PASS:'
@@ -149,6 +163,10 @@ if ($AimOnly) {
 }
 if ($result -ne 0 -or !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch $marker -Quiet)) {
     throw "Client probe did not pass. See $run\gradle-run.log"
+}
+if ($Benchmark) {
+    Select-String -LiteralPath "$run\logs\latest.log" -Pattern 'BENCH_' | ForEach-Object Line
+    return
 }
 if ($AimOnly) {
     Select-String -LiteralPath "$run\logs\latest.log" -Pattern 'RENDER_AIM' | ForEach-Object Line
