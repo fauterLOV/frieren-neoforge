@@ -49,6 +49,8 @@ def character(branches, parents=()):
                  'east': [7, 6, 4, 5], 'west': [2, 3, 1, 0],
                  'up': [2, 6, 7, 3], 'down': [1, 5, 4, 0]}
         for side, indices in faces.items():
+            if cube['name'].endswith('_ear_flat') and side != 'north':
+                continue  # doubleSided material: only one polygon per ear
             u, v, r, b = cube['faces'][side]['uv']
             if u == r or v == b:
                 continue
@@ -56,17 +58,25 @@ def character(branches, parents=()):
             yield cube['name'], 0, corners[indices[::-1]] * scale, uv[::-1]
 
 
-def rod(held):
+def rod(held, floor=0.):
     arrays = {k: np.array(staff[k], dtype=float).reshape(-1, 4, 5) for k in ('body', 'head', 'gem')}
     ys = np.concatenate([a[:, :, 1] for a in arrays.values()])
     factor = 2.56 * .85 / np.ptp(ys)
+    if held:
+        rotation = rotate([0, -5, -12])
+        axis = rotation[:, 1]
+        hand = arm([5.5, 13, 0]) * scale
+        # Slide along the shaft, keeping the hand on its centreline.
+        tip = arrays['body'][:, :, :3] * [factor * .5, factor, factor * .5]
+        bottom = (tip @ rotation[1]).min() + hand[1]
+        origin = hand + axis * ((floor - bottom) / axis[1])
     for part, quads in arrays.items():
         for q in quads:
             p = q[:, :3] * factor
             if part == 'body':
                 p[:, [0, 2]] *= .5
             if held:
-                p = p @ rotate([0, -5, -12]).T + arm([5.5, 13, 0]) * scale
+                p = p @ rotation.T + origin
             yield 'staff_' + part, 1, p, q[:, 3:] / staff['texture']
 
 
@@ -131,7 +141,11 @@ def export(name, quads):
 
 
 if __name__ == '__main__':
-    export('Frieren-with-staff', [*character(model['outliner']), *rod(True)])
+    figure = list(character(model['outliner']))
+    floor = min(p[:, 1].min() for _, _, p, _ in figure)
+    held = list(rod(True, floor))
+    assert np.isclose(min(p[:, 1].min() for _, _, p, _ in held), floor)
+    export('Frieren-with-staff', figure + held)
     export('Staff', rod(False))
     template = (HERE / 'viewer.html').read_text(encoding='utf8')
     data = b64encode((HERE / 'Frieren-with-staff.glb').read_bytes()).decode('ascii')
