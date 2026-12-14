@@ -103,7 +103,7 @@ final class TreasureGoal extends Goal {
     @Override public boolean canContinueToUse() {
         if (!active() || !curious() || mage.tickCount >= deadline) return false;
         if (mimic != null) return mimic.isAlive() && mimic.level() == mage.level() && mage.distanceToSqr(mimic) < 324
-                && (!(mimic instanceof CofferMimic c) || c.disguised());
+                && !mage.recognizesMimic(mimic) && (!(mimic instanceof CofferMimic c) || c.disguised());
         return eligible(chest);
     }
 

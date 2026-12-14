@@ -31,7 +31,7 @@ public class CompanionFollowGoal extends Goal {
         if (o == null || !o.isAlive() || o.isSpectator()) return false;
         if (companion.isKneeling()) return false;
         if (companion.testPose() != FrierenEntity.TestPose.OFF || companion.isStaying()) return false;
-        if (companion.getTarget() != null && companion.getTarget().isAlive()) return false;
+        if (companion.combatTarget() != null) return false;
         // In the air she steers herself; a goal fighting her delta makes her twitch.
         if (companion.isFlying()) return false;
         if (companion.riteTargetPos() != null) return false;

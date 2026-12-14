@@ -6,13 +6,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -23,7 +19,7 @@ import java.util.EnumSet;
 /** A short-lived order. Never holds inventory: cancellation needs no refund. */
 final class CompanionWork extends Goal {
     private final FrierenEntity mage;
-    private record Order(ServerPlayer owner, BlockEntity block, ItemStack main, ItemStack off, int deadline) {}
+    private record Order(ServerPlayer owner, ChestBlockEntity block, ItemStack main, ItemStack off, int deadline) {}
     private Order order;
     private int reaching;
 
@@ -33,7 +29,6 @@ final class CompanionWork extends Goal {
     }
 
     boolean pending() { return order != null; }
-    boolean cooking() { return order != null && order.block instanceof FurnaceBlockEntity; }
     void cancel() {
         if (order != null) mage.getNavigation().stop();
         order = null;
@@ -55,17 +50,15 @@ final class CompanionWork extends Goal {
                 && h.getType() == HitResult.Type.BLOCK ? h : null;
     }
 
-    boolean request(ServerPlayer player, boolean cook) {
+    boolean request(ServerPlayer player) {
         if (!player.getUUID().equals(mage.ownerUuid())) return false;
         if (pending() || !ready(player)) return report(player, "busy");
         var hit = target(player);
-        if (hit == null) return report(player, cook ? "aim_furnace" : "aim_chest");
+        if (hit == null) return report(player, "aim_chest");
         BlockPos pos = hit.getBlockPos();
         var level = player.serverLevel();
-        var block = level.getBlockEntity(pos);
-        if (cook ? !(block instanceof FurnaceBlockEntity && level.getBlockState(pos).is(Blocks.FURNACE))
-                : !(block instanceof ChestBlockEntity && level.getBlockState(pos).is(Blocks.CHEST))) {
-            return report(player, cook ? "aim_furnace" : "aim_chest");
+        if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity block) || !level.getBlockState(pos).is(Blocks.CHEST)) {
+            return report(player, "aim_chest");
         }
         if (!level.mayInteract(player, pos)) return report(player, "blocked");
         mage.interruptSleep();
@@ -109,7 +102,7 @@ final class CompanionWork extends Goal {
                 || !ray.getBlockPos().equals(pos)) {
             reaching = 0;
             if (mage.tickCount % 10 == 0) {
-                // GroundPathNavigation redirects a solid furnace to its top. Aim for a standing space instead.
+                // Approach the chest from a neighbouring standing space.
                 var spaces = new java.util.HashSet<BlockPos>();
                 for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                     BlockPos near = pos.relative(side);
@@ -129,32 +122,9 @@ final class CompanionWork extends Goal {
         if (hit == null || !hit.getBlockPos().equals(pos)) { interrupt(); return; }
         var event = CommonHooks.onRightClickBlock(p, InteractionHand.MAIN_HAND, pos, hit);
         if (event.isCanceled() || event.getUseBlock() == TriState.FALSE || !valid()) { interrupt(); return; }
-        if (order.block instanceof FurnaceBlockEntity furnace) {
-            report(p, loadFurnace(p, furnace));
-        } else {
-            // Vanilla handles double chests, cats, locks, loot, piglins, lid and closing.
-            p.level().getBlockState(pos).useWithoutItem(p.level(), p, hit);
-            report(p, p.containerMenu == p.inventoryMenu ? "blocked" : "opened");
-        }
+        // Vanilla handles double chests, cats, locks, loot, piglins, lid and closing.
+        p.level().getBlockState(pos).useWithoutItem(p.level(), p, hit);
+        report(p, p.containerMenu == p.inventoryMenu ? "blocked" : "opened");
         cancel();
-    }
-
-    private static String loadFurnace(ServerPlayer p, FurnaceBlockEntity furnace) {
-        if (!furnace.canOpen(p) || !furnace.stillValid(p)) return "blocked";
-        if (!furnace.getItem(0).isEmpty() || !furnace.getItem(2).isEmpty()) return "occupied";
-        ItemStack input = p.getMainHandItem(), fuel = p.getOffhandItem();
-        if (input.isEmpty() || !furnace.canPlaceItem(0, input)
-                || p.serverLevel().getRecipeManager().getRecipeFor(RecipeType.SMELTING,
-                new SingleRecipeInput(input.copyWithCount(1)), p.level()).isEmpty()) return "input";
-        boolean lit = furnace.getBlockState().getValue(net.minecraft.world.level.block.FurnaceBlock.LIT);
-        boolean supply = !lit && furnace.getItem(1).isEmpty();
-        ItemStack heat = supply ? fuel : furnace.getItem(1);
-        if (!lit && (heat.getBurnTime(RecipeType.SMELTING) <= 0 || !furnace.canPlaceItem(1, heat))) return "fuel";
-        // Both validations precede both transfers, on the same server tick. Vanilla cooks and awards XP.
-        if (supply) furnace.setItem(1, fuel.split(1));
-        furnace.setItem(0, input.split(1));
-        furnace.setChanged();
-        p.getInventory().setChanged();
-        return "cooking";
     }
 }

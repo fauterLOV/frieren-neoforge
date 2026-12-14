@@ -3,7 +3,6 @@ package com.mak.frieren.ai;
 import com.mak.frieren.compat.Compat;
 import com.mak.frieren.config.FrierenConfig;
 import com.mak.frieren.entity.FrierenEntity;
-import com.mak.frieren.event.FrierenEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,12 +37,7 @@ public final class Mind {
             return Intent.REST;
         }
         // A downed companion outranks every fight: the player is the one dying.
-        Player downed = self.owner();
-        if (downed != null && downed.isAlive()
-                && (FrierenEvents.isDowned(downed.getUUID())
-                    || downed.getPose() == net.minecraft.world.entity.Pose.SWIMMING)) {
-            return Intent.PROTECT;
-        }
+        if (self.needsRescue()) return Intent.PROTECT;
 
         if (self.combatTarget() != null) {
             return Intent.COMBAT;
@@ -119,7 +112,7 @@ public final class Mind {
         if (self.level().isClientSide()) return null;
         List<Mob> candidates = self.level().getEntitiesOfClass(Mob.class,
                 self.getBoundingBox().inflate(16.0D),
-                m -> m.isAlive() && Compat.isMimic(m) && self.hasLineOfSight(m)
+                m -> m.isAlive() && Compat.isMimic(m) && !self.recognizesMimic(m) && self.hasLineOfSight(m)
                         && (!(m instanceof com.mak.frieren.entity.CofferMimic c) || c.disguised()));
 
         Mob best = null;
@@ -128,30 +121,6 @@ public final class Mind {
             double d = self.distanceToSqr(m);
             if (d < bestDistance) {
                 bestDistance = d;
-                best = m;
-            }
-        }
-        return best;
-    }
-
-    /** Decides whether she should be angry at something near her owner. */    public static LivingEntity pickTarget(FrierenEntity self) {
-        Player owner = self.owner();
-        if (owner == null) return null;
-
-        List<Mob> candidates = self.level().getEntitiesOfClass(Mob.class,
-                self.getBoundingBox().inflate(16.0D),
-                m -> m.isAlive()
-                        && (m instanceof Enemy || m instanceof Villager)
-                        && !(m instanceof FrierenEntity));
-
-        LivingEntity best = null;
-        double bestScore = Double.MAX_VALUE;
-        for (Mob m : candidates) {
-            boolean hostileToOwner = m.getTarget() == owner || m instanceof Enemy;
-            if (!hostileToOwner) continue;
-            double score = self.distanceToSqr(m) + (m.getTarget() == owner ? -64.0D : 0.0D);
-            if (score < bestScore) {
-                bestScore = score;
                 best = m;
             }
         }

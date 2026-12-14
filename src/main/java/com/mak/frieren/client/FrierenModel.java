@@ -80,7 +80,9 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
         float roll = -side * 12.0F * net.minecraft.util.Mth.DEG_TO_RAD;
         head.addOrReplaceChild(name,
                 CubeListBuilder.create().texOffs(right ? 66 : 78, 2)
-                        .addBox(right ? -3.85F : -0.15F, -0.95F, 0.0F, 4.0F, 3.0F, 0.0F),
+                        // PlayerModel draws both sides. Two coplanar quads would compete in the depth buffer.
+                        .addBox(right ? -3.85F : -0.15F, -0.95F, 0.0F, 4.0F, 3.0F, 0.0F,
+                                java.util.EnumSet.of(net.minecraft.core.Direction.NORTH)),
                 PartPose.offsetAndRotation(4.0F * side, -2.0F, 0.0F, 0.0F, yaw, roll));
     }
 

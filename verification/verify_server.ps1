@@ -1,10 +1,13 @@
 param(
     [switch]$WithIntegrations,
+    [switch]$AiAudit,
     [string]$Minecraft = "$env:APPDATA\.minecraft",
     [string]$EulaFile = (Join-Path $PSScriptRoot '..\run\eula.txt'),
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
+if ($AiAudit -and !$WithIntegrations) { throw 'Use -AiAudit with -WithIntegrations.' }
+$auditFlag = $AiAudit.IsPresent.ToString().ToLowerInvariant()
 $project = Split-Path -Parent $PSScriptRoot
 $mode = if ($WithIntegrations) { 'integrations' } else { 'standalone' }
 if (!(Test-Path -LiteralPath $EulaFile) -or !(Select-String -LiteralPath $EulaFile -Pattern '^eula=true\s*$' -Quiet)) {
@@ -39,12 +42,14 @@ allprojects {
             def smoke = sourceSets.create('serverSmoke') {
                 java.srcDir('$smokeSources')
                 java.include('StaffServerSmoke.java')
+                java.include('AiBehaviorProbe.java')
                 compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
                 runtimeClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
             }
             neoForge.mods.named('frieren') { sourceSet(smoke) }
         }
         neoForge.runs.named('server') {
+            systemProperty 'frieren.aiAudit', '$auditFlag'
             gameDirectory.set(file('$runGradle'))
         }
         tasks.matching { it.name == 'runServer' }.configureEach {
@@ -94,7 +99,7 @@ try {
     # NativeCommandError with Stop. Only the process exit code is authoritative.
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runServer @extra --console=plain -I $initPath 2>&1 |
-        Tee-Object -FilePath $output | Select-String 'BUILD |PASS:|FLIGHT_REFERENCE:|COMPANION_SPELL:|error:|/ERROR|/FATAL|FAIL|AssertionError'
+        Tee-Object -FilePath $output | Select-String 'BUILD |PASS:|AI_CASE:|AI_AUDIT:|MOB_REGISTRY:|MOB_TOTAL:|FLIGHT_REFERENCE:|COMPANION_SPELL:|error:|/ERROR|/FATAL|FAIL|AssertionError'
     $exitCode = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($exitCode -ne 0) { throw "Server verification failed; see $output" }
@@ -104,6 +109,7 @@ if ($log -notmatch 'Done \(' -or $log -notmatch 'FRIEREN_ENTITY_OK') {
     throw "Server started without completing the entity smoke test; see $output"
 }
 if ($log -match '/(?:ERROR|FATAL)\]') { throw "Server logged errors; see $output" }
+if ($AiAudit -and $log -notmatch 'AI_AUDIT: complete') { throw "Incomplete AI probe; see $output" }
 if ($WithIntegrations -and $log -notmatch 'irons_spellbooks') {
     throw "Optional mods were not loaded; see $output"
 }
@@ -118,6 +124,9 @@ if ($WithIntegrations -and $log -notmatch 'DEFENSE_RUNTIME_PASS:') {
 }
 if ($WithIntegrations -and $log -notmatch 'TELEPORT_RUNTIME_PASS:') {
     throw "Staff teleport checks did not pass; see $output"
+}
+if ($WithIntegrations -and ($log -notmatch 'MOB_AIM_PASS: [1-9]\d* cases' -or $log -notmatch 'MOB_CAST_PASS: [1-9]\d* stationary')) {
+    throw "Aim or cast matrix failed; see $output"
 }
 Write-Output "SERVER PASS: $mode; registered commands, loaded fresh world, summoned Frieren, clean shutdown."
 Write-Output "Isolated log: $output"

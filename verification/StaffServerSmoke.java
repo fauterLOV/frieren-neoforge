@@ -12,6 +12,9 @@ import io.redspace.ironsspellbooks.api.config.SpellConfigManager;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,6 +52,8 @@ public final class StaffServerSmoke {
             previous = checks;
             verifyTeleport(event);
             FrierenMod.LOG.info("TELEPORT_RUNTIME_PASS: {} checks; save/restore, components, interruption, occupied hand, duplicate requests", checks-previous);
+            if (Boolean.getBoolean("frieren.aiAudit")) AiBehaviorProbe.run(event.getServer().overworld());
+            verifyTargets(event.getServer().overworld());
         } catch (Throwable failure) {
             FrierenMod.LOG.error("STAFF_RUNTIME_FAIL", failure);
         }
@@ -496,6 +501,146 @@ public final class StaffServerSmoke {
             throw new AssertionError("Frieren runtime probe", failure);
         } finally {
             frieren.discard(); target.discard();
+        }
+    }
+
+    private static void verifyTargets(net.minecraft.server.level.ServerLevel world) throws ReflectiveOperationException {
+        var types = new java.util.ArrayList<EntityType<?>>();
+        for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            if (type == EntityType.PLAYER || type == EntityType.ARMOR_STAND) continue;
+            if (!net.minecraft.world.entity.ai.attributes.DefaultAttributes.hasSupplier(type)
+                    && type.getCategory() == net.minecraft.world.entity.MobCategory.MISC) continue;
+            var probe = type.create(world);
+            check(probe != null, "no factory for " + EntityType.getKey(type));
+            if (probe instanceof Mob) types.add(type);
+            else FrierenMod.LOG.info("MOB_NON_MOB: {} {}", EntityType.getKey(type), probe.getClass().getSimpleName());
+            probe.discard();
+        }
+        FrierenMod.LOG.info("MOB_REGISTRY: {} candidate types", types.size());
+        var spawn = world.getSharedSpawnPos();
+        var origin = new Vec3((spawn.getX() >> 4)*16+8, world.getMaxBuildHeight()-45, (spawn.getZ() >> 4)*16+8);
+        var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+        mage.setNoAi(true);
+        mage.setNoGravity(true);
+        mage.moveTo(origin.x,origin.y,origin.z,160,35);
+        check(world.addFreshEntity(mage), "spawn test mage");
+        var aim = mage.getClass().getDeclaredMethod("aimAt",net.minecraft.world.entity.LivingEntity.class);
+        var cast = mage.getClass().getDeclaredMethod("castZoltraak",net.minecraft.world.entity.LivingEntity.class);
+        var focus = mage.getClass().getDeclaredField("focus");
+        focus.setAccessible(true);
+        aim.setAccessible(true);
+        cast.setAccessible(true);
+        int aimCount = 0, castCount = 0, shots = 0, special = 0;
+        var clock = world.getServer().getWorldData().overworldData();
+        long startTime = world.getGameTime();
+        var failures = new java.util.ArrayList<String>();
+        try {
+            for (boolean casting : new boolean[]{false,true}) {
+                for (var type : types) for (int height : new int[]{-4,0,4}) {
+                    String key = EntityType.getKey(type) + " dy=" + height;
+                    Mob mob = null;
+                    try {
+                        mob = (Mob)type.create(world);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true);
+                        mob.moveTo(origin.x-2, origin.y+height, origin.z+6, 180, 0);
+                        check(world.addFreshEntity(mob), "spawn " + key);
+                        mage.tickCount += 100;
+                        mage.setTarget(mob);
+                        // updateTargeting also saves focus: Iron's can veto setTarget for summons.
+                        if (mage.getTarget() != mob) FrierenMod.LOG.info("MOB_FOCUS: {}",key);
+                        focus.set(mage,mob);
+                        check(mage.combatTarget()==mob,"combat target " + key);
+                        mage.setYRot(160);
+                        mage.setYHeadRot(160);
+                        mage.setYBodyRot(160);
+                        mage.setXRot(35);
+                        if (casting) {
+                            cast.invoke(mage, mob);
+                            check(beamCount(world)==0,"premature cast " + key);
+                        }
+                        double maxError = 0;
+                        for (int tick=0;tick<64;tick++) {
+                            ++mage.tickCount;
+                            if (!casting && tick >= 32) mob.setPos(origin.x-2+(tick-31)*.125,origin.y+height,origin.z+6);
+                            mage.getLookControl().tick();
+                            aim.invoke(mage,mob);
+                            if (tick < 31) continue;
+                            var box = mob.getBoundingBox();
+                            var eye = mage.getEyePosition();
+                            var sight = Vec3.directionFromRotation(mage.getXRot(), mage.getYHeadRot());
+                            var point = mage.beamAim();
+                            check(Math.abs(net.minecraft.util.Mth.wrapDegrees(mage.yBodyRot-mage.getYHeadRot())) < .01,
+                                    "body diverges from head " + key);
+                            check(box.contains(point), "synced aim outside target " + key);
+                            if (!box.contains(eye) && box.clip(eye,eye.add(sight.scale(24))).isEmpty()) {
+                                throw new AssertionError("sight misses " + key + " tick=" + tick + " eye=" + eye + " point=" + point
+                                        + " projected=" + eye.add(sight.scale(eye.distanceTo(point))) + " box=" + box);
+                            }
+                            maxError = Math.max(maxError,Math.toDegrees(Math.acos(Math.clamp(sight.normalize().dot(point.subtract(eye).normalize()),-1,1))));
+                        }
+                        if (!casting) {
+                            FrierenMod.LOG.info("MOB_AIM: {} maxErrorDeg={}",key,Math.round(maxError*100)/100.);
+                            ++aimCount;
+                            continue;
+                        }
+                        float hp = mob.getHealth();
+                        // Fixed random sequence for the rapier's 40% sidestep mechanic.
+                        if (EntityType.getKey(type).toString().equals("irons_spellbooks:summoned_rapier"))
+                            mob.getRandom().setSeed(0L);
+                        cast.invoke(mage,mob);
+                        check(beamCount(world)==1,"expected one Zoltraak " + key);
+                        var targetBox = mob.getBoundingBox();
+                        for (var shot : world.getAllEntities()) {
+                            if (shot.isRemoved() || !shot.getClass().getName().equals("com.frierenvoid.ZoltraakEntity")) continue;
+                            check(shot.getClass().getMethod("caster").invoke(shot)==mage,"wrong caster " + key);
+                            for (int i=0; i<100 && !shot.isRemoved() && mob.getHealth()==hp; i++) {
+                                ++mage.tickCount;
+                                // The addon counts charge from level time, not the entity age.
+                                clock.setGameTime(world.getGameTime()+1);
+                                world.tickNonPassenger(shot);
+                            }
+                            var cls = shot.getClass();
+                            check((boolean)cls.getMethod("fired").invoke(shot),"beam not fired " + key);
+                            ++shots;
+                            var start = (Vec3)cls.getMethod("origin").invoke(shot);
+                            var end = (Vec3)cls.getMethod("end").invoke(shot);
+                            double radius = (double)cls.getMethod("hitRadius").invoke(shot);
+                            boolean center = targetBox.contains(start) || targetBox.clip(start,end).isPresent();
+                            var expanded = targetBox.inflate(radius);
+                            boolean overlap = expanded.contains(start) || expanded.clip(start,end).isPresent();
+                            FrierenMod.LOG.info("MOB_CAST: {} health={} -> {} center={} overlap={} radius={} removed={}",
+                                    key,hp,mob.getHealth(),center,overlap,radius,mob.isRemoved());
+                            check(overlap,"beam misses " + key);
+                            break;
+                        }
+                        if (mob.getHealth()<hp) ++castCount;
+                        else if (type == EntityType.ENDER_DRAGON
+                                || EntityType.getKey(type).toString().equals("irons_spellbooks:dead_king_corpse")
+                                || (EntityType.getKey(type).toString().equals("irons_spellbooks:wisp") && mob.isRemoved())) {
+                            FrierenMod.LOG.info("MOB_SPECIAL: {} {}",key, mob.isRemoved() ? "removed" : "protected");
+                            ++special;
+                        }
+                        else failures.add(key);
+                    } catch (Exception | AssertionError ex) {
+                        FrierenMod.LOG.warn("MOB_CASE_FAIL: {} {} {}",casting ? "cast" : "aim",key,ex.toString());
+                        failures.add(key);
+                    } finally {
+                        removeBeams(world);
+                        mage.setTarget(null);
+                        focus.set(mage,null);
+                        if (mob != null) mob.discard();
+                    }
+                }
+                if (!casting && aimCount==types.size()*3) FrierenMod.LOG.info("MOB_AIM_PASS: {} cases, lateral movement and three heights",aimCount);
+            }
+            int expected = types.size()*3;
+            FrierenMod.LOG.info("MOB_TOTAL: expected={} aim={} fired={} damaged={} special={}",expected,aimCount,shots,castCount,special);
+            check(expected > 0 && failures.isEmpty() && aimCount==expected && shots==expected && castCount+special==expected,"mob cases: " + failures);
+            FrierenMod.LOG.info("MOB_CAST_PASS: {} stationary cases, {} HP losses, {} special reactions",expected,castCount,special);
+        } finally {
+            clock.setGameTime(startTime);
+            mage.discard();
         }
     }
 

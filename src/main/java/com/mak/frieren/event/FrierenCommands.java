@@ -49,8 +49,7 @@ public final class FrierenCommands {
                                 .then(Commands.argument("until", StringArgumentType.word()).executes(c -> pause(c, StringArgumentType.getString(c, "until")))))
                         .then(Commands.literal("resume").requires(FrierenCommands::canManageAi)
                                 .executes(c -> pause(c, null))))
-                .then(Commands.literal("chest").executes(c -> work(c, false)))
-                .then(Commands.literal("cook").executes(c -> work(c, true)))
+                .then(Commands.literal("chest").executes(FrierenCommands::chest))
                 .then(Commands.literal("count")
                         .executes(FrierenCommands::count))
                 .then(poseTestNode())
@@ -453,14 +452,14 @@ public final class FrierenCommands {
         return 1;
     }
 
-    private static int work(CommandContext<CommandSourceStack> ctx, boolean cook) throws CommandSyntaxException {
+    private static int chest(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         var mage = nearby(player);
         if (mage == null) {
             ctx.getSource().sendFailure(Component.translatable("frieren.command.no_companion"));
             return 0;
         }
-        return mage.requestWork(player, cook) ? 1 : 0;
+        return mage.requestChest(player) ? 1 : 0;
     }
 
     private static boolean canManageAi(CommandSourceStack source) {

@@ -16,8 +16,7 @@ public enum Intent {
     REST("frieren.intent.rest"),
     BED("frieren.intent.bed"),
     SLEEP("frieren.intent.sleep"),
-    CHEST("frieren.intent.chest"),
-    COOK("frieren.intent.cook");
+    CHEST("frieren.intent.chest");
 
     private final String key;
     public String key() { return key; }

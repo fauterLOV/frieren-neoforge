@@ -9,7 +9,6 @@ import com.mak.frieren.item.StaffTeleportSpell;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -82,24 +81,6 @@ public final class FrierenEvents {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             com.mak.frieren.compat.Compat.tickProxies(level);
         }
-        // Every hostile nearby should notice her even if it has no target yet.
-        if (event.getServer().getTickCount() % 10 == 0) {
-            for (ServerLevel level : event.getServer().getAllLevels()) {
-                for (FrierenEntity frieren : level.getEntitiesOfClass(FrierenEntity.class,
-                        net.minecraft.world.phys.AABB.INFINITE, e -> e.isAlive())) {
-                    for (Mob mob : level.getEntitiesOfClass(Mob.class,
-                            frieren.getBoundingBox().inflate(16.0D),
-                            e -> e.isAlive() && e instanceof Enemy && e != frieren)) {
-
-                        LivingEntity target = mob.getTarget();
-                        if (target == null || target instanceof Player) {
-                            mob.setTarget(frieren);
-                        }
-                    }
-                }
-            }
-        }
-
         if (event.getServer().getTickCount() % 200 != 0) return;
 
         ServerLevel overworld = event.getServer().overworld();
@@ -245,21 +226,17 @@ public final class FrierenEvents {
         frieren.sayKeyToChat(player, "frieren.line.downed");
     }
 
-    /** Vanilla hands mob aggro to the player; nearby hostiles pick her instead. */
+    /** Only a companion protecting this particular player can take the aggro. */
     @SubscribeEvent
     public static void onTargetChange(LivingChangeTargetEvent event) {
-        if (!(event.getEntity() instanceof Enemy)) return;
-
-        LivingEntity next = event.getNewAboutToBeSetTarget();
-        if (!(next instanceof Player)) return;
-
-        LivingEntity mob = event.getEntity();
+        if (!(event.getEntity() instanceof Mob mob) || !(mob instanceof Enemy) || mob.level().isClientSide()) return;
+        if (!(event.getNewAboutToBeSetTarget() instanceof Player player)) return;
         FrierenEntity best = null;
         double bestDistance = 256.0D;
 
         for (FrierenEntity frieren : mob.level().getEntitiesOfClass(FrierenEntity.class,
                 mob.getBoundingBox().inflate(16.0D),
-                e -> e.isAlive() && e != mob)) {
+                e -> e.canIntercept(mob, player))) {
             double d = mob.distanceToSqr(frieren);
             if (d < bestDistance) {
                 bestDistance = d;
@@ -267,7 +244,10 @@ public final class FrierenEvents {
             }
         }
 
-        if (best != null) event.setNewAboutToBeSetTarget(best);
+        if (best != null) {
+            best.rememberOwnerThreat(mob);
+            event.setNewAboutToBeSetTarget(best);
+        }
     }
 
     @SubscribeEvent

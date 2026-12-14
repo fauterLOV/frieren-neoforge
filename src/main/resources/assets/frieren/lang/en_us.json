@@ -20,7 +20,6 @@
   "frieren.intent.bed": "walking to bed",
   "frieren.intent.sleep": "sleeping",
   "frieren.intent.chest": "inspecting a chest",
-  "frieren.intent.cook": "using a furnace",
   "entity.frieren.coffer_mimic": "Coffer Mimic",
   "item.frieren.coffer_mimic_spawn_egg": "Spawn Coffer Mimic",
   "frieren.mood.calm": "calm",

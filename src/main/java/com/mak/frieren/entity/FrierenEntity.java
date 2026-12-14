@@ -235,6 +235,8 @@ public class FrierenEntity extends PathfinderMob {
         }
     }
     private LivingEntity focus;
+    private int interceptedMobId = -1;
+    private int interceptedUntil;
     private int targetLockTicks;
     private int lastFaceTick = -100;
     private int aimLockTicks;
@@ -453,6 +455,12 @@ public class FrierenEntity extends PathfinderMob {
         return sl.getServer().getPlayerList().getPlayer(ownerUuid);
     }
 
+    public boolean needsRescue() {
+        Player player = owner();
+        return player != null && player.isAlive() && player.level() == level()
+                && FrierenEvents.isDowned(player.getUUID());
+    }
+
     // ---------------------------------------------------------------- goals
 
     @Override
@@ -502,7 +510,7 @@ public class FrierenEntity extends PathfinderMob {
                 PendingHit hit = it.next();
                 if (--hit.ticksLeft > 0) continue;
                 it.remove();
-                if (hit.target.isAlive()) strike(hit.target, hit.aim);
+                if (canEngage(hit.target) && hasLineOfSight(hit.target)) strike(hit.target, hit.aim);
             }
         }
 
@@ -511,7 +519,7 @@ public class FrierenEntity extends PathfinderMob {
         if (soulCooldown > 0) soulCooldown--;
         if (this.tickCount % 10 == 0) {
             if (targetLockTicks > 0) targetLockTicks -= 10;
-            updateTargeting();
+            if (!isSwallowed() && !isKneeling() && testPose() == TestPose.OFF) updateTargeting();
         }
 
 
@@ -593,11 +601,18 @@ public class FrierenEntity extends PathfinderMob {
         tickDefense();
         updateStaff();
         if (work.pending()) {
-            setIntent(work.cooking() ? Intent.COOK : Intent.CHEST);
+            setIntent(Intent.CHEST);
             return;
         }
         if (treasure.active()) {
             setIntent(treasure.intent());
+            return;
+        }
+
+        if (needsRescue()) {
+            landIfFlying();
+            setIntent(Intent.PROTECT);
+            act(Intent.PROTECT);
             return;
         }
 
@@ -612,11 +627,12 @@ public class FrierenEntity extends PathfinderMob {
             return;
         }
 
-        // The rite takes priority over everything but combat.
-        if (riteTargetPos != null) {
+        // Pause the rite while fighting; preserve its destination and remaining time.
+        Intent intent = Mind.decide(this);
+        if (intent == Intent.RITE) {
             runRite();
         } else {
-            Intent intent = Mind.decide(this);
+            if (intent == Intent.COMBAT && intent() == Intent.RITE) getNavigation().stop();
             setIntent(intent);
             act(intent);
         }
@@ -675,62 +691,98 @@ public class FrierenEntity extends PathfinderMob {
         say("frieren.line.nap");
     }
 
-    /**
-     * The staff is conjured: it appears when a fight starts and dissolves a few
-     * seconds after the last spell, exactly like she pulls it out of the air.
-     */
+    private boolean canEngage(LivingEntity target) {
+        if (target == null || target == this || target instanceof Player || !target.isAlive()
+                || target.level() != level() || target.isSpectator() || target.isInvulnerable()
+                || isAlliedTo(target) || target.isAlliedTo(this)) return false;
+        Player player = owner();
+        if (player != null && (player.isAlliedTo(target) || target.isAlliedTo(player))) return false;
+        if (target instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null
+                && (pet.getOwnerUUID().equals(ownerUuid) || pet.getOwnerUUID().equals(getUUID()))) return false;
+        return true;
+    }
 
-    /**
-     * Keeps the most urgent threat, not just the first one seen. A crowd is normal
-     * in a fortress, so the choice is re-made every ten ticks instead of being
-     * locked until the current target dies.
-     */
+    private static boolean recentlyHurtBy(LivingEntity victim, Mob mob) {
+        return victim.getLastHurtByMob() == mob && victim.tickCount - victim.getLastHurtByMobTimestamp() <= 80;
+    }
+
+    /** Passive mobs only become targets when they actually threaten the party. */
+    private boolean threat(Mob mob, Player player) {
+        if (mob instanceof FrierenEntity || !canEngage(mob)) return false;
+        if (mob.getTarget() == this || recentlyHurtBy(this, mob)
+                || player != null && (mob.getTarget() == player || recentlyHurtBy(player, mob))) return true;
+        if (mob instanceof net.minecraft.world.entity.NeutralMob
+                || mob instanceof net.minecraft.world.entity.monster.Spider
+                || mob instanceof net.minecraft.world.entity.monster.piglin.Piglin
+                || mob instanceof net.minecraft.world.entity.monster.warden.Warden) return false;
+        return mob instanceof Enemy;
+    }
+
+    /** Only intercept a real attack on her own player, while able to intervene. */
+    public boolean canIntercept(Mob mob, Player player) {
+        return player.getUUID().equals(ownerUuid) && player.level() == level() && player.isAlive()
+                && !player.isSpectator() && isAlive()
+                && !isSleeping() && !isSwallowed() && !isKneeling() && !isNoAi() && testPose() == TestPose.OFF
+                && canEngage(mob) && mob.canAttack(this) && mob.hasLineOfSight(this);
+    }
+
+    // Redirecting aggro replaces mob.getTarget(), which would otherwise erase
+    // the reason to interrupt a less urgent fight on the next scan.
+    public void rememberOwnerThreat(Mob mob) {
+        interceptedMobId = mob.getId();
+        interceptedUntil = tickCount + 40;
+    }
+
+    private int urgency(Mob mob, Player player) {
+        boolean ownerDanger = player != null && (mob.getTarget() == player || recentlyHurtBy(player, mob)
+                || mob.getTarget() == this && mob.getId() == interceptedMobId && tickCount < interceptedUntil);
+        boolean engaged = ownerDanger || mob.getTarget() == this || recentlyHurtBy(this, mob);
+        if (mob instanceof net.minecraft.world.entity.monster.Creeper creeper
+                && (creeper.getSwellDir() > 0 || creeper.isIgnited())) return 4;
+        if (ownerDanger || engaged && SpellJudgment.formidable(mob)) return 3;
+        if (engaged && (distanceToSqr(mob) <= 36 || mob instanceof net.minecraft.world.entity.monster.Creeper)) return 2;
+        return engaged ? 1 : 0;
+    }
+
+    private void selectTarget(@Nullable Mob next) {
+        setTarget(next);
+        focus = next;
+        targetLockTicks = next == null ? 0 : 100;
+        pendingCast = null;
+        aimLockTicks = 0;
+        if (next != null) noticeMob(next);
+    }
+
+    /** Reconsider urgent threats every ten ticks. A lock only protects a visible, valid target. */
     private void updateTargeting() {
-        LivingEntity current = combatTarget();
-        if (aimLockTicks > 0) return;
-
-        // Hold a target for five seconds. With a crowd, re-scoring every tick made
-        // her spin from one slime to the next without killing any of them.
-        if (targetLockTicks > 0 && current != null && current.isAlive()
-                && this.distanceToSqr(current) < 900.0D) {
-            return;
-        }
-
-        LivingEntity best = null;
-        double bestScore = Double.MAX_VALUE;
         Player owner = owner();
-
-        for (Mob candidate : this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(24.0D),
-                e -> e.isAlive() && e instanceof Enemy && !(e instanceof FrierenEntity))) {
-
+        Mob current = combatTarget() instanceof Mob mob ? mob : null;
+        boolean keep = current != null && distanceToSqr(current) <= 900 && threat(current, owner) && hasLineOfSight(current);
+        Mob best = keep ? current : null;
+        int rank = keep ? urgency(current, owner) : -1;
+        double bestScore = keep ? threatScore(current, owner) : Double.MAX_VALUE;
+        for (Mob candidate : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(24),
+                m -> m != current && distanceToSqr(m) <= 24 * 24 && threat(m, owner))) {
+            int priority = urgency(candidate, owner);
+            if (priority < rank) continue;
             double score = threatScore(candidate, owner);
-            if (score < bestScore) {
-                bestScore = score;
-                best = candidate;
-            }
+            if (priority == rank && (score >= bestScore || best == current &&
+                    (targetLockTicks > 0 || score >= bestScore - 100))) continue;
+            if (!hasLineOfSight(candidate)) continue;
+            bestScore = score;
+            best = candidate;
+            rank = priority;
         }
-
-        if (best == null) {
-            if (current != null && (!current.isAlive() || this.distanceToSqr(current) > 900.0D)) {
-                setTarget(null);
-                focus = null;
-                targetLockTicks = 0;
-            }
-            return;
+        if (best != current || best == null && (getTarget() != null || focus != null)) {
+            if (current != null || focus != null) getNavigation().stop();
+            selectTarget(best);
         }
-
-        // After the lock expires, switch only for a clearly better target; a small
-        // advantage must not make her whip around between neighbours.
-        if (current != null && current.isAlive() && this.distanceToSqr(current) <= 900.0D) {
-            double currentScore = threatScore(current, owner);
-
-            if (bestScore >= currentScore - 100.0D) return;
+        // Only alert the enemy she is engaging. No global entity sweep, no
+        // stealing another player's fight and no waking up neutral bystanders.
+        if (best instanceof Enemy && best.getTarget() == null && distanceToSqr(best) <= 256
+                && !isSleeping() && !isNoAi() && best.canAttack(this) && best.hasLineOfSight(this)) {
+            best.setTarget(this);
         }
-
-        setTarget(best);
-        focus = best;
-        targetLockTicks = 100;
-        noticeMob(best);
     }
 
     /**
@@ -784,8 +836,8 @@ public class FrierenEntity extends PathfinderMob {
      */
     public LivingEntity combatTarget() {
         LivingEntity t = getTarget();
-        if (t != null && t.isAlive()) return t;
-        if (focus != null && focus.isAlive() && this.distanceToSqr(focus) < 900.0D) return focus;
+        if (t != null && t.isAlive() && t.level() == level() && distanceToSqr(t) <= 900) return t;
+        if (focus != null && focus.isAlive() && focus.level() == level() && this.distanceToSqr(focus) <= 900) return focus;
         return null;
     }
 
@@ -829,13 +881,14 @@ public class FrierenEntity extends PathfinderMob {
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, aim.x, aim.y, aim.z, 10, 0.2, 0.2, 0.2, 0.02);
     }
 
-    /** Closest hostile mob, regardless of walls between us. */
+    /** A nearby visible threat blocking the rescue. */
     private LivingEntity nearestEnemy(double radius) {
         LivingEntity best = null;
         double bestDistance = radius * radius;
 
+        Player player = owner();
         for (Mob candidate : this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(radius),
-                e -> e.isAlive() && e instanceof Enemy && !(e instanceof FrierenEntity))) {
+                e -> threat(e, player) && hasLineOfSight(e))) {
             double d = this.distanceToSqr(candidate);
             if (d < bestDistance) {
                 bestDistance = d;
@@ -868,7 +921,7 @@ public class FrierenEntity extends PathfinderMob {
                     retreat(t);
                 }
                 // Casting no longer waits for distance: she fires while stepping back.
-                if (spellCooldown <= 0 && (this.distanceToSqr(t) < 36.0D || this.hasLineOfSight(t))) {
+                if (spellCooldown <= 0) {
                     castZoltraak(t);
                 }
             }
@@ -1074,12 +1127,14 @@ public class FrierenEntity extends PathfinderMob {
      */
     private boolean wantsFlight() {
         if (flightCooldown > 0 || isKneeling() || swallowedTicks > 0) return false;
-        if (riteTargetPos != null) return false;
+        if (needsRescue()) return false;
 
         LivingEntity enemy = combatTarget();
         if (enemy != null) {
             return worthFlyingAgainst(enemy) && this.distanceToSqr(enemy) > 25.0D;
         }
+
+        if (riteTargetPos != null || isStaying()) return false;
 
         Player o = owner();
         if (o == null || !o.isAlive() || o.isSpectator()) return false;
@@ -1149,25 +1204,26 @@ public class FrierenEntity extends PathfinderMob {
             flightTicks = Math.max(flightTicks, 200);
         }
 
-        Player ownerNow = owner();
-        if (ownerNow != null && ownerNow.getPose() == net.minecraft.world.entity.Pose.SWIMMING) {
-            // You are on the ground dying; the fight can wait.
+        if (flightMode == FlightMode.TRAVEL && combatTarget() != null) {
             land();
             return;
         }
 
         if (flightMode == FlightMode.COMBAT) {
+            setIntent(Intent.COMBAT);
             LivingEntity enemy = combatTarget();
-
-            if (enemy == null || this.distanceToSqr(enemy) > 900.0D) {
-                LivingEntity next = nearestEnemy(24.0D);
-                if (next == null) {
+            if (enemy == null) {
+                updateTargeting();
+                enemy = combatTarget();
+                if (enemy == null) {
                     land();
                     return;
                 }
-                setTarget(next);
-                enemy = next;
+            }
+            if (flightEnemy != enemy) {
                 flightAngle = (float) Math.atan2(this.getZ() - enemy.getZ(), this.getX() - enemy.getX());
+                flightBestDistance = Double.MAX_VALUE;
+                flightStuck = 0;
             }
 
             flightEnemy = enemy;
@@ -1340,8 +1396,8 @@ public class FrierenEntity extends PathfinderMob {
 
     @Override public boolean isPickable() { return !isSwallowed() && super.isPickable(); }
 
-    public boolean requestWork(net.minecraft.server.level.ServerPlayer player, boolean cook) {
-        if (!work.request(player, cook)) return false;
+    public boolean requestChest(ServerPlayer player) {
+        if (!work.request(player)) return false;
         if (treasure.active()) treasure.stop();
         return true;
     }
@@ -1352,9 +1408,19 @@ public class FrierenEntity extends PathfinderMob {
         return swallowedTicks <= 0 && mimicCooldown <= 0;
     }
 
+    // Keep the memory with the trap, so it survives reloads but disappears with that mob.
+    private static final String MIMIC_MEMORY = "frieren:caught_mage";
+
+    public boolean recognizesMimic(Mob mimic) {
+        var data = mimic.getPersistentData();
+        return data.hasUUID(MIMIC_MEMORY) && getUUID().equals(data.getUUID(MIMIC_MEMORY));
+    }
+
     /** She opens the chest. The chest opens back. */
     void swallow(Mob mimic) {
+        if (!mimicReady() || recognizesMimic(mimic)) return;
         if (mimic instanceof CofferMimic coffer && !coffer.catchMage(this)) return;
+        mimic.getPersistentData().putUUID(MIMIC_MEMORY, getUUID());
         entityData.set(CAUGHT, mimic.getId());
         dismissBarrier();
         landIfFlying();
@@ -1362,7 +1428,7 @@ public class FrierenEntity extends PathfinderMob {
         this.swallowedTicks = mimic instanceof CofferMimic ? 200 : 600;
         this.setNoAi(true);
         this.getNavigation().stop();
-        this.setTarget(null);
+        selectTarget(null);
         this.moveTo(mimic.getX(), mimic.getY(), mimic.getZ());
         say("frieren.line.mimic.eaten");
         personality.adjustAffinity(1);
@@ -1468,7 +1534,8 @@ public class FrierenEntity extends PathfinderMob {
      * failed/unavailable launch uses our particle beam and delayed scripted hit.
      */
     private void castZoltraak(LivingEntity target) {
-        if (target == null || !target.isAlive() || target.level() != this.level()) return;
+        // Shared by hovering, orbiting and ground casts, including point-blank shots.
+        if (!canEngage(target) || !hasLineOfSight(target)) return;
         if (Compat.hasActiveBeam(this)) return;
         // Aiming snaps the body; do it at most every four ticks so the head is calm.
         if (this.tickCount - lastFaceTick < 4) return;
@@ -1898,8 +1965,7 @@ public class FrierenEntity extends PathfinderMob {
 
         String order = t.replaceFirst("^@?(фрирен|frieren|friren|фр)[\\s,:!—-]+", "").replaceFirst("[.!]+$", "").strip();
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-            if (order.matches("(открой|проверь) (этот )?сундук")) { requestWork(sp, false); return; }
-            if (order.matches("(приготовь|переплавь|пожарь)( это| еду| в печке)?")) { requestWork(sp, true); return; }
+            if (order.matches("(открой|проверь) (этот )?сундук")) { requestChest(sp); return; }
         }
         if (t.matches("(?U).*\\b(стой|жди|подожди|оставайся)\\b.*")) {
             work.cancel();
@@ -1924,7 +1990,6 @@ public class FrierenEntity extends PathfinderMob {
     private String localAnswer(String t) {
         if (isSwallowed()) return "frieren.line.mimic.eaten";
         if (t.contains("мимик") || t.contains("сундук")) return "frieren.talk.mimic";
-        if (t.contains("печк") || t.contains("печь") || t.contains("готовить") || t.contains("голод")) return "frieren.work.hint";
         if (t.contains("гиммел") || t.contains("химмел")) return "frieren.talk.himmel";
         if (t.contains("заклинан") || t.contains("маги")) return "frieren.talk.magic";
         if (t.contains("дорог") || t.contains("путешеств")) return "frieren.talk.journey";
@@ -2091,7 +2156,7 @@ public class FrierenEntity extends PathfinderMob {
             kneelTicks = 200;
             this.setHealth(1.0F);
             this.getNavigation().stop();
-            this.setTarget(null);
+            selectTarget(null);
             if (!wasKneeling) {
                 say("frieren.line.kneel");
             }

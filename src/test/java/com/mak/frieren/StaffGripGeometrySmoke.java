@@ -16,6 +16,7 @@ public final class StaffGripGeometrySmoke {
         float maxGap = 0;
         for (boolean slim : new boolean[]{false, true}) {
             verifyTransition(slim);
+            verifyMovingChest(slim);
             for (boolean air : new boolean[]{false,true}) verifyCompanion(slim, air);
             for (float size : new float[]{.85F, 1.0F}) {
                 for (int pitch : new int[]{-89, -70, -35, 0, 35, 70, 89}) {
@@ -92,6 +93,32 @@ public final class StaffGripGeometrySmoke {
             }
         }
         System.out.println("GRIP PASS: " + checks + " checks; pitched/yawed Alex/Steve player/Frieren, max support gap=" + maxGap);
+    }
+
+    private static void verifyMovingChest(boolean slim) {
+        for (int i = 0; i <= 20; i++) {
+            float t = i / 20F;
+            var chest = new Matrix4f().translation(0, 3.2F*t, 0).rotateZYX(.07F*t, -.15F*t, .5F*t);
+            float y = slim ? 2.5F : 2F;
+            var main = chest.transformPosition(new Vector3f(-5,y,0)).div(16);
+            var off = chest.transformPosition(new Vector3f(5,y,0)).div(16);
+            for (float phase : new float[]{0,.5F,1}) {
+                var pose = StaffGripPose.thirdPerson(slim,phase,.2F,.4F,.85F,0,1,main,off);
+                var item = new Matrix4f().translation(main).rotate(pose.right());
+                if (slim) item.m30(item.m30()+.5F/16);
+                item.rotateX(-(float)Math.PI/2).rotateY((float)Math.PI).translate(1/16F,.125F,-.625F)
+                        .mul(StaffGripPose.itemTransform(pose,slim,main));
+                check(item.equals(pose.staff(),1e-5F),"crouch applied twice to held item");
+                if (phase == 0) check(item.transformPosition(new Vector3f(0,StaffGripPose.SHAFT_MIN,0)).y <= 1.501F,
+                        "crouching plants staff below floor");
+                if (phase == 1) {
+                    var support = StaffGripPose.palm(true,slim).rotate(pose.left()).add(off);
+                    var local = item.invert().transformPosition(support);
+                    check(Math.hypot(local.x,local.z)<1e-5 && local.y>StaffGripPose.SHAFT_MIN && local.y<StaffGripPose.SHAFT_MAX,
+                            "support hand left shaft during crouch");
+                }
+            }
+        }
     }
 
     private static void verifyTransition(boolean slim) {

@@ -15,7 +15,8 @@ public final class FrierenRegistration {
     @SubscribeEvent
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(FrierenEntities.MIMIC.get(), net.minecraft.world.entity.Mob.createMobAttributes()
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 16).build());
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,
+                        com.mak.frieren.entity.CofferMimic.MAX_HEALTH).build());
         event.put(FrierenEntities.FRIEREN.get(),
                 com.mak.frieren.entity.FrierenEntity.createAttributes().build());
     }

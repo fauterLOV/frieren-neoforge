@@ -39,6 +39,10 @@ public final class ModelGeometrySmoke {
                 model.head.getChild(name).visit(new PoseStack(), (pose, path, i, cube) -> sheets.add(cube));
                 check(sheets.size() == 1 && sheets.getFirst().minZ == sheets.getFirst().maxZ,
                         "flat skin-UV ears must each remain a single sheet");
+                var polygons = ModelPart.Cube.class.getDeclaredField("polygons");
+                polygons.setAccessible(true);
+                check(((Object[]) polygons.get(sheets.getFirst())).length == 1,
+                        "ear must have exactly one double-sided face; overlapping faces flicker");
             }
 
             var bridgeMethod = FrierenModel.class.getDeclaredMethod("copyHeadwearBridge", ModelPart.class, ModelPart.class);

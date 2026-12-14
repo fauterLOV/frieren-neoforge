@@ -3,7 +3,6 @@ package com.mak.frieren.entity;
 import com.mak.frieren.event.FrierenEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -27,7 +26,7 @@ final class CompanionBedGoal extends Goal {
         var owner = f.owner();
         return f.level().isNight() && f.level().dimensionType().bedWorks()
                 && owner != null && owner.level() == f.level() && owner.isAlive() && !owner.isSpectator()
-                && !FrierenEvents.isDowned(owner.getUUID()) && owner.getPose() != Pose.SWIMMING
+                && !FrierenEvents.isDowned(owner.getUUID())
                 && f.distanceToSqr(owner) < 144 && f.combatTarget() == null && f.riteTargetPos() == null
                 && !f.isFlying() && !f.isStaying() && !f.isSwallowed() && !f.isKneeling()
                 && !f.isPassenger() && !f.isOnFire() && !f.isInWaterOrBubble() && f.hurtTime == 0

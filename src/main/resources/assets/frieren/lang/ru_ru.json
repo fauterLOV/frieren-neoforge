@@ -20,7 +20,6 @@
   "frieren.intent.bed": "идёт к кровати",
   "frieren.intent.sleep": "спит",
   "frieren.intent.chest": "проверяет сундук",
-  "frieren.intent.cook": "занимается печкой",
   "entity.frieren.coffer_mimic": "Сундук-мимик",
   "item.frieren.coffer_mimic_spawn_egg": "Призвать сундук-мимик",
   "frieren.mood.calm": "спокойна",

@@ -7,10 +7,24 @@ param(
     [string]$EntityTextureFeatures,
     [string]$FreshAnimations,
     [string]$FreshPlayerPack,
+    [string]$Iris,
+    [string]$Sodium,
+    [string]$ShaderPack,
     [switch]$PreviewOnly,
+    [switch]$MovementOnly,
+    [switch]$AimOnly,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
+if (($MovementOnly -and $PreviewOnly) -or ($AimOnly -and ($MovementOnly -or $PreviewOnly))) { throw 'Select only one client scenario.' }
+if (($Iris -or $Sodium -or $ShaderPack) -and !($Iris -and $Sodium -and $ShaderPack)) {
+    throw 'Supply -Iris, -Sodium and -ShaderPack together.'
+}
+$shaderName = ''
+if ($ShaderPack) {
+    $shaderName = [IO.Path]::GetFileName($ShaderPack)
+    if ($shaderName -notmatch '^[a-zA-Z0-9 ._+()-]+\.zip$') { throw 'Use a shader ZIP with a simple file name.' }
+}
 $project = Split-Path -Parent $PSScriptRoot
 $scratch = Join-Path $env:TEMP 'frieren-verification'
 # Reuse only the throwaway world of a successful integrated server probe.
@@ -36,8 +50,13 @@ if ($PlayerSkin) {
 foreach ($addon in @($FreshPlayer,$FreshTouch)) {
     if ($addon) { Copy-Item -LiteralPath $addon -Destination (Join-Path $run 'mods') }
 }
-foreach ($addon in @($EntityModelFeatures,$EntityTextureFeatures)) {
+foreach ($addon in @($EntityModelFeatures,$EntityTextureFeatures,$Iris,$Sodium)) {
     if ($addon) { Copy-Item -LiteralPath $addon -Destination (Join-Path $run 'mods') }
+}
+if ($ShaderPack) {
+    $packs = New-Item -ItemType Directory -Path (Join-Path $run 'shaderpacks')
+    Copy-Item -LiteralPath $ShaderPack -Destination $packs.FullName
+    [IO.File]::WriteAllText((Join-Path $run 'config\iris.properties'), "enableShaders=true`nshaderPack=$shaderName`n", [Text.Encoding]::ASCII)
 }
 foreach ($pack in @($FreshAnimations,$FreshPlayerPack)) {
     if ($pack) { Copy-Item -LiteralPath $pack -Destination (Join-Path $run 'resourcepacks') }
@@ -74,6 +93,8 @@ $dir = $run.Replace('\','/').Replace("'", "\'")
 $src = $PSScriptRoot.Replace('\','/').Replace("'", "\'")
 $atlasReference = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src\main\resources\assets\frieren\textures\entity\frieren_atlas.png').Replace('\','/').Replace("'", "\'")
 $previewFlag = $PreviewOnly.IsPresent.ToString().ToLowerInvariant()
+$movementFlag = $MovementOnly.IsPresent.ToString().ToLowerInvariant()
+$aimFlag = $AimOnly.IsPresent.ToString().ToLowerInvariant()
 $init = Join-Path $run 'verify.gradle'
 $scriptText = @"
 allprojects {
@@ -89,14 +110,17 @@ allprojects {
             gameDirectory.set(file('$dir'))
             programArguments.addAll '--quickPlaySingleplayer', 'verification-world', '--width', '1120', '--height', '700'
             systemProperty 'frieren.clientSmoke', '$dir'
+            systemProperty 'frieren.expectedShader', '$shaderName'
             systemProperty 'frieren.previewOnly', '$previewFlag'
+            systemProperty 'frieren.movementOnly', '$movementFlag'
+            systemProperty 'frieren.aimOnly', '$aimFlag'
             systemProperty 'frieren.modelSkinReference', '$dir/config/frieren/frieren.png'
             systemProperty 'frieren.modelAtlasReference', '$atlasReference'
         }
         tasks.named('runClient') {
             gameDirectory.set(file('$dir'))
             maxHeapSize = '2304m'
-            timeout = java.time.Duration.ofMinutes(4)
+            timeout = java.time.Duration.ofMinutes(6)
         }
     }
 }
@@ -110,23 +134,36 @@ try {
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
         Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
-        Select-String 'COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+        Select-String 'JUMP_PASS|MOVEMENT_PASS|SHADER_PASS|SHIFT_FRAME|SHIFT_PASS|COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
-if ($PreviewOnly) {
+if ($AimOnly) {
+    $marker = 'RENDER_AIM_PASS: 4 casts'
+} elseif ($MovementOnly) {
+    $marker = 'MOVEMENT_PASS:'
+} elseif ($PreviewOnly) {
     $marker = 'CLIENT_PREVIEW_PASS:'
 } else {
-    $marker = 'CLIENT_PASS:'
+    $marker = ']: CLIENT_PASS:'
 }
 if ($result -ne 0 -or !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch $marker -Quiet)) {
     throw "Client probe did not pass. See $run\gradle-run.log"
+}
+if ($AimOnly) {
+    Select-String -LiteralPath "$run\logs\latest.log" -Pattern 'RENDER_AIM' | ForEach-Object Line
+    Write-Output "Client frames: $run\screenshots"
+    return
+}
+if ($MovementOnly) {
+    Write-Output "Movement frames: $run\screenshots"
+    return
 }
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'Honeycomb ward:' -Quiet)) {
     throw 'The new ward renderer did not run.'
 }
 Write-Output "Client frames: $run\screenshots"
-if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest, furnace and rescue verification' }
+if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest and rescue verification' }
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'MIMIC_PASS:' -Quiet)) { throw 'Missing mimic, player escape and creative tab verification' }
 if ($PreviewOnly -and !(Test-Path -LiteralPath (Join-Path $run 'screenshots\stand.png'))) { throw 'Missing Minecraft stand render.' }
 if ($FreshPlayer -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Player Port: active' -Quiet)) { throw 'Missing companion Fresh layer' }

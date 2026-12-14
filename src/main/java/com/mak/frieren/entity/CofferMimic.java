@@ -2,6 +2,7 @@ package com.mak.frieren.entity;
 
 import com.mak.frieren.config.FrierenConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -14,14 +15,17 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
 
 /** A disguised cave creature, never a replacement for a world container. */
 public final class CofferMimic extends PathfinderMob {
+    public static final int MAX_HEALTH = 8;
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(CofferMimic.class, EntityDataSerializers.BOOLEAN);
     private FrierenEntity captive;
     private int cooldown;
@@ -53,13 +57,35 @@ public final class CofferMimic extends PathfinderMob {
     }
 
     @Override protected boolean shouldDespawnInPeaceful() { return !isPersistenceRequired(); }
+
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        // Existing mimics may have the old default cached in their saved attributes.
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null && hp.getBaseValue() == 16) {
+            hp.setBaseValue(MAX_HEALTH);
+            setHealth(Math.min(getHealth(), getMaxHealth()));
+        }
+    }
+
+    // Keep gravity when the floor is removed, but never slide or bounce like a mob.
     @Override public boolean isPushable() { return false; }
+    @Override public boolean isPushedByFluid() { return false; }
+    @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE; }
+    @Override public void knockback(double strength, double x, double z) {}
+    @Override public void push(double x, double y, double z) {}
+    @Override public void setDeltaMovement(Vec3 velocity) {
+        super.setDeltaMovement(new Vec3(0, Math.min(velocity.y, 0), 0));
+    }
+    @Override public void move(MoverType type, Vec3 movement) {
+        if (type == MoverType.SELF) super.move(type, new Vec3(0, Math.min(movement.y, 0), 0));
+    }
     public boolean open() { return entityData.get(OPEN); }
     public boolean disguised() { return cooldown == 0 && !open() && !isVehicle(); }
     boolean holds(FrierenEntity mage) { return mage == captive; }
 
     boolean catchMage(FrierenEntity mage) {
-        if (!disguised()) return false;
+        if (!disguised() || mage.recognizesMimic(this)) return false;
         captive = mage;
         entityData.set(OPEN, true);
         playSound(SoundEvents.CHEST_OPEN, .8F, .7F);

@@ -1,7 +1,6 @@
 package com.mak.frieren.mixin;
 
 import com.mak.frieren.client.StaffGripPose;
-import com.mak.frieren.client.StaffHandFit;
 import com.mak.frieren.client.StaffPoseMath;
 import com.mak.frieren.client.StaffMotion;
 import net.minecraft.client.model.PlayerModel;
@@ -13,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mak.frieren.client.StaffItemRenderer;
 import com.mak.frieren.item.FrierenItems;
+import org.joml.Vector3f;
+import org.joml.Quaternionf;
 
 /**
  * Lifts the player's arm when they cast with the staff.
@@ -49,13 +50,22 @@ public abstract class PlayerAimPoseMixin {
         float phase = com.mak.frieren.util.StaffAimState.phase(entity, partial);
 
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
-        StaffHandFit.resetPivot(model.rightArm, false);
-        StaffHandFit.resetPivot(model.leftArm, true);
         float flight = StaffMotion.flight(player, partial);
         boolean slim = model.rightArm.getInitialPose().y > 2.25F;
+        // Keep Fresh's torso and legs intact. Rotate both sockets with the chest,
+        // then solve the two wrists from those sockets in the original aim direction.
+        var chest = model.body;
+        var rotation = new Quaternionf().rotationZYX(chest.zRot, chest.yRot, chest.xRot);
+        float shoulderY = slim ? 2.5F : 2F;
+        var main = new Vector3f(-5, shoulderY, 0).rotate(rotation).add(chest.x, chest.y, chest.z);
+        var off = new Vector3f(5, shoulderY, 0).rotate(rotation).add(chest.x, chest.y, chest.z);
+        model.rightArm.setPos(main.x, main.y, main.z);
+        model.leftArm.setPos(off.x, off.y, off.z);
+        main.div(16F);
+        off.div(16F);
         var grip = StaffGripPose.thirdPerson(slim, phase,
                 (float) Math.toRadians(headPitch), (float) Math.toRadians(net.minecraft.util.Mth.wrapDegrees(netHeadYaw)),
-                com.mak.frieren.client.StaffRenderConfig.scale, flight, StaffMotion.draw(player, partial));
+                com.mak.frieren.client.StaffRenderConfig.scale, flight, StaffMotion.draw(player, partial), main, off);
         var right = StaffPoseMath.eulerZYX(grip.right());
         var left = StaffPoseMath.eulerZYX(grip.left());
         model.rightArm.setRotation(right.x, right.y, right.z);
@@ -63,22 +73,19 @@ public abstract class PlayerAimPoseMixin {
         model.leftArm.xRot += (left.x - model.leftArm.xRot) * support;
         model.leftArm.yRot += (left.y - model.leftArm.yRot) * support;
         model.leftArm.zRot += (left.z - model.leftArm.zRot) * support;
-        float weight = StaffPoseMath.ease(phase);
-        model.body.xRot += .10F * weight;
-        model.body.yRot += StaffHandFit.torsoYaw(phase);
-        // Vanilla doesn't reset all the Z rotations between frames.
-        model.body.zRot = .025F * weight;
-        float ground = 1 - flight;
-        model.rightLeg.setRotation((model.rightLeg.xRot + .05F * weight) * ground + .22F * flight,
-                model.rightLeg.yRot * ground, .10F * weight * ground);
-        model.leftLeg.setRotation((model.leftLeg.xRot - .035F * weight) * ground + .05F * flight,
-                model.leftLeg.yRot * ground, -.10F * weight * ground);
+        if (flight > 0) {
+            float ground = 1 - flight;
+            model.rightLeg.setRotation(model.rightLeg.xRot * ground + .22F * flight,
+                    model.rightLeg.yRot * ground, model.rightLeg.zRot * ground);
+            model.leftLeg.setRotation(model.leftLeg.xRot * ground + .05F * flight,
+                    model.leftLeg.yRot * ground, model.leftLeg.zRot * ground);
+        }
         model.jacket.copyFrom(model.body);
         model.rightPants.copyFrom(model.rightLeg);
         model.leftPants.copyFrom(model.leftLeg);
         model.rightSleeve.copyFrom(model.rightArm);
         model.leftSleeve.copyFrom(model.leftArm);
-        StaffItemRenderer.thirdPersonPose(StaffGripPose.itemTransform(grip, slim));
+        StaffItemRenderer.thirdPersonPose(StaffGripPose.itemTransform(grip, slim, main));
 
         if (!frieren$reported) {
             frieren$reported = true;

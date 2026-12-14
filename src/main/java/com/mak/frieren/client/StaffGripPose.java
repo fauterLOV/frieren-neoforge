@@ -47,11 +47,16 @@ public final class StaffGripPose {
     /** Interpolate grip inputs, then solve the arms. Blending finished item matrices
      *  would shorten the shaft and move it out of the palm during takeoff. */
     public static Pose thirdPerson(boolean slim, float phase, float pitch, float yaw, float size, float flight, float draw) {
+        float armY = (slim ? 2.5F : 2.0F) / 16.0F;
+        return thirdPerson(slim, phase, pitch, yaw, size, flight, draw,
+                new Vector3f(-5 / 16.0F, armY, 0), new Vector3f(5 / 16.0F, armY, 0));
+    }
+
+    /** Shoulder centres are in model space, including the current crouch or jump. */
+    public static Pose thirdPerson(boolean slim, float phase, float pitch, float yaw, float size, float flight, float draw,
+                                   Vector3f rightShoulder, Vector3f leftShoulder) {
         float weight = StaffPoseMath.ease(phase);
         float catchWeight = 1 - (1 - flight) * (1 - StaffPoseMath.ease(phase / .75F));
-        float armY = (slim ? 2.5F : 2.0F) / 16.0F;
-        Vector3f rightShoulder = new Vector3f(-5 / 16.0F, armY, 0);
-        Vector3f leftShoulder = new Vector3f(5 / 16.0F, armY, 0);
         Vector3f rp = palm(false, slim), lp = palm(true, slim);
         // Interpolate the actual direction, including at straight up/down, where
         // shortest-arc rotationTo(+Y, -Y) has no unique axis of rotation.
@@ -83,6 +88,11 @@ public final class StaffGripPose {
         Vector3f rightPalm = new Vector3f(rp).rotate(right).add(rightShoulder);
         Vector3f leftPalm = new Vector3f(lp).rotate(left).add(leftShoulder);
         float restGrip = restGrip(size, flight);
+        // A lower hand slides down the shaft rather than pushing the tip into the floor.
+        if (axis.y < -.01F) {
+            float clearance = Math.max(.04F, 1.5F - rightPalm.y);
+            restGrip += (1 - flight) * Math.min(0, SHAFT_MIN + clearance / (-axis.y * size) - restGrip);
+        }
         float gripAlong = restGrip + (SHAFT_MIN + .045F / size - restGrip) * weight;
         // Turn the ring edge-on to the ground as the staff levels out.
         staffRotation.rotateY(-1.35F * weight - .85F * carry);
@@ -122,7 +132,11 @@ public final class StaffGripPose {
 
     /** Relative to the exact vanilla item frame, including Alex's half-pixel shift. */
     public static Matrix4f itemTransform(Pose pose, boolean slim) {
-        Matrix4f hand = arm(false, slim, pose.right());
+        return itemTransform(pose, slim, new Vector3f(-5, slim ? 2.5F : 2F, 0).div(16));
+    }
+
+    public static Matrix4f itemTransform(Pose pose, boolean slim, Vector3f shoulder) {
+        Matrix4f hand = new Matrix4f().translation(shoulder).rotate(pose.right());
         if (slim) hand.m30(hand.m30() + 0.5F / 16.0F);
         return itemTransform(hand, pose.staff());
     }
