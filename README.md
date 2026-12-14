@@ -14,7 +14,7 @@
   <a href="docs/models/Staff.stl"><img src="docs/models/Staff.png" height="360" alt="Посох с кристаллом — открыть 3D"></a>
 </p>
 
-**[Скачать цветную 3D-модель для браузера](https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.5/Frieren-3D.html)** · Открой скачанный HTML и вращай мышью. Кнопка «Посох» показывает его отдельно. Все текстуры внутри файла.
+**[Скачать цветную 3D-модель для браузера](https://github.com/fauterLOV/frieren-neoforge/raw/refs/heads/main/docs/models/Frieren-3D.html)** · Открой скачанный HTML и вращай мышью. Кнопка «Посох» показывает его отдельно. Все текстуры внутри файла.
 
 Нажатие на картинку открывает одноцветный STL на GitHub. [Модели для Blender и Blockbench](docs/models/).
 
