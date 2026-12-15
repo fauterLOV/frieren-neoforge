@@ -1,0 +1,24 @@
+{
+	quest.3AE9FE47B5B19612.title: "The Forge"
+	quest.3AE9FE47B5B19612.quest_desc: ["Craft an anvil, a hammer and start forging weapons."]
+	quest.EEBCD3B821B978BC.title: "Simply Swords"
+	quest.EEBCD3B821B978BC.quest_desc: ["Forge an iron longsword from Simply Swords."]
+	quest.A9880F767FFC69DE.title: "Katana"
+	quest.A9880F767FFC69DE.quest_desc: ["Forge a katana — a fast blade with wide swings."]
+	quest.793F6D6A2B74AFD5.title: "Scythe"
+	quest.793F6D6A2B74AFD5.quest_desc: ["Forge a scythe for sweeping circular attacks."]
+	quest.B0B2A67E4515C90F.title: "Runic Table"
+	quest.B0B2A67E4515C90F.quest_desc: ["Craft a runic tablet and unlock runic weapons."]
+	quest.E4259B35BC752B50.title: "Epic Knights"
+	quest.E4259B35BC752B50.quest_desc: ["Forge an iron kite shield from Epic Knights."]
+	quest.F727C7044CCCFEA1.title: "Claymore"
+	quest.F727C7044CCCFEA1.quest_desc: ["Forge a two-handed claymore."]
+	quest.4624A4628304D1BE.title: "Spartan Weaponry"
+	quest.4624A4628304D1BE.quest_desc: ["Forge an iron saber from Spartan Weaponry Reborn."]
+	quest.D0CCE0F7E84A6F8F.title: "Spear"
+	quest.D0CCE0F7E84A6F8F.quest_desc: ["Forge an iron spear with extended reach."]
+	quest.2B92413DA86EAB26.title: "Combat Stance"
+	quest.2B92413DA86EAB26.quest_desc: ["Defeat a boss in melee with Better Combat (two-handed grip, combos)."]
+	quest.3CAE85521AF6FF52.title: "Blade Master"
+	quest.3CAE85521AF6FF52.quest_desc: ["Win 25 fights with a saber or katana. (Future: kill counter by weapon type.)"]
+}

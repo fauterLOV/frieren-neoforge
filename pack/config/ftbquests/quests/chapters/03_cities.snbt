@@ -1,0 +1,146 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "03_cities"
+	group: "FE564C38DFB9F04F"
+	icon: {
+		id: "minecolonies:supplycampdeployer"
+	}	id: "B08C9757984B3866"
+	images: [
+		{
+			height: 4.0d
+			image: "frieren_pack:textures/quest/bg_02_colony_town.png"
+			rotation: 0.0d
+			width: 7.111d
+			x: 3.0d
+			y: -4.75d
+		}
+	]
+	order_index: 2
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "minecraft:bell"
+			}
+			id: "FE0E1AC931F4DE25"
+			rewards: [{
+				id: "25C0B51C41C1A0F9"
+				type: "xp"
+				xp: 30
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "6E925D2BA4ACDC2D"
+				type: "checkmark"
+			}]
+			x: 0.0d
+			y: 0.0d
+		},
+		{
+			dependencies: ["FE0E1AC931F4DE25"]
+			icon: {
+				id: "minecolonies:supplycampdeployer"
+			}
+			id: "50F41194F9A957F9"
+			rewards: [{
+				id: "6704A66A1C2D0F48"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "4B6A42CCE8E37AC9"
+				item: { count: 1, id: "minecolonies:supplycampdeployer" }
+				type: "item"
+			}]
+			x: 2.5d
+			y: 0.0d
+		},
+		{
+			dependencies: ["50F41194F9A957F9"]
+			icon: {
+				id: "minecolonies:clipboard"
+			}
+			id: "95BF90E6AA1AF40B"
+			rewards: [{
+				id: "04F71664E7C13E7D"
+				type: "xp"
+				xp: 60
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "8FD27900AFA8CC29"
+				item: { count: 1, id: "minecolonies:clipboard" }
+				type: "item"
+			}]
+			x: 5.0d
+			y: 0.0d
+		},
+		{
+			dependencies: ["95BF90E6AA1AF40B"]
+			icon: {
+				id: "minecolonies:scan_analyzer"
+			}
+			id: "2F40B59412F3D8AE"
+			rewards: [{
+				id: "A7FACC592A86AEA1"
+				type: "xp"
+				xp: 60
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "600166583CDC7D60"
+				item: { count: 1, id: "minecolonies:scan_analyzer" }
+				type: "item"
+			}]
+			x: 7.5d
+			y: 0.0d
+		},
+		{
+			dependencies: ["95BF90E6AA1AF40B"]
+			icon: {
+				id: "minecolonies:build_goggles"
+			}
+			id: "868D7B447B0FF84F"
+			rewards: [{
+				id: "7B69D13E8503C2EB"
+				type: "xp"
+				xp: 150
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "E94C2C98579BE175"
+				type: "checkmark"
+			}]
+			x: 5.0d
+			y: 1.5d
+		},
+		{
+			dependencies: ["FE0E1AC931F4DE25"]
+			icon: {
+				id: "minecraft:emerald"
+			}
+			id: "B85CA317C9BA0E0E"
+			rewards: [{
+				id: "09522AB48243B87D"
+				type: "xp"
+				xp: 40
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "EEA030AF5D67FF95"
+				type: "checkmark"
+			}]
+			x: 0.0d
+			y: 2.0d
+		}
+	]
+}

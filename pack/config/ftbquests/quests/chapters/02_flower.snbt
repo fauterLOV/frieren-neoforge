@@ -1,0 +1,175 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "02_flower"
+	group: "6ACFBE1FC70CD696"
+	icon: {
+		id: "frieren:flower_field"
+	}	id: "44A4765864B80DDA"
+	images: [
+		{
+			height: 4.0d
+			image: "frieren_pack:textures/quest/bg_01_flower_field.png"
+			rotation: 0.0d
+			width: 7.111d
+			x: 3.0d
+			y: -4.75d
+		}
+	]
+	order_index: 1
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "frieren:flower_field"
+			}
+			id: "3CAF52988D88F801"
+			rewards: [{
+				id: "4128D4C727FD0D2C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "838C8373E17E73F0"
+				item: { count: 1, id: "frieren:flower_field" }
+				type: "item"
+			}]
+			x: 0.0d
+			y: 0.0d
+		},
+		{
+			dependencies: ["3CAF52988D88F801"]
+			icon: {
+				id: "frieren:flower_field"
+			}
+			id: "C959119266EF256E"
+			rewards: [{
+				id: "7834A800384A5655"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "DB9FB42915723437"
+				item: {
+					components: { "frieren:flower_field_level": 2 }
+					count: 1
+					id: "frieren:flower_field"
+				}
+				type: "item"
+			}]
+			x: 2.5d
+			y: 0.0d
+		},
+		{
+			dependencies: ["C959119266EF256E"]
+			icon: {
+				id: "frieren:flower_field"
+			}
+			id: "E92BD2FBF6E1F6FC"
+			rewards: [{
+				id: "874123CCABCAB316"
+				type: "xp"
+				xp: 200
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "5A695F58F43AFEC5"
+				item: {
+					components: { "frieren:flower_field_level": 3 }
+					count: 1
+					id: "frieren:flower_field"
+				}
+				type: "item"
+			}]
+			x: 5.0d
+			y: 0.0d
+		},
+		{
+			dependencies: ["E92BD2FBF6E1F6FC"]
+			icon: {
+				id: "frieren:staff"
+			}
+			id: "FD80EB43D53C24E2"
+			rewards: [{
+				id: "640D32C603CCF604"
+				type: "xp"
+				xp: 150
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "16BB350299FDCB62"
+				type: "checkmark"
+			}]
+			x: 7.5d
+			y: 0.0d
+		},
+		{
+			icon: {
+				id: "frieren:suitcase"
+			}
+			id: "8DB1648F208C0A06"
+			rewards: [{
+				id: "7F94C8BEB8459A71"
+				type: "xp"
+				xp: 80
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "0C903ABA411A1F1F"
+				item: { count: 1, id: "frieren:suitcase" }
+				type: "item"
+			}]
+			x: 0.0d
+			y: 2.0d
+		},
+		{
+			icon: {
+				id: "frieren:coffer_mimic_spawn_egg"
+			}
+			id: "4FA1A78EC7651CDC"
+			rewards: [{
+				id: "4501CAAC27FA94D6"
+				type: "xp"
+				xp: 60
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				entity: "frieren:coffer_mimic"
+				id: "6DD7B27C310AEAAD"
+				type: "kill"
+				value: 1L
+			}]
+			x: 2.5d
+			y: 2.0d
+		},
+		{
+			dependencies: ["4FA1A78EC7651CDC"]
+			icon: {
+				id: "frieren:frieren_spawn_egg"
+			}
+			id: "6F3052055050BAF6"
+			rewards: [{
+				id: "412D56DAAE6FC3EA"
+				type: "xp"
+				xp: 80
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "04F966D2A5C8AE28"
+				type: "checkmark"
+			}]
+			x: 5.0d
+			y: 2.0d
+		}
+	]
+}

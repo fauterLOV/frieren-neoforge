@@ -1,0 +1,24 @@
+{
+	quest.3AE9FE47B5B19612.title: "Кузница"
+	quest.3AE9FE47B5B19612.quest_desc: ["Скрафтите наковальню, молот и начните ковать оружие."]
+	quest.EEBCD3B821B978BC.title: "Simply Swords"
+	quest.EEBCD3B821B978BC.quest_desc: ["Скуйте железный длинный меч Simply Swords."]
+	quest.A9880F767FFC69DE.title: "Катана"
+	quest.A9880F767FFC69DE.quest_desc: ["Скуйте катану — быстрый клинок с широкими дугами ударов."]
+	quest.793F6D6A2B74AFD5.title: "Коса"
+	quest.793F6D6A2B74AFD5.quest_desc: ["Скуйте косу — оружие для широких круговых ударов."]
+	quest.B0B2A67E4515C90F.title: "Рунический стол"
+	quest.B0B2A67E4515C90F.quest_desc: ["Создайте руническую табличку и откройте рунические клинки."]
+	quest.E4259B35BC752B50.title: "Epic Knights"
+	quest.E4259B35BC752B50.quest_desc: ["Скуйте каплевидный щит Epic Knights."]
+	quest.F727C7044CCCFEA1.title: "Клеймор"
+	quest.F727C7044CCCFEA1.quest_desc: ["Скуйте двуручный клеймор."]
+	quest.4624A4628304D1BE.title: "Spartan Weaponry"
+	quest.4624A4628304D1BE.quest_desc: ["Скуйте железную саблю Spartan Weaponry Reborn."]
+	quest.D0CCE0F7E84A6F8F.title: "Копьё"
+	quest.D0CCE0F7E84A6F8F.quest_desc: ["Скуйте железное копьё — оружие с увеличенной дальностью."]
+	quest.2B92413DA86EAB26.title: "Боевая стойка"
+	quest.2B92413DA86EAB26.quest_desc: ["Победите босса в ближнем бою с Better Combat (двуручный хват, комбо-удары)."]
+	quest.3CAE85521AF6FF52.title: "Мастер клинка"
+	quest.3CAE85521AF6FF52.quest_desc: ["Одержите 25 побед саблей или катаной. (Будущая интеграция: счётчик убийств по типу оружия.)"]
+}

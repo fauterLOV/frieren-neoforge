@@ -1,0 +1,16 @@
+{
+	quest.C135D0A8C7497727.title: "Первое подземелье"
+	quest.C135D0A8C7497727.quest_desc: ["Исследуйте подземелье: YUNG's Better Dungeons, When Dungeons Arise, Explore."]
+	quest.CCD47ABBCFCA7488.title: "Погост и склеп"
+	quest.CCD47ABBCFCA7488.quest_desc: ["Найдите структуру The Graveyard (погост, склеп, алтарь). Мобы кладбища появляются только в структурах."]
+	quest.BC06F8F0675DFD3F.title: "Босс Катаклизма"
+	quest.BC06F8F0675DFD3F.quest_desc: ["Победите одного из боссов L_Ender's Cataclysm: Игниса, Нетеритовое Чудовище, Стража Края, Левиафана, Сциллу или Древнего Остатка."]
+	quest.2BB7AA822B0F19F7.title: "Дракон"
+	quest.2BB7AA822B0F19F7.quest_desc: ["Победите дракона (Dragon Mounts Remastered). Драконы — редкие природные существа этого мира."]
+	quest.50E5B86120BB12A7.title: "Наездник"
+	quest.50E5B86120BB12A7.quest_desc: ["Приручите и оседлайте дракона. (Будущая интеграция: триггер по езде на драконе.)"]
+	quest.3E64914BF15CDC86.title: "Сумеречный лес"
+	quest.3E64914BF15CDC86.quest_desc: ["Откройте портал в Сумеречный лес и исследуйте его измерения."]
+	quest.5AA04012EA300158.title: "Ледяной лабиринт"
+	quest.5AA04012EA300158.quest_desc: ["Найдите ледяной лабиринт Aquamirae в холодных океанах и переживите встречу с «Разрушителем»."]
+}

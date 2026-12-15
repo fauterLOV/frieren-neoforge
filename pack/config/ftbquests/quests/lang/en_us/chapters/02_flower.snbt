@@ -1,0 +1,16 @@
+{
+	quest.3CAF52988D88F801.title: "Flower Field I"
+	quest.3CAF52988D88F801.quest_desc: ["Flower Field scroll, level I: radius 6, 25 mana, 8 s cooldown."]
+	quest.C959119266EF256E.title: "Flower Field II"
+	quest.C959119266EF256E.quest_desc: ["Upgrade the scroll: flower field + 2 amethyst shards + glowstone dust + gold ingot. Radius 18, 50 mana, 12 s."]
+	quest.E92BD2FBF6E1F6FC.title: "Flower Field III"
+	quest.E92BD2FBF6E1F6FC.quest_desc: ["Max level: flower field + 2 diamonds + block of emerald + block of amethyst + glowstone. Radius 32, 90 mana, 16 s."]
+	quest.FD80EB43D53C24E2.title: "Blooming Meadow"
+	quest.FD80EB43D53C24E2.quest_desc: ["Cast a level III flower field with the staff or scroll (needs grass/dirt and 90 mana)."]
+	quest.8DB1648F208C0A06.title: "The Suitcase"
+	quest.8DB1648F208C0A06.quest_desc: ["Craft the suitcase. Shift+Right-click picks it up with its contents, right-click places it back."]
+	quest.4FA1A78EC7651CDC.title: "Mimic"
+	quest.4FA1A78EC7651CDC.quest_desc: ["Defeat a coffer mimic. In dungeons mimics hide in chests — don't open everything!"]
+	quest.6F3052055050BAF6.title: "Frieren the Companion"
+	quest.6F3052055050BAF6.quest_desc: ["Meet Frieren in the world or summon her with a spawn egg and travel together."]
+}

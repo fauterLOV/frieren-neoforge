@@ -1,0 +1,251 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "05_forge"
+	group: "98E88F42F6B2F261"
+	icon: {
+		id: "simplyswords:iron_longsword"
+	}	id: "AE6C14DEBE0301D2"
+	images: [
+		{
+			height: 4.0d
+			image: "frieren_pack:textures/quest/bg_04_forge.png"
+			rotation: 0.0d
+			width: 7.111d
+			x: 3.0d
+			y: -4.75d
+		}
+	]
+	order_index: 4
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "minecraft:anvil"
+			}
+			id: "3AE9FE47B5B19612"
+			rewards: [{
+				id: "4EBDDA817BE2F6DF"
+				type: "xp"
+				xp: 20
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "572DA8F06659842D"
+				type: "checkmark"
+			}]
+			x: 0.0d
+			y: 0.0d
+		},
+		{
+			dependencies: ["3AE9FE47B5B19612"]
+			icon: {
+				id: "simplyswords:iron_longsword"
+			}
+			id: "EEBCD3B821B978BC"
+			rewards: [{
+				id: "AB99883CC4568229"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "6890F782EACC931D"
+				item: { count: 1, id: "simplyswords:iron_longsword" }
+				type: "item"
+			}]
+			x: 2.5d
+			y: 0.0d
+		},
+		{
+			dependencies: ["EEBCD3B821B978BC"]
+			icon: {
+				id: "simplyswords:iron_katana"
+			}
+			id: "A9880F767FFC69DE"
+			rewards: [{
+				id: "06F404232E97B1DE"
+				type: "xp"
+				xp: 70
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "B7F54B3A76B663E7"
+				item: { count: 1, id: "simplyswords:iron_katana" }
+				type: "item"
+			}]
+			x: 5.0d
+			y: 0.0d
+		},
+		{
+			dependencies: ["EEBCD3B821B978BC"]
+			icon: {
+				id: "simplyswords:iron_scythe"
+			}
+			id: "793F6D6A2B74AFD5"
+			rewards: [{
+				id: "A91ED97EA34B3487"
+				type: "xp"
+				xp: 70
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "DFFB4E74B66EBA22"
+				item: { count: 1, id: "simplyswords:iron_scythe" }
+				type: "item"
+			}]
+			x: 5.0d
+			y: 1.5d
+		},
+		{
+			dependencies: ["A9880F767FFC69DE"]
+			icon: {
+				id: "simplyswords:runic_tablet"
+			}
+			id: "B0B2A67E4515C90F"
+			rewards: [{
+				id: "8073107AFA448F0A"
+				type: "xp"
+				xp: 150
+			}]
+			shape: "hexagon"
+			size: 1.25d
+			tasks: [{
+				id: "E484C08DE55C7A82"
+				item: { count: 1, id: "simplyswords:runic_tablet" }
+				type: "item"
+			}]
+			x: 7.5d
+			y: 0.0d
+		},
+		{
+			dependencies: ["3AE9FE47B5B19612"]
+			icon: {
+				id: "magistuarmory:iron_kiteshield"
+			}
+			id: "E4259B35BC752B50"
+			rewards: [{
+				id: "170C1A04EBD716D5"
+				type: "xp"
+				xp: 60
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "3FC632FF94ED2D22"
+				item: { count: 1, id: "magistuarmory:iron_kiteshield" }
+				type: "item"
+			}]
+			x: 2.5d
+			y: -1.5d
+		},
+		{
+			dependencies: ["E4259B35BC752B50"]
+			icon: {
+				id: "magistuarmory:iron_claymore"
+			}
+			id: "F727C7044CCCFEA1"
+			rewards: [{
+				id: "BA2C1166E6A37EE3"
+				type: "xp"
+				xp: 80
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "D852C3C25F9EB9A2"
+				item: { count: 1, id: "magistuarmory:iron_claymore" }
+				type: "item"
+			}]
+			x: 5.0d
+			y: -1.5d
+		},
+		{
+			dependencies: ["3AE9FE47B5B19612"]
+			icon: {
+				id: "spartanweaponry:iron_saber"
+			}
+			id: "4624A4628304D1BE"
+			rewards: [{
+				id: "C1BA87FA18BB59F1"
+				type: "xp"
+				xp: 60
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "60F504DACEC07E47"
+				item: { count: 1, id: "spartanweaponry:iron_saber" }
+				type: "item"
+			}]
+			x: 2.5d
+			y: 3.0d
+		},
+		{
+			dependencies: ["4624A4628304D1BE"]
+			icon: {
+				id: "spartanweaponry:iron_spear"
+			}
+			id: "D0CCE0F7E84A6F8F"
+			rewards: [{
+				id: "E1752E944E39851F"
+				type: "xp"
+				xp: 70
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "8E80A1B60B37A6BC"
+				item: { count: 1, id: "spartanweaponry:iron_spear" }
+				type: "item"
+			}]
+			x: 5.0d
+			y: 3.0d
+		},
+		{
+			dependencies: ["F727C7044CCCFEA1"]
+			icon: {
+				id: "minecraft:iron_sword"
+			}
+			id: "2B92413DA86EAB26"
+			rewards: [{
+				id: "34C6DFD4D207ABDA"
+				type: "xp"
+				xp: 150
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "3306C41CADAD6944"
+				type: "checkmark"
+			}]
+			x: 7.5d
+			y: -1.5d
+		},
+		{
+			dependencies: ["A9880F767FFC69DE"]
+			icon: {
+				id: "minecraft:netherite_sword"
+			}
+			id: "3CAE85521AF6FF52"
+			rewards: [{
+				id: "B4733388E688A7ED"
+				type: "xp"
+				xp: 150
+			}]
+			shape: "rsquare"
+			size: 1.00d
+			tasks: [{
+				id: "B922C544E8303B05"
+				type: "checkmark"
+			}]
+			x: 7.5d
+			y: 1.5d
+		}
+	]
+}

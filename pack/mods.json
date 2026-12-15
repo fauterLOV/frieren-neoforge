@@ -1,0 +1,1148 @@
+{
+ "pack": "Frieren NeoForge 1.21.1 — fantasy pack",
+ "minecraft": "1.21.1",
+ "neoforge": "21.1.268",
+ "generated": "2026-12-15",
+ "count": 72,
+ "mods": [
+  {
+   "id": "apollib",
+   "title": "Apollib",
+   "modids": [
+    "apollib"
+   ],
+   "version": "1.2.0-neoforge-21.1",
+   "source": "modrinth",
+   "project_id": "VDI2Ytax",
+   "version_id": "zMAIdVwq",
+   "url": "https://cdn.modrinth.com/data/VDI2Ytax/versions/zMAIdVwq/apollib-1.2.0-neoforge-21.1.jar",
+   "file": "apollib-1.2.0-neoforge-21.1.jar",
+   "size": 110989,
+   "sha512": "cd047ad08832826995ebeeb6fa5e2bede8eeabe28a06676b1e11c6fc2bc9f61d84c54714433505b7cdcfc9be9422e7f3afa7565f9aa38223d2a95661551f980e"
+  },
+  {
+   "id": "aquamirae",
+   "title": "Aquamirae",
+   "modids": [
+    "aquamirae",
+    "fragmentum",
+    "geckolib"
+   ],
+   "version": "7.2.13",
+   "source": "modrinth",
+   "project_id": "k23mNPhZ",
+   "version_id": "lKu7coya",
+   "url": "https://cdn.modrinth.com/data/k23mNPhZ/versions/lKu7coya/aquamirae-neoforge-1.21.1-7.2.13.jar",
+   "file": "aquamirae-neoforge-1.21.1-7.2.13.jar",
+   "size": 26105694,
+   "sha512": "90fe46c41a0f44b1cdc64cf59e4000b7e20af3edbde8695b5c1350fe044123f02f6ba1f2b50f435bd1e12c5587a21be3cf77f078060a2029a943f8da6d9f9395"
+  },
+  {
+   "id": "architectury-api",
+   "title": "Architectury API",
+   "modids": [
+    "architectury"
+   ],
+   "version": "13.0.12+neoforge",
+   "source": "modrinth",
+   "project_id": "lhGA9TYQ",
+   "version_id": "xGfBrBzj",
+   "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/xGfBrBzj/architectury-13.0.12-neoforge.jar",
+   "file": "architectury-13.0.12-neoforge.jar",
+   "size": 584731,
+   "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f"
+  },
+  {
+   "id": "better-combat",
+   "title": "Better Combat",
+   "modids": [
+    "bettercombat",
+    "playeranimator",
+    "cloth_config"
+   ],
+   "version": "2.4.0+1.21.1-neoforge",
+   "source": "modrinth",
+   "project_id": "5sy6g3kz",
+   "version_id": "VhIOvcXP",
+   "url": "https://cdn.modrinth.com/data/5sy6g3kz/versions/VhIOvcXP/bettercombat-neoforge-2.4.0%2B1.21.1.jar",
+   "file": "bettercombat-neoforge-2.4.0+1.21.1.jar",
+   "size": 1045389,
+   "sha512": "db24730a42ae7e2dd546ee031d2f5e0dd6f9896418417a529fa21a44121761ebb29c8b8299db8f20500f7497f7b60a7d793b66c93abf37a8ea0aa3edafd80eb6"
+  },
+  {
+   "id": "biomes-o-plenty",
+   "title": "Biomes O' Plenty",
+   "modids": [
+    "biomesoplenty",
+    "glitchcore",
+    "terrablender"
+   ],
+   "version": "21.1.0.14",
+   "source": "modrinth",
+   "project_id": "HXF82T3G",
+   "version_id": "BtZKRp69",
+   "url": "https://cdn.modrinth.com/data/HXF82T3G/versions/BtZKRp69/BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar",
+   "file": "BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar",
+   "size": 22338156,
+   "sha512": "1569d9ed5b619f99d61a7cf1b2d886b278df2905b3ce9324f8e7a17c5c960312ec681cc06f1ad96644bde2cdc60440d8be9952f0ee0f84f7937210f46fbb21d7"
+  },
+  {
+   "id": "blockui",
+   "title": "Block UI",
+   "modids": [
+    "blockui"
+   ],
+   "version": "1.0.212-1.21.1-snapshot",
+   "source": "curseforge",
+   "project_id": 522992,
+   "file_id": 9137005,
+   "page": "https://www.curseforge.com/minecraft/mc-mods/blockui",
+   "url": "https://www.curseforge.com/api/v1/mods/522992/files/9137005/download",
+   "file": "blockui-1.0.212-1.21.1-snapshot.jar",
+   "size": 468141,
+   "sha512": "defaae595ade0f82e4be5f426978b71cbe9e7a84301f8f8e4e096581b8aefe3b053d8f5e6e0ee55844c3d4e07f3db781e70aab4663fd222a61e20c30f66cd3a3"
+  },
+  {
+   "id": "borninchaos",
+   "title": "Born in Chaos",
+   "modids": [
+    "born_in_chaos_v1",
+    "geckolib",
+    "jei"
+   ],
+   "version": "1.7.6",
+   "source": "modrinth",
+   "project_id": "1kcHy4de",
+   "version_id": "ttcWWp3r",
+   "url": "https://cdn.modrinth.com/data/1kcHy4de/versions/ttcWWp3r/born_in_chaos_%5BNeoforge%5D_1.21.1_1.7.6.jar",
+   "file": "born_in_chaos_[Neoforge]_1.21.1_1.7.6.jar",
+   "size": 11842184,
+   "sha512": "69310fffb1d60f27c75ece2bf2f6feb06f9b364cd772917544fad06cacf24b195f838c6fc3807ca8d5ae84675fb08db59179ced4d18de71b9b7d8ddabe4b0fe7"
+  },
+  {
+   "id": "ct-overhaul-village",
+   "title": "ChoiceTheorem's Overhauled Village",
+   "modids": [
+    "ctov",
+    "lithostitched"
+   ],
+   "version": "3.6.4",
+   "source": "modrinth",
+   "project_id": "fgmhI8kH",
+   "version_id": "hJfyJvWt",
+   "url": "https://cdn.modrinth.com/data/fgmhI8kH/versions/hJfyJvWt/%5Bneoforge%5Dctov-1.21.1-3.6.4.jar",
+   "file": "[neoforge]ctov-1.21.1-3.6.4.jar",
+   "size": 7239618,
+   "sha512": "5e8666e25e280d619a1a8c74d35918fcfe9642416bf7c4d546284467d6ba080bd026893e9e4761ce98a1fb8395b2dcfdbdc51412263d069f6db1a3ec76bbfaa8"
+  },
+  {
+   "id": "cloth-config",
+   "title": "Cloth Config API",
+   "modids": [
+    "cloth_config"
+   ],
+   "version": "15.0.166+neoforge",
+   "source": "modrinth",
+   "project_id": "9s6osm5g",
+   "version_id": "hKRoaPL6",
+   "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/hKRoaPL6/cloth-config-15.0.166-neoforge.jar",
+   "file": "cloth-config-15.0.166-neoforge.jar",
+   "size": 1164704,
+   "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac"
+  },
+  {
+   "id": "cristel-lib",
+   "title": "Cristel Lib",
+   "modids": [
+    "cristellib",
+    "t_and_t",
+    "expanded_ecosphere"
+   ],
+   "version": "neoforge-1.21.1-3.1.7",
+   "source": "modrinth",
+   "project_id": "cl223EMc",
+   "version_id": "Sduz0AWP",
+   "url": "https://cdn.modrinth.com/data/cl223EMc/versions/Sduz0AWP/cristellib-neoforge-1.21.1-3.1.7.jar",
+   "file": "cristellib-neoforge-1.21.1-3.1.7.jar",
+   "size": 583525,
+   "sha512": "6d21ceb6cd91e63a248251ded3812208ed5ea4f36abb11e8c6e16aa119a95b0e714f59ec7689ae1b1248c9831e5e3e63aa681aa7dfa9b220d93741118466cbd6"
+  },
+  {
+   "id": "curios",
+   "title": "Curios API",
+   "modids": [
+    "curios"
+   ],
+   "version": "9.6.1+1.21.1",
+   "source": "base",
+   "url": null,
+   "file": "curios-neoforge-9.6.1-1.21.1.jar",
+   "size": 411934,
+   "sha512": "da2b98fac6c9c01cddbc37e35392f9ba4ef430b580549297bfbff2f04632d31b63da66f5db281e28bc7828f7a0f31672c0a71008ac8f2f530fe43e78ae0c4bc0"
+  },
+  {
+   "id": "domum-ornamentum",
+   "title": "Domum Ornamentum",
+   "modids": [
+    "domum_ornamentum"
+   ],
+   "version": "1.0.237-snapshot",
+   "source": "curseforge",
+   "project_id": 527361,
+   "file_id": 9394376,
+   "page": "https://www.curseforge.com/minecraft/mc-mods/domum-ornamentum",
+   "url": "https://www.curseforge.com/api/v1/mods/527361/files/9394376/download",
+   "file": "domum-ornamentum-1.0.237-snapshot-main.jar",
+   "size": 1151617,
+   "sha512": "f0d56073a6053ff1318701ec1b9bfcb5aae40be658ec6e7cb4211613dfb170288e4cf408c8ff676d5369bf3789492d1a629ba8736422ee8d2fb9fa0d019e9d60"
+  },
+  {
+   "id": "dmr",
+   "title": "Dragon Mounts Remastered",
+   "modids": [
+    "dmr",
+    "geckolib"
+   ],
+   "version": "1.9.2",
+   "source": "modrinth",
+   "project_id": "DUx05jFK",
+   "version_id": "k5zQJ1Hr",
+   "url": "https://cdn.modrinth.com/data/DUx05jFK/versions/k5zQJ1Hr/Dragon%20Mounts%20Remastered-1.21.1-1.9.2.jar",
+   "file": "Dragon Mounts Remastered-1.21.1-1.9.2.jar",
+   "size": 1308509,
+   "sha512": "90bd999d0378d24312a13bc0f44c45f9d756c5637684ddde688f0ba5ee5724f654eca11c19098c0b61b83374b88f9804283d10a3a38a5e36bfc91540f6b5c079"
+  },
+  {
+   "id": "entity-model-features",
+   "title": "Entity Model Features (EMF)",
+   "modids": [
+    "entity_model_features",
+    "entity_texture_features"
+   ],
+   "version": "3.3.12",
+   "source": "base",
+   "url": null,
+   "file": "entity_model_features-3.3.12-1.21-neoforge.jar",
+   "size": 656382,
+   "sha512": "b18bde755c6719c62579d65c96e6e768c99b25fba9f987dc843b2a64ce4d713ba2f8151da4a98efe76d854550f40356ac4fdfa952568cf1fb11771353dfc70e8"
+  },
+  {
+   "id": "entity-texture-features",
+   "title": "Entity Texture Features (ETF)",
+   "modids": [
+    "entity_texture_features"
+   ],
+   "version": "7.2.7",
+   "source": "base",
+   "url": null,
+   "file": "entity_texture_features-7.2.7-1.21-neoforge.jar",
+   "size": 811876,
+   "sha512": "eca787ad7c15819f9cb14e29a3748b49d0d2a6af01e3a18295293ccacac636090bf71d6756ac640b81f5079f21814e306493f6b94be35e6b8cef198363ecb337"
+  },
+  {
+   "id": "epic-knights-shields-armor-and-weapons",
+   "title": "Epic Knights: Shields Armor and Weapons",
+   "modids": [
+    "magistuarmory",
+    "architectury",
+    "cloth_config",
+    "epicfight"
+   ],
+   "version": "10.17",
+   "source": "modrinth",
+   "project_id": "L6jvzao4",
+   "version_id": "Pzhaw0LB",
+   "url": "https://cdn.modrinth.com/data/L6jvzao4/versions/Pzhaw0LB/epic-knights-1.21.1-neoforge-10.17.jar",
+   "file": "epic-knights-1.21.1-neoforge-10.17.jar",
+   "size": 2818926,
+   "sha512": "919f421c39b0d23ea0b80fcc87e1ce07ae5fbbf060919c7c7456eb0f00aa8487130e9a2512a8d160f6a694bd3b7616b11df494cae44e09e98f69d0fa5fc645fe"
+  },
+  {
+   "id": "explorify",
+   "title": "Explorify",
+   "modids": [
+    "explorify"
+   ],
+   "version": "v1.6.6",
+   "source": "modrinth",
+   "project_id": "HSfsxuTo",
+   "version_id": "oyrAnNG8",
+   "url": "https://cdn.modrinth.com/data/HSfsxuTo/versions/oyrAnNG8/Explorify%20v1.6.6.mod.jar",
+   "file": "Explorify v1.6.6.mod.jar",
+   "size": 775401,
+   "sha512": "d4368c83b493c6fcf9b489cd91b4d1e468d695d099d9df3845a6fcee07ef58dc35074557d0108627b98c9941b1e6a6c0bcdbbcd121e8915514a21b91e9d38530"
+  },
+  {
+   "id": "farmers-delight",
+   "title": "Farmer's Delight",
+   "modids": [
+    "farmersdelight",
+    "crafttweaker"
+   ],
+   "version": "1.21.1-1.3.4",
+   "source": "modrinth",
+   "project_id": "R2OftAxM",
+   "version_id": "XTVZDOol",
+   "url": "https://cdn.modrinth.com/data/R2OftAxM/versions/XTVZDOol/FarmersDelight-1.21.1-1.3.4.jar",
+   "file": "FarmersDelight-1.21.1-1.3.4.jar",
+   "size": 3160490,
+   "sha512": "1f6f8796469f747cff36f477b4f589a3d69613882399f9ee7f86db36c7bca9aa4828731f43db15dc6c7f5a4c1bbe3d4092a232e8cef010b09cec0581848fda90"
+  },
+  {
+   "id": "ferritecore",
+   "title": "FerriteCore",
+   "modids": [
+    "ferritecore"
+   ],
+   "version": "7.0.3",
+   "source": "base",
+   "url": null,
+   "file": "ferritecore-7.0.3-neoforge.jar",
+   "size": 121559,
+   "sha512": "19af89a2075bb10a63884fa853ebf84b02c79dc3242430ecdad056fd764fdcde367a7303276b329df01b0736e2ef264c5d80c7dc92c6aebd244f556a230bb417"
+  },
+  {
+   "id": "forgified-fabric-api",
+   "title": "Forgified Fabric API",
+   "modids": [
+    "fabric_api",
+    "forgified_fabric_api"
+   ],
+   "version": "0.116.15+2.3.6+1.21.1",
+   "source": "modrinth",
+   "project_id": "Aqlf1Shp",
+   "version_id": "C4eskNuR",
+   "url": "https://cdn.modrinth.com/data/Aqlf1Shp/versions/C4eskNuR/forgified-fabric-api-0.116.15%2B2.3.6%2B1.21.1.jar",
+   "file": "forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar",
+   "size": 5612888,
+   "sha512": "470ae4e8569484e6942a2f7e09a37ae58a58e0ad44f49f0d483db88024db19d41bfac3c68221c38623829871ade9d89bc5aa31cf0e682e798b2f9029b808011d"
+  },
+  {
+   "id": "fragmentum",
+   "title": "Fragmentum",
+   "modids": [
+    "fragmentum"
+   ],
+   "version": "5.6.0",
+   "source": "modrinth",
+   "project_id": "49C5QgTK",
+   "version_id": "7eF6sqOL",
+   "url": "https://cdn.modrinth.com/data/49C5QgTK/versions/7eF6sqOL/fragmentum-5.6.0%2B1.21.1-neoforge.jar",
+   "file": "fragmentum-5.6.0+1.21.1-neoforge.jar",
+   "size": 8066262,
+   "sha512": "08705dad6f71a55b6d87dc16894c8400b7c7a8435cd12cd91581360c49d9657ef2b65f67d65380147d6312ed03ce8875c91f70d06caafe4fd7879c9d6d0d29d6"
+  },
+  {
+   "id": "fresh-player-port",
+   "title": "Fresh Player Port",
+   "modids": [
+    "freshplayerport",
+    "playeranimator"
+   ],
+   "version": "0.1.1",
+   "source": "base",
+   "url": null,
+   "file": "fresh-player-port-neoforge-1.21.1-0.1.1-full.jar",
+   "size": 51765,
+   "sha512": "dc6a32cee1222767260a81a2580a26c16b4c87acc719ef6b31aede53cf58c10969435083f45ae2903f3c56436194cf47a235591303302f7b5b873c87a9478340"
+  },
+  {
+   "id": "fresh-touch",
+   "title": "Fresh Touch",
+   "modids": [
+    "touch_n_motion",
+    "freshplayerport"
+   ],
+   "version": "1.0.5-fpp.3",
+   "source": "base",
+   "url": null,
+   "file": "fresh-touch-neoforge-1.21.1-1.0.5-fpp.3 (2).jar",
+   "size": 1189016,
+   "sha512": "1d79fc6c524ee353089e27c2343741390e0c93a19076be879b1bf4155fe45a7d573fd98a9a5ac80d4d6c62d688bc351175e1018f07ccb9ce82caf9ff2bacdc11"
+  },
+  {
+   "id": "frierenvoid",
+   "title": "Frieren Void",
+   "modids": [
+    "frierenvoid",
+    "irons_spellbooks",
+    "playeranimator"
+   ],
+   "version": "1.11.7",
+   "source": "base",
+   "url": null,
+   "file": "frierenvoid-1.21.1-neoforge-1.11.7.jar",
+   "size": 1699754,
+   "sha512": "26ce547e3e8adbb96f21637062a659de36f7273b14a822b85e09016071882b2d70962a145195508357aa96dd5d5ce83e6f07f95e0defdbb65d8f180f142efff2"
+  },
+  {
+   "id": "frieren",
+   "title": "Frieren: Beyond Journey's End (наш мод)",
+   "modids": [
+    "frieren",
+    "irons_spellbooks",
+    "frierenvoid",
+    "playeranimator"
+   ],
+   "version": "1.5.0-beta.17",
+   "source": "github-release",
+   "url": "https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.17/frieren-1.5.0-beta.17.jar",
+   "file": "frieren-1.5.0-beta.17.jar",
+   "size": 468979,
+   "sha512": "d6ef0307f67bd7a0b0aeaf55f1f6e75a88d1cdc61e2029b85448bd195188053131cc070dcbaf7f2171ed93aeba521d0c1118e2d2f94133baf0575f6a161c4b44"
+  },
+  {
+   "id": "ftb-library",
+   "title": "FTB Library",
+   "modids": [
+    "ftblibrary",
+    "architectury",
+    "ftbxmodcompat"
+   ],
+   "version": "2101.1.41",
+   "source": "ftb-maven",
+   "url": "https://maven.ftb.dev/releases/dev/ftb/mods/ftb-library-neoforge/2101.1.41/ftb-library-neoforge-2101.1.41.jar",
+   "file": "ftb-library-neoforge-2101.1.41.jar",
+   "size": 1709635,
+   "sha512": "aa924709204103a4bd60186e463d0172448c8f4806eb8799bf6facb80d98e9987581df50865033c9e7423d495836509e2b9ef7a9e5800480e0c02d3d4218820c"
+  },
+  {
+   "id": "ftb-quests",
+   "title": "FTB Quests",
+   "modids": [
+    "ftbquests",
+    "architectury",
+    "ftblibrary",
+    "ftbteams",
+    "ftbxmodcompat"
+   ],
+   "version": "2101.1.41",
+   "source": "ftb-maven",
+   "url": "https://maven.ftb.dev/releases/dev/ftb/mods/ftb-quests-neoforge/2101.1.41/ftb-quests-neoforge-2101.1.41.jar",
+   "file": "ftb-quests-neoforge-2101.1.41.jar",
+   "size": 1748472,
+   "sha512": "50646e727f26f74ec7a2f4cc36a4aea443cf563cab63af9800edc29c2c6b39c57107ccbb2b321707d8051f91c47d4b1d70ce0b80810c7f967bcdcf554a042731"
+  },
+  {
+   "id": "ftb-teams",
+   "title": "FTB Teams",
+   "modids": [
+    "ftbteams",
+    "architectury",
+    "ftblibrary"
+   ],
+   "version": "2101.1.12",
+   "source": "curseforge",
+   "project_id": 404468,
+   "file_id": 9434081,
+   "page": "https://www.curseforge.com/minecraft/mc-mods/ftb-teams-forge",
+   "url": "https://www.curseforge.com/api/v1/mods/404468/files/9434081/download",
+   "file": "ftb-teams-neoforge-2101.1.12.jar",
+   "size": 308430,
+   "sha512": "c2c8853615c1ec97e0ace07c320db8f0ad4a18c59746e1d30c86f7af0e6ad36d9bbfe0ca6a365aa63d29244e1690323296fb29d99a38bab97e2c19181a57e376"
+  },
+  {
+   "id": "fzzy-config",
+   "title": "Fzzy Config",
+   "modids": [
+    "fzzy_config",
+    "kotlinforforge"
+   ],
+   "version": "0.7.7+fix1+1.21+neoforge",
+   "source": "modrinth",
+   "project_id": "hYykXjDp",
+   "version_id": "jRuOkBAG",
+   "url": "https://cdn.modrinth.com/data/hYykXjDp/versions/jRuOkBAG/fzzy_config-0.7.7%2Bfix1%2B1.21%2Bneoforge.jar",
+   "file": "fzzy_config-0.7.7+fix1+1.21+neoforge.jar",
+   "size": 2392720,
+   "sha512": "7ea074ac2bee3471a213ed6e55d3beafded16631ea517ecbc6711324f6af82b697c9d391aaadcefff67eda13d5dcc2bfb5011373c73a7015761060b6d89cf15c"
+  },
+  {
+   "id": "geckolib",
+   "title": "GeckoLib 4",
+   "modids": [
+    "geckolib",
+    "geckoanimfix"
+   ],
+   "version": "4.9.6",
+   "source": "base",
+   "url": null,
+   "file": "geckolib-neoforge-1.21.1-4.9.6.jar",
+   "size": 639024,
+   "sha512": "71c0a40068fcaeae30d22aae098de107a50d3584aac38f38e0479bd299e7bc1529c8bbdcf1176a7b92ed95fb841e636f07afeb41ab205a5e9ee857231409cf33"
+  },
+  {
+   "id": "glitchcore",
+   "title": "GlitchCore",
+   "modids": [
+    "glitchcore"
+   ],
+   "version": "2.1.0.2",
+   "source": "base",
+   "url": null,
+   "file": "GlitchCore-neoforge-1.21.1-2.1.0.2.jar",
+   "size": 90717,
+   "sha512": "7a009ed163d03536fdfaee7b37cb1ec3073204dffcb06a683369aa88da8dbc3780b0ac69d466bb32a3ad9394c97b698d0fda676e1b4dd4edfc50ac5aa2283c32"
+  },
+  {
+   "id": "irons-lib",
+   "title": "Iron's Library",
+   "modids": [
+    "irons_lib",
+    "geckolib",
+    "irons_patreon_lib"
+   ],
+   "version": "1.21.1-2.4.0",
+   "source": "base",
+   "url": null,
+   "file": "irons_lib-1.21.1-2.4.0.jar",
+   "size": 490729,
+   "sha512": "14684a193da8f796e2395d203ea690b13b7537468e02836d8b90a56e71caed273a19a72eee066a370b514f81b84c302e8b4f008991e17f5d00ad4b906b5c9d2d"
+  },
+  {
+   "id": "irons-spellbooks",
+   "title": "Iron's Spells 'n Spellbooks",
+   "modids": [
+    "irons_spellbooks",
+    "geckolib",
+    "playeranimator",
+    "curios",
+    "irons_lib"
+   ],
+   "version": "1.21.1-3.16.4",
+   "source": "base",
+   "url": null,
+   "file": "irons_spellbooks-1.21.1-3.16.4.jar",
+   "size": 13900016,
+   "sha512": "05309957ea3fee35c337b001b8a6d9d457a2d299f1c36ab376de18fae10a8d7ae61688b0a746ddde15667bab532627999e7c8ae140f23e9af721c4a0e642d957"
+  },
+  {
+   "id": "kotlin-for-forge",
+   "title": "Kotlin for Forge",
+   "modids": [
+    "kotlin-for-forge"
+   ],
+   "version": "5.13.0",
+   "source": "modrinth",
+   "project_id": "ordsPcFz",
+   "version_id": "9ZlVvei8",
+   "url": "https://cdn.modrinth.com/data/ordsPcFz/versions/9ZlVvei8/kotlinforforge-5.13.0-all.jar",
+   "file": "kotlinforforge-5.13.0-all.jar",
+   "size": 7364729,
+   "sha512": "64a26f73e3299ad09b350d3421e3f97a5ccd158d1936fb50fc57f3c88bf6fd33814568bf43a0886f79ada4be65d65d232d9e20a901833150ec5b89a01c46d459"
+  },
+  {
+   "id": "l_enders-cataclysm",
+   "title": "L_Ender's Cataclysm",
+   "modids": [
+    "cataclysm",
+    "curios",
+    "lionfishapi"
+   ],
+   "version": "3.33",
+   "source": "modrinth",
+   "project_id": "46KJle7n",
+   "version_id": "PsPYpoCC",
+   "url": "https://cdn.modrinth.com/data/46KJle7n/versions/PsPYpoCC/L_Ender%27s%20Cataclysm%201.21.1-3.33.jar",
+   "file": "L_Ender's Cataclysm 1.21.1-3.33.jar",
+   "size": 73375667,
+   "sha512": "289f6e8364a6e432f34803a47cff8381899a1df0fdc675170323b43fd1c09579b1320d8b4e0de5df65c609b738d450c13c89e240d6d79f607888da26b7724947"
+  },
+  {
+   "id": "lionfish-api",
+   "title": "Lionfish-API",
+   "modids": [
+    "lionfishapi"
+   ],
+   "version": "3.1",
+   "source": "modrinth",
+   "project_id": "FoVacERa",
+   "version_id": "fTRMVgyZ",
+   "url": "https://cdn.modrinth.com/data/FoVacERa/versions/fTRMVgyZ/lionfishapi-3.1.jar",
+   "file": "lionfishapi-3.1.jar",
+   "size": 91596,
+   "sha512": "fdd90f19d0424c3a837111291d6ac1547d62cbcedd43b74d3a8946912f9c5212a5ea239a6969eccf678289bcb77cbb9a937db01fdaf60e57826f9a99893d19cb"
+  },
+  {
+   "id": "lithium",
+   "title": "Lithium",
+   "modids": [
+    "lithium"
+   ],
+   "version": "0.15.4+mc1.21.1",
+   "source": "base",
+   "url": null,
+   "file": "lithium-neoforge-0.15.4+mc1.21.1.jar",
+   "size": 774220,
+   "sha512": "2735da2088b88a8bdcd4ad02a2b6fffbfd3925557cefd4fa54b5477dfb9e582ea7f521300c060f57dff1325dd21bff276b7333363ad3371ed6893e3de9eca9cd"
+  },
+  {
+   "id": "lithostitched",
+   "title": "Lithostitched",
+   "modids": [
+    "lithostitched",
+    "apollib"
+   ],
+   "version": "1.8.1-neoforge-21.1",
+   "source": "modrinth",
+   "project_id": "XaDC71GB",
+   "version_id": "cZu4cHY3",
+   "url": "https://cdn.modrinth.com/data/XaDC71GB/versions/cZu4cHY3/lithostitched-1.8.1-neoforge-21.1.jar",
+   "file": "lithostitched-1.8.1-neoforge-21.1.jar",
+   "size": 1023751,
+   "sha512": "6c02b8b269269d5aa84cb03bf824a1b5d52838e806c2fec8727eb4049925592dac9bb65c996858751fbb722f22ac59c4be09860e1f01e8f7b97c95be3faf7a57"
+  },
+  {
+   "id": "minecolonies",
+   "title": "MineColonies",
+   "modids": [
+    "minecolonies",
+    "structurize",
+    "blockui",
+    "jei",
+    "domum_ornamentum",
+    "journeymap",
+    "dynamictrees"
+   ],
+   "version": "1.1.1445-1.21.1-snapshot",
+   "source": "curseforge",
+   "project_id": 245506,
+   "file_id": 10125844,
+   "page": "https://www.curseforge.com/minecraft/mc-mods/minecolonies",
+   "url": "https://www.curseforge.com/api/v1/mods/245506/files/10125844/download",
+   "file": "minecolonies-1.1.1445-1.21.1-snapshot.jar",
+   "size": 77966772,
+   "sha512": "dfea6d6c75cf248f4113c55604897d7ceed733d19a0b1ba4ec36eb1c19a1b54e99be9948c639fd5b60169b0a18c729d0bfd50bf8adb087778c881d232d50fe50"
+  },
+  {
+   "id": "moogs-structure-lib",
+   "title": "Moog's Structure Lib (moogs_structures)",
+   "modids": [
+    "moogs_structures"
+   ],
+   "version": "4.1.1-neoforge-1.21.1",
+   "source": "modrinth",
+   "project_id": "1oUDhxuy",
+   "version_id": "lS90J0dm",
+   "url": "https://cdn.modrinth.com/data/1oUDhxuy/versions/lS90J0dm/MoogsStructureLib-neoforge-1.21.1-4.1.1.jar",
+   "file": "MoogsStructureLib-neoforge-1.21.1-4.1.1.jar",
+   "size": 1185512,
+   "sha512": "3b4b40300775ef3e66fcf2053090fa7b50878bcd7ce3b0415e6f6b36248a274b367b1cb0885f21777492ea0e00aca18a4d50cf00053f7a2c5fa7a3904b0954a7"
+  },
+  {
+   "id": "mowzies-mobs",
+   "title": "Mowzie's Mobs",
+   "modids": [
+    "mowziesmobs",
+    "geckolib"
+   ],
+   "version": "1.8.2",
+   "source": "modrinth",
+   "project_id": "BFbX9xcm",
+   "version_id": "xgAXTl17",
+   "url": "https://cdn.modrinth.com/data/BFbX9xcm/versions/xgAXTl17/mowziesmobs-1.21.1-1.8.2.jar",
+   "file": "mowziesmobs-1.21.1-1.8.2.jar",
+   "size": 36042925,
+   "sha512": "ab10d2f759df613d5094bac26c5a8bbe144786699018f7e4ae027fc4a86632aa7f96206f2c8be9970338eadef42539614a19b41d0d70b6216c3ed1c4c4421f0a"
+  },
+  {
+   "id": "moogs-voyager-structures",
+   "title": "MVS - Moog's Voyager Structures",
+   "modids": [
+    "moogs_structures"
+   ],
+   "version": "5.2.1",
+   "source": "modrinth",
+   "project_id": "OQAgZMH1",
+   "version_id": "HR51fyq3",
+   "url": "https://cdn.modrinth.com/data/OQAgZMH1/versions/HR51fyq3/MoogsVoyagerStructures-universal-1.21-5.2.1.jar",
+   "file": "MoogsVoyagerStructures-universal-1.21-5.2.1.jar",
+   "size": 2346700,
+   "sha512": "62709546b44966bd3e1ace4d2659c1852af0db2c74a5bd02ec8883e88b41867aeccac13aee0d7f27ef5106d071fda73397e7c42dc77ec85653a8245407458c09"
+  },
+  {
+   "id": "olafs-relatively-placed-blocks",
+   "title": "Olafs Relatively Placed Blocks",
+   "modids": [
+    "relativeblocks"
+   ],
+   "version": "2.0.2",
+   "source": "modrinth",
+   "project_id": "ev5ltlL2",
+   "version_id": "XFV9v3zt",
+   "url": "https://cdn.modrinth.com/data/ev5ltlL2/versions/XFV9v3zt/olafsrelativeblocks-2.0.2%2Bmc1.21.1.jar",
+   "file": "olafsrelativeblocks-2.0.2+mc1.21.1.jar",
+   "size": 135451,
+   "sha512": "b0eb0b9f06a7a0a132e1f8f5de163d33c96c82d147a4f05ab60ce4d025429ef2ab7cb17a151b33334cfe4acb90c494738e35f6dbcaf1fbd56d077c0948bb85fb",
+   "note": "Fabric-only; запускается на NeoForge через Sinytra Connector + Forgified Fabric API"
+  },
+  {
+   "id": "paxi",
+   "title": "Paxi",
+   "modids": [
+    "paxi",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-5.1.3",
+   "source": "modrinth",
+   "project_id": "CU0PAyzb",
+   "version_id": "CLZfFbCx",
+   "url": "https://cdn.modrinth.com/data/CU0PAyzb/versions/CLZfFbCx/Paxi-1.21.1-NeoForge-5.1.3.jar",
+   "file": "Paxi-1.21.1-NeoForge-5.1.3.jar",
+   "size": 102980,
+   "sha512": "ed6a33eb9a4ac6ce4dd0cd03a45aba6068536121ab89cd4040d8c53964d59a7a8ceaee2f3bae13a3df3813eaf8d4fc4f82883e28ac4577b53aa26b750a181699"
+  },
+  {
+   "id": "playeranimator",
+   "title": "Player Animation Library",
+   "modids": [
+    "playeranimator"
+   ],
+   "version": "2.0.4+1.21.1",
+   "source": "base",
+   "url": null,
+   "file": "player-animation-lib-forge-2.0.4+1.21.1.jar",
+   "size": 203149,
+   "sha512": "fc00450fb6c95ec1779021bdc726122dacb5915c6baddaacc981cd221b01b8db35f2a0dfde5d6fa6766d877266dc82f58854f571ea53cc5c4d468b80e1548a5f"
+  },
+  {
+   "id": "regions-unexplored",
+   "title": "Regions Unexplored",
+   "modids": [
+    "regions_unexplored",
+    "lithostitched",
+    "apollib"
+   ],
+   "version": "0.6.3-neoforge-21.1",
+   "source": "modrinth",
+   "project_id": "Tkikq67H",
+   "version_id": "M9SMxdTX",
+   "url": "https://cdn.modrinth.com/data/Tkikq67H/versions/M9SMxdTX/regions-unexplored-0.6.3-neoforge-21.1.jar",
+   "file": "regions-unexplored-0.6.3-neoforge-21.1.jar",
+   "size": 6641783,
+   "sha512": "744b7c37cfc7613c0c5f8507a309f61adcb117ab4ac1c572ea7b167fa7bc64d6ab0096ef7a1f0be7d33c0614cf01f76b88f25cf35936040938930c82c8f42501"
+  },
+  {
+   "id": "sereneseasons",
+   "title": "Serene Seasons",
+   "modids": [
+    "sereneseasons",
+    "glitchcore"
+   ],
+   "version": "10.1.0.9",
+   "source": "base",
+   "url": null,
+   "file": "SereneSeasons-neoforge-1.21.1-10.1.0.9.jar",
+   "size": 163020,
+   "sha512": "a85209de65af7999b29af850e05ad3a045c208a005ec3a7e4e66a58f1c9d90fda501ba80a6245209a4aad856ee053c21c4f679efe8c02981746e907915e31fe1"
+  },
+  {
+   "id": "simply-swords",
+   "title": "Simply Swords",
+   "modids": [
+    "simplyswords",
+    "architectury",
+    "fzzy_config",
+    "simplytooltips"
+   ],
+   "version": "1.70.2-1.21.1",
+   "source": "modrinth",
+   "project_id": "bK3Ubu9p",
+   "version_id": "nS0Yahr5",
+   "url": "https://cdn.modrinth.com/data/bK3Ubu9p/versions/nS0Yahr5/simplyswords-neoforge-1.70.2-1.21.1.jar",
+   "file": "simplyswords-neoforge-1.70.2-1.21.1.jar",
+   "size": 16282660,
+   "sha512": "9a231c0068318e7f62e3d5dfd81660b3f8efdcae9bcf83cfc3637c897fed29aac1941ef8007e8b29f0badfdce0c8047cfb73cd1ea486f25c69197384adfc8dcd"
+  },
+  {
+   "id": "simply-tooltips",
+   "title": "Simply Tooltips",
+   "modids": [
+    "simplytooltips",
+    "architectury",
+    "fzzy_config"
+   ],
+   "version": "0.1.5",
+   "source": "modrinth",
+   "project_id": "6avVoBVB",
+   "version_id": "Zb6dytvm",
+   "url": "https://cdn.modrinth.com/data/6avVoBVB/versions/Zb6dytvm/SimplyTooltips-neoforge-0.1.5.jar",
+   "file": "SimplyTooltips-neoforge-0.1.5.jar",
+   "size": 5512986,
+   "sha512": "7be6beb5f72c03b7c9f44568c11577f2ba50aec8d16af34d860294718cd2ab550691a8e82756d96c6f0bdd1111e2de8aa68db970c5762be659ad4aec69940ebd"
+  },
+  {
+   "id": "connector",
+   "title": "Sinytra Connector",
+   "modids": [
+    "connector"
+   ],
+   "version": "2.0.0-beta.17+1.21.1",
+   "source": "modrinth",
+   "project_id": "u58R1TMW",
+   "version_id": "IITF0PRC",
+   "url": "https://cdn.modrinth.com/data/u58R1TMW/versions/IITF0PRC/connector-2.0.0-beta.17%2B1.21.1-full.jar",
+   "file": "connector-2.0.0-beta.17+1.21.1-full.jar",
+   "size": 4573244,
+   "sha512": "cb92b662047208792e61191d372d1e255766200406c35769007101f8c578c1018938610c3b90352afd93ec42d7963acf3607e35c50e669df50ac85d7c5529560"
+  },
+  {
+   "id": "sodium",
+   "title": "Sodium",
+   "modids": [
+    "sodium",
+    "embeddium",
+    "iris",
+    "iceberg",
+    "veil",
+    "simplebedrockmodel"
+   ],
+   "version": "0.8.15+mc1.21.1",
+   "source": "base",
+   "url": null,
+   "file": "sodium-neoforge-0.8.15+mc1.21.1.jar",
+   "size": 1298426,
+   "sha512": "6908e26136de93527135ac8985e2db6908a44f4d6177caae384a435a9cc1ca5f8f9bea8caa074ccee683284c5ee3512d30129011ae990eebacdab7a5ef8715a4"
+  },
+  {
+   "id": "spartan-weaponry-reborn",
+   "title": "Spartan Weaponry Reborn",
+   "modids": [
+    "spartanweaponry"
+   ],
+   "version": "3.1.0+neoforge",
+   "source": "modrinth",
+   "project_id": "Ol439igP",
+   "version_id": "ks7jeEc4",
+   "url": "https://cdn.modrinth.com/data/Ol439igP/versions/ks7jeEc4/spartan-weaponry-reborn-3.1.0%2Bmc1.21.1-neoforge.jar",
+   "file": "spartan-weaponry-reborn-3.1.0+mc1.21.1-neoforge.jar",
+   "size": 2409651,
+   "sha512": "8c592cf567a315d8c1610402672ad2e8e1e5baa750c978c97021f0809d02e9959f8694ae2eb39ad576f25e8685fd9e5ba4a5e52d8563f611235b3ec8e0811a39"
+  },
+  {
+   "id": "structurize",
+   "title": "Structurize",
+   "modids": [
+    "structurize",
+    "blockui",
+    "domum_ornamentum"
+   ],
+   "version": "1.0.840-1.21.1",
+   "source": "curseforge",
+   "project_id": 298744,
+   "file_id": 9680037,
+   "page": "https://www.curseforge.com/minecraft/mc-mods/structurize",
+   "url": "https://www.curseforge.com/api/v1/mods/298744/files/9680037/download",
+   "file": "structurize-1.0.840-1.21.1.jar",
+   "size": 1064831,
+   "sha512": "4628b6d2a2df295f3e63331b5e27ba400fb4b0e5e18a74f7c1bd9536fc79d4c4f277712a3ee9e45f7723abf5382d97871bf275d82fd882d94c4f2f42a90495cd"
+  },
+  {
+   "id": "tectonic",
+   "title": "Tectonic",
+   "modids": [
+    "tectonic",
+    "apollib"
+   ],
+   "version": "3.0.28-neoforge-21.1",
+   "source": "modrinth",
+   "project_id": "lWDHr9jE",
+   "version_id": "n4iyW7aB",
+   "url": "https://cdn.modrinth.com/data/lWDHr9jE/versions/n4iyW7aB/tectonic-3.0.28-neoforge-21.1.jar",
+   "file": "tectonic-3.0.28-neoforge-21.1.jar",
+   "size": 451757,
+   "sha512": "e07b9cb54f078b7bf74c925c5cebd6643f0b4c210b8f94474e68659b69468ece7d61432f70eafe7abaa1dfa798e4638aad297987c121dc127588c2623b7f7a81"
+  },
+  {
+   "id": "terrablender",
+   "title": "TerraBlender",
+   "modids": [
+    "terrablender"
+   ],
+   "version": "4.1.0.8",
+   "source": "modrinth",
+   "project_id": "kkmrDlKT",
+   "version_id": "6e8GCrLb",
+   "url": "https://cdn.modrinth.com/data/kkmrDlKT/versions/6e8GCrLb/TerraBlender-neoforge-1.21.1-4.1.0.8.jar",
+   "file": "TerraBlender-neoforge-1.21.1-4.1.0.8.jar",
+   "size": 120365,
+   "sha512": "9d4b2a1be5139c0fb2fad92ed21805b17d9e83b6ea48e637e018bb14063c1823a206390755dbfe8d025c20fd62ac11cdd84db53ddb956dabaeda01bff57bac50"
+  },
+  {
+   "id": "terralith",
+   "title": "Terralith",
+   "modids": [
+    "lithostitched",
+    "lithostitched",
+    "terralith"
+   ],
+   "version": "2.6.2",
+   "source": "modrinth",
+   "project_id": "8oi3bsk5",
+   "version_id": "IY93YaEe",
+   "url": "https://cdn.modrinth.com/data/8oi3bsk5/versions/IY93YaEe/Terralith_1.21.1_v2.6.2_Neoforge.jar",
+   "file": "Terralith_1.21.1_v2.6.2_Neoforge.jar",
+   "size": 2814865,
+   "sha512": "35298f1682567f63dc16658b04cee5498b30819f1c05f9712b4480d7f5eb17059db3b13ab14f81a05fe257149d11ced2cce2030d3727c1747edd8657c53e2a85"
+  },
+  {
+   "id": "the-graveyard-fabric",
+   "title": "The Graveyard (Fabric/Neoforge)",
+   "modids": [
+    "graveyard",
+    "geckolib",
+    "villagertradingplus"
+   ],
+   "version": "4.0.1+mc1.21.1-neoforge",
+   "source": "modrinth",
+   "project_id": "QivVPB8W",
+   "version_id": "cA7hmRfp",
+   "url": "https://cdn.modrinth.com/data/QivVPB8W/versions/cA7hmRfp/graveyard-NEOFORGE-4.0.1%2Bmc1.21.1.jar",
+   "file": "graveyard-NEOFORGE-4.0.1+mc1.21.1.jar",
+   "size": 11033538,
+   "sha512": "32eb4da37ee7fcfecb1bcde3ed607b20183ea04f925b39451b86f2df1ae628e1d3cf2fe543ca88d5db63a9700cd4c59b80c095f2c99697620435d11ce4533181"
+  },
+  {
+   "id": "twilightforest",
+   "title": "The Twilight Forest",
+   "modids": [
+    "twilightforest"
+   ],
+   "version": "4.8.3345",
+   "source": "curseforge",
+   "project_id": 227639,
+   "file_id": 7797302,
+   "page": "https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest",
+   "url": "https://www.curseforge.com/api/v1/mods/227639/files/7797302/download",
+   "file": "twilightforest-1.21.1-4.8.3345-universal.jar",
+   "size": 27154121,
+   "sha512": "371dd7079b174091363327df70ed64c84e8e36fcab49b4c33bbcbe39650f6bccc12d3e14818cdfbbaa519a999f64a0a92c03ec981f55a315b044dc7cb5c27ef4"
+  },
+  {
+   "id": "toucan",
+   "title": "toucanLib",
+   "modids": [
+    "toucanlib",
+    "architectury"
+   ],
+   "version": "1.0.0",
+   "source": "modrinth",
+   "project_id": "dXwOQg6L",
+   "version_id": "E3VNeyP9",
+   "url": "https://cdn.modrinth.com/data/dXwOQg6L/versions/E3VNeyP9/toucanlib-neoforge-1.21.1-1.0.0.jar",
+   "file": "toucanlib-neoforge-1.21.1-1.0.0.jar",
+   "size": 353643,
+   "sha512": "daa9e20fa02b55742b498af545ad66382e3408ac8405a8c82ad61f53ac98de9f652d043cb84838403ebe8af00859d8146fc06574ff41100dc5204171f06b6857"
+  },
+  {
+   "id": "towns-and-towers",
+   "title": "Towns and Towers",
+   "modids": [
+    "t_and_t",
+    "cristellib"
+   ],
+   "version": "1.13.11",
+   "source": "modrinth",
+   "project_id": "DjLobEOy",
+   "version_id": "DZxwgj6V",
+   "url": "https://cdn.modrinth.com/data/DjLobEOy/versions/DZxwgj6V/t_and_t-fabric-neoforge-1.13.11.jar",
+   "file": "t_and_t-fabric-neoforge-1.13.11.jar",
+   "size": 3553006,
+   "sha512": "7464b1556250ceee25b4b531e07f65568c98a9d26f97232c1f6016be63ff243891de8283e072981deb968ea7d8b83bdc1579ee842b6b792446f4c26a43af4b62"
+  },
+  {
+   "id": "villagerstradingplus",
+   "title": "VillagersTradingPlus",
+   "modids": [
+    "villagertradingplus"
+   ],
+   "version": "1.1.1+mc1.21.1-neoforge",
+   "source": "modrinth",
+   "project_id": "DhOXUfnP",
+   "version_id": "6KPiLeG9",
+   "url": "https://cdn.modrinth.com/data/DhOXUfnP/versions/6KPiLeG9/villagertradingplus-neoforge-mc1.21.1-1.1.1.jar",
+   "file": "villagertradingplus-neoforge-mc1.21.1-1.1.1.jar",
+   "size": 269697,
+   "sha512": "839d4a6a720c82afd2db7c1cf1683f1ddbe8afc3d6df266d0803d1afe7f0b149234ec6dd79d0f789e2fb7ce789b181941be3a8fefe8cc46f656bccb915f78d2b"
+  },
+  {
+   "id": "when-dungeons-arise",
+   "title": "When Dungeons Arise",
+   "modids": [
+    "dungeons_arise"
+   ],
+   "version": "2.1.68",
+   "source": "modrinth",
+   "project_id": "8DfbfASn",
+   "version_id": "XIRJSFQ0",
+   "url": "https://cdn.modrinth.com/data/8DfbfASn/versions/XIRJSFQ0/DungeonsArise-1.21.1-2.1.68-release.jar",
+   "file": "DungeonsArise-1.21.1-2.1.68-release.jar",
+   "size": 11842679,
+   "sha512": "cf87e06c8a49c9147fac2cf4d218d0e0eb56bb75819ab85f84ed7ae775bb3e259e2ebd5c423696d4d9026f6a69698babf5e7c82c74e480fbbf107359ef30a97e"
+  },
+  {
+   "id": "where-winds-blow",
+   "title": "Where Winds Blow",
+   "modids": [
+    "where_winds_blow",
+    "architectury",
+    "toucanlib",
+    "yet_another_config_lib_v3",
+    "sodium",
+    "iris",
+    "acedium",
+    "chunksfadein"
+   ],
+   "version": "2.1.0",
+   "source": "modrinth",
+   "project_id": "u6keAZw8",
+   "version_id": "gAxCACfZ",
+   "url": "https://cdn.modrinth.com/data/u6keAZw8/versions/gAxCACfZ/where_winds_blow-2.1.0.jar",
+   "file": "where_winds_blow-2.1.0.jar",
+   "size": 2257734,
+   "sha512": "3aa406014e470e4650f38fff857deb0e5a70638397c750973a891b6106ee87547b534168a490f572b9548868307cde4687ec747876ab5f75d689121d1877538b"
+  },
+  {
+   "id": "yacl",
+   "title": "YetAnotherConfigLib (YACL)",
+   "modids": [
+    "yet_another_config_lib_v3"
+   ],
+   "version": "3.8.2+1.21.1-neoforge",
+   "source": "modrinth",
+   "project_id": "1eAoo2KR",
+   "version_id": "7TVdVtxF",
+   "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/7TVdVtxF/yet_another_config_lib_v3-3.8.2%2B1.21.1-neoforge.jar",
+   "file": "yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar",
+   "size": 1118651,
+   "sha512": "583de19b927ce8050c2b7d5e60b75accc69e325e5aac85c27994c82a9dec2e4e078343fa1d4c3a10d4bd7e0e524e0b3b246a18cf03db01e363a1e6f865adcf48"
+  },
+  {
+   "id": "yungs-api",
+   "title": "YUNG's API",
+   "modids": [
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-5.1.9",
+   "source": "modrinth",
+   "project_id": "Ua7DFN59",
+   "version_id": "2prKITKh",
+   "url": "https://cdn.modrinth.com/data/Ua7DFN59/versions/2prKITKh/YungsApi-1.21.1-NeoForge-5.1.9.jar",
+   "file": "YungsApi-1.21.1-NeoForge-5.1.9.jar",
+   "size": 413763,
+   "sha512": "7e3cf0b429e8a1c51dca094c2d8eabf12245bb42cbcd8b6e3e54959f931bef93201b81a08d200b417059aaa438e8eb445c3978a09568597bfb588199b7775967"
+  },
+  {
+   "id": "yungs-better-dungeons",
+   "title": "YUNG's Better Dungeons",
+   "modids": [
+    "betterdungeons",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-5.1.4",
+   "source": "modrinth",
+   "project_id": "o1C1Dkj5",
+   "version_id": "D6aZn0Em",
+   "url": "https://cdn.modrinth.com/data/o1C1Dkj5/versions/D6aZn0Em/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar",
+   "file": "YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar",
+   "size": 782160,
+   "sha512": "40513bacd13fa9860abcab507b1fc09dc51649af4b615ce466e0ec361557f02d35e6e44bea1cc17cb4120805f862aad01394eb185f46611e7be63dfd97f272df"
+  },
+  {
+   "id": "yungs-better-end-island",
+   "title": "YUNG's Better End Island",
+   "modids": [
+    "betterendisland",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-3.1.2",
+   "source": "modrinth",
+   "project_id": "2BwBOmBQ",
+   "version_id": "I52NZ1qK",
+   "url": "https://cdn.modrinth.com/data/2BwBOmBQ/versions/I52NZ1qK/YungsBetterEndIsland-1.21.1-NeoForge-3.1.2.jar",
+   "file": "YungsBetterEndIsland-1.21.1-NeoForge-3.1.2.jar",
+   "size": 398130,
+   "sha512": "02923a1a97eb81ec13d69bdc6b7e8b36dfb9e6f1a98adfcf103707ec3afde35831ccd4b210e9b3a9c7662541c38ea593a3d94c12171b4072ea7feafa75c95f96"
+  },
+  {
+   "id": "yungs-better-jungle-temples",
+   "title": "YUNG's Better Jungle Temples",
+   "modids": [
+    "betterjungletemples",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-3.1.2",
+   "source": "modrinth",
+   "project_id": "z9Ve58Ih",
+   "version_id": "P00i2hJn",
+   "url": "https://cdn.modrinth.com/data/z9Ve58Ih/versions/P00i2hJn/YungsBetterJungleTemples-1.21.1-NeoForge-3.1.2.jar",
+   "file": "YungsBetterJungleTemples-1.21.1-NeoForge-3.1.2.jar",
+   "size": 795839,
+   "sha512": "eca4233e874a55886c63d2111b8685d479771d3627bad2922582e65b78c51ba74733dc4624aabf91f2a2178a940a72d9209ae33eef74e34f84f07d62256709d9"
+  },
+  {
+   "id": "yungs-better-mineshafts",
+   "title": "YUNG's Better Mineshafts",
+   "modids": [
+    "bettermineshafts",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-5.1.1",
+   "source": "modrinth",
+   "project_id": "HjmxVlSr",
+   "version_id": "Go3nbneL",
+   "url": "https://cdn.modrinth.com/data/HjmxVlSr/versions/Go3nbneL/YungsBetterMineshafts-1.21.1-NeoForge-5.1.1.jar",
+   "file": "YungsBetterMineshafts-1.21.1-NeoForge-5.1.1.jar",
+   "size": 493967,
+   "sha512": "8b01b386f53feeaa55f0c62697578b82e00501e45e428b2a68df6bda34efb6a4b3b4e3582abf13fe767ebcb61aef9368186f53c03999958bef38f31c41a7f8b2"
+  },
+  {
+   "id": "yungs-better-nether-fortresses",
+   "title": "YUNG's Better Nether Fortresses",
+   "modids": [
+    "betterfortresses",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-3.1.5",
+   "source": "modrinth",
+   "project_id": "Z2mXHnxP",
+   "version_id": "iopJiJQp",
+   "url": "https://cdn.modrinth.com/data/Z2mXHnxP/versions/iopJiJQp/YungsBetterNetherFortresses-1.21.1-NeoForge-3.1.5.jar",
+   "file": "YungsBetterNetherFortresses-1.21.1-NeoForge-3.1.5.jar",
+   "size": 609639,
+   "sha512": "18b461298d3df1215fa3b4d2c0cb2ef1c7ed76701d8a0bb140277b21923e31abd939f0fd9b400c5bd676d739f1cda31c43b4dc753f9187251542223f3424d336"
+  },
+  {
+   "id": "yungs-better-ocean-monuments",
+   "title": "YUNG's Better Ocean Monuments",
+   "modids": [
+    "betteroceanmonuments",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-4.1.2",
+   "source": "modrinth",
+   "project_id": "3dT9sgt4",
+   "version_id": "yFjEcj2g",
+   "url": "https://cdn.modrinth.com/data/3dT9sgt4/versions/yFjEcj2g/YungsBetterOceanMonuments-1.21.1-NeoForge-4.1.2.jar",
+   "file": "YungsBetterOceanMonuments-1.21.1-NeoForge-4.1.2.jar",
+   "size": 1025571,
+   "sha512": "77c864da36f1d2173e6460dc335996893a804954b8a5c274173fc95dfdbf437e80d9dce32f6060306a662fc35322566eecf5dfe24e2d3fab79bf7e0ff9fa4db6"
+  },
+  {
+   "id": "yungs-better-strongholds",
+   "title": "YUNG's Better Strongholds",
+   "modids": [
+    "betterstrongholds",
+    "yungsapi"
+   ],
+   "version": "1.21.1-NeoForge-5.1.3",
+   "source": "modrinth",
+   "project_id": "kidLKymU",
+   "version_id": "8U0dIfSM",
+   "url": "https://cdn.modrinth.com/data/kidLKymU/versions/8U0dIfSM/YungsBetterStrongholds-1.21.1-NeoForge-5.1.3.jar",
+   "file": "YungsBetterStrongholds-1.21.1-NeoForge-5.1.3.jar",
+   "size": 461244,
+   "sha512": "385d67e07f2c67af5ea387d92d92949d8f671e8f99204457b6396dbe987ac3b14c2bff765df5fcbaa68016604f82a1fc6ec5a69c012ca22ad088d1a7c9bc135d"
+  }
+ ]
+}

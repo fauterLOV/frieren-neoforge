@@ -1,0 +1,14 @@
+{
+	quest.FE0E1AC931F4DE25.title: "Найти деревню"
+	quest.FE0E1AC931F4DE25.quest_desc: ["Найдите деревню (ChoiceTheorem's Overhauled Village, Towns and Towers, MineColonies)."]
+	quest.50F41194F9A957F9.title: "Лагерь колонии"
+	quest.50F41194F9A957F9.quest_desc: ["Скрафтите и поставьте лагерь снабжения — с него начинается ваша колония."]
+	quest.95BF90E6AA1AF40B.title: "Ратуша и строитель"
+	quest.95BF90E6AA1AF40B.quest_desc: ["Постройте ратушу, наймите строителя и выдайте ему план постройки из буфера обмена."]
+	quest.2F40B59412F3D8AE.title: "Сканер ресурсов"
+	quest.2F40B59412F3D8AE.quest_desc: ["Скрафтите анализатор руды — он показывает залежи ресурсов вокруг колонии."]
+	quest.868D7B447B0FF84F.title: "Мэр"
+	quest.868D7B447B0FF84F.quest_desc: ["Доведите колонию до 10 жителей и 5 построек. (Будущая интеграция: авто-проверка по статистике колонии.)"]
+	quest.B85CA317C9BA0E0E.title: "Торговля и задания"
+	quest.B85CA317C9BA0E0E.quest_desc: ["Поторгуйтесь с жителями (VillagersTradingPlus) и выполните первое задание на доске объявлений."]
+}

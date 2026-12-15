@@ -1,0 +1,14 @@
+{
+	quest.FE0E1AC931F4DE25.title: "Find a Village"
+	quest.FE0E1AC931F4DE25.quest_desc: ["Find a village (ChoiceTheorem's Overhauled Village, Towns and Towers, MineColonies)."]
+	quest.50F41194F9A957F9.title: "Supply Camp"
+	quest.50F41194F9A957F9.quest_desc: ["Craft and place a supply camp — it starts your colony."]
+	quest.95BF90E6AA1AF40B.title: "Town Hall & Builder"
+	quest.95BF90E6AA1AF40B.quest_desc: ["Build a town hall, hire a builder and give them a build order from the clipboard."]
+	quest.2F40B59412F3D8AE.title: "Resource Scanner"
+	quest.2F40B59412F3D8AE.quest_desc: ["Craft a scan analyzer — it highlights ore deposits around the colony."]
+	quest.868D7B447B0FF84F.title: "Mayor"
+	quest.868D7B447B0FF84F.quest_desc: ["Grow the colony to 10 citizens and 5 buildings. (Future: automatic check via colony stats.)"]
+	quest.B85CA317C9BA0E0E.title: "Trade & Bounties"
+	quest.B85CA317C9BA0E0E.quest_desc: ["Trade with villagers (VillagersTradingPlus) and complete your first bounty."]
+}

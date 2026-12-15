@@ -1,0 +1,12 @@
+{
+	quest.1588217AE1C82D64.title: "Awakening"
+	quest.1588217AE1C82D64.quest_desc: ["Look around the new world. Open the quest book and begin your journey."]
+	quest.46B2CB651184EBCD.title: "The Grimoire"
+	quest.46B2CB651184EBCD.quest_desc: ["Craft the starter grimoire — it unlocks the staff and spells."]
+	quest.8B262852497ACE2A.title: "The Staff"
+	quest.8B262852497ACE2A.quest_desc: ["Craft the staff. Right-click casts the selected spell; switch slots with /frieren staff."]
+	quest.29A81A6EE49F2440.title: "First Zoltraak"
+	quest.29A81A6EE49F2440.quest_desc: ["Cast any staff spell. Later this quest will be checked automatically when you cast."]
+	quest.F5EA010C59A83B88.title: "Flight Scroll"
+	quest.F5EA010C59A83B88.quest_desc: ["Craft the flight scroll — a short controlled flight."]
+}

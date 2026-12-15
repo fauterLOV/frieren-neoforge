@@ -1,0 +1,16 @@
+{
+	quest.C135D0A8C7497727.title: "First Dungeon"
+	quest.C135D0A8C7497727.quest_desc: ["Explore a dungeon: YUNG's Better Dungeons, When Dungeons Arise, Explorify."]
+	quest.CCD47ABBCFCA7488.title: "Graveyard & Crypt"
+	quest.CCD47ABBCFCA7488.quest_desc: ["Find a Graveyard structure (graveyard, crypt, altar). Graveyard mobs spawn only in structures."]
+	quest.BC06F8F0675DFD3F.title: "Cataclysm Boss"
+	quest.BC06F8F0675DFD3F.quest_desc: ["Defeat a L_Ender's Cataclysm boss: Ignis, Netherite Monstrosity, Ender Guardian, Leviathan, Scylla or Ancient Remnant."]
+	quest.2BB7AA822B0F19F7.title: "Dragon"
+	quest.2BB7AA822B0F19F7.quest_desc: ["Defeat a dragon (Dragon Mounts Remastered). Dragons are rare natural creatures of this world."]
+	quest.50E5B86120BB12A7.title: "Dragon Rider"
+	quest.50E5B86120BB12A7.quest_desc: ["Tame and ride a dragon. (Future: trigger when riding a dragon.)"]
+	quest.3E64914BF15CDC86.title: "Twilight Forest"
+	quest.3E64914BF15CDC86.quest_desc: ["Open the Twilight Forest portal and explore its dimension."]
+	quest.5AA04012EA300158.title: "Ice Maze"
+	quest.5AA04012EA300158.quest_desc: ["Find the Aquamirae ice maze in cold oceans and survive the Shipbreaker."]
+}

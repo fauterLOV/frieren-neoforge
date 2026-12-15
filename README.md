@@ -13,7 +13,7 @@
 | Направление | Готовность | Ближайшая цель |
 | :--- | :---: | :--- |
 | [Мод «Фрирен»](ROADMAP.md#mod) | <!-- progress:mod -->**78%** (32/41)<!-- /progress --> | Передавать кейс спутнице через интерфейс |
-| [Фэнтези-сборка с Фрирен](ROADMAP.md#pack) | <!-- progress:pack -->**24%** (6/25)<!-- /progress --> | Проверить погоду, цвета биомов и сезонные переходы в игре |
+| [Фэнтези-сборка с Фрирен](ROADMAP.md#pack) | <!-- progress:pack -->**28%** (7/25)<!-- /progress --> | Проверить в игре квесты, фоны глав и отключённые спавны |
 
 [Полный план и расчёт](ROADMAP.md) · Считаем выполненные задачи отдельно для каждого направления.
 
@@ -114,6 +114,41 @@
 4. Запусти игру. По умолчанию спутница появляется при первом входе. Если её нет, используй гримуар (`frieren:grimoire`). Проверить число спутниц можно командой `/frieren count`.
 
 Для совместной игры поставь одинаковые версии мода и зависимостей на сервер и клиенты. При обновлении с 1.0.0 старый список заклинаний поддерживается: полёт добавляется после Зольтраака автоматически.
+
+## Фэнтези-сборка с Фрирен
+
+Готовая сборка для профиля **Frieren NeoForge 1.21.1** — **72 мода**: мир, города и колонии, подземелья и боссы, монстры по мотивам аниме, оружие и **36 квестов** в пяти главах FTB Quests. Полный состав, альтернативы и проверка на конфликты — в [описании сборки](pack/README.md), разбор мобов — в [MOBS.md](pack/MOBS.md).
+
+| Направление | Что добавлено |
+| --- | --- |
+| Города и колонии | MineColonies, Structurize, Domum Ornamentum, BlockUI, FTB Teams; деревни, лагеря и торговля |
+| Генерация | Terralith, Regions Unexplored, Where Winds Blow, Towns & Towers, Dungeons Arise, Twilight Forest, Graveyard |
+| Монстры | Born in Chaos, Cataclysm, Aquamirae, Mowzie's Mobs, мимики Фрирен и драконы |
+| Оружие | Simply Swords, Epic Knights, Spartan Weaponry |
+| Квесты | FTB Quests и FTB Library: 3 группы, 5 глав, 36 квестов, русский и английский языки |
+| Строительство | [Olaf's Relative Blocks](https://modrinth.com/mod/olafs-relatively-placed-blocks) 2.0.2 через Connector и Forgified Fabric API |
+
+**Мобы и спавн.** Лишние спавны отключены без удаления мобов: 45 модификаторов Born in Chaos — датапаком через Paxi, 9 весов Cataclysm, спавн Graveyard только в строениях, Aquamirae и шесть мобов Mowzie's Mobs — в конфигах. Мимики, драконы и Chaos Flower оставлены.
+
+**Квесты.** Журнал открывается клавишей **J**: пролог «Пробуждение», «Цветочное поле» (уровни I–III, кейс, мимик), «Колония» (лагерь, буфер обмена, сканер, мэр, торговля), «Подземелья и драконы», «Кузница и бой». Главы оформлены концепт-фонами из ресурспака `frieren_pack_art`. Задел на будущее — достижения по действиям мода (мастер цветов, коллекционер заклинаний, хранитель багажа) на схемах ниже.
+
+| Пролог · Цветочное поле | Колония · Подземелье · Кузница |
+| :---: | :---: |
+| ![Цветочное поле](pack/concept/backgrounds/bg_01_flower_field.png) | ![Колония](pack/concept/backgrounds/bg_02_colony_town.png) |
+| ![Подземелье и дракон](pack/concept/backgrounds/bg_03_dungeon_dragon.png) | ![Кузница](pack/concept/backgrounds/bg_04_forge.png) |
+
+Квестовые линии: [Путь Фрирен](pack/concept/questlines/questline_frieren.png) · [Мир и города](pack/concept/questlines/questline_world.png) · [Кузница и бой](pack/concept/questlines/questline_forge.png).
+
+![Квестовая линия «Путь Фрирен»](pack/concept/questlines/questline_frieren.png)
+
+**Установка.** В профиле Prism всё уже установлено. Для повторной установки или переноса в другой профиль:
+
+```powershell
+python pack/install.py --mc-dir "путь/к/.minecraft"
+python pack/install.py --verify
+```
+
+Скрипт скачивает недостающие JAR по `pack/mods.json`, сверяет SHA-512, убирает старый `frieren-*.jar` в резервную копию, копирует `config/` и ресурспак `frieren_pack_art` и включает его в `options.txt`. Для Olaf's Relative Blocks в `config/connector.json` должно оставаться `"enableMixinSafeguard": false` — иначе Connector останавливает загрузку из-за проверки миксина.
 
 ## Телепорт посоха
 
