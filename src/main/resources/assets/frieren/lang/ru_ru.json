@@ -1,7 +1,7 @@
 {
   "block.frieren.suitcase": "Чемодан Фрирен",
   "frieren.suitcase.capacity": "Занято ячеек: %s из %s",
-  "frieren.suitcase.hint": "ПКМ по воздуху — открыть, по блоку — поставить.",
+  "frieren.suitcase.hint": "ПКМ по воздуху — открыть, по блоку — поставить. Shift+ПКМ по поставленному — забрать вместе с вещами.",
   "item.frieren.grimoire": "Гримуар странника",
   "item.frieren.zoltraak_charge": "Заряд Зольтраака",
   "item.frieren.flight_scroll": "Свиток полёта Фрирен",

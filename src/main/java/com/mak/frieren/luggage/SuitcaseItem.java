@@ -24,6 +24,8 @@ public final class SuitcaseItem extends BlockItem {
             int index = hand==InteractionHand.MAIN_HAND ? player.getInventory().selected : 40;
             server.openMenu(new SimpleMenuProvider((id,inv,p) -> SuitcaseMenu.held(id,inv,index),bag.getHoverName()),
                     buf -> buf.writeByte(index));
+            // Открытие кейса в руках звучит как мешок из Minecraft.
+            level.playSound(null,player.blockPosition(),net.minecraft.sounds.SoundEvents.BUNDLE_DROP_CONTENTS,net.minecraft.sounds.SoundSource.PLAYERS,.8F,.8F+level.random.nextFloat()*.4F);
         }
         return InteractionResultHolder.sidedSuccess(bag,level.isClientSide);
     }

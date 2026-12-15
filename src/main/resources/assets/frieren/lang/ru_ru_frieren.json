@@ -1,7 +1,7 @@
 {
   "block.frieren.suitcase": "Чемодан Фрирен",
   "frieren.suitcase.capacity": "Занято ячеек: %s из %s",
-  "frieren.suitcase.hint": "ПКМ по воздуху — открыть, по блоку — поставить.",
+  "frieren.suitcase.hint": "ПКМ по воздуху — открыть, по блоку — поставить. Shift+ПКМ по поставленному — забрать вместе с вещами.",
   "language.name": "Russian",
   "language.region": "Russia",
   "language.code": "ru_ru",

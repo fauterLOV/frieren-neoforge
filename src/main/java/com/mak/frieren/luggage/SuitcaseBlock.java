@@ -3,6 +3,8 @@ package com.mak.frieren.luggage;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,7 +56,21 @@ public final class SuitcaseBlock extends BaseEntityBlock {
         if (level.getBlockEntity(pos) instanceof SuitcaseEntity bag) bag.recheck();
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof SuitcaseEntity bag) player.openMenu(bag);
+        if (player.isSpectator()) return InteractionResult.PASS;
+        if (!(level.getBlockEntity(pos) instanceof SuitcaseEntity bag)) return InteractionResult.PASS;
+        if (player.isShiftKeyDown()) {
+            // Shift+ПКМ забирает поставленный кейс обратно вместе с содержимым — ломать блок не нужно.
+            if (!level.isClientSide) {
+                bag.ejectViewers();
+                ItemStack stack = new ItemStack(this);
+                stack.applyComponents(bag.collectComponents());
+                level.removeBlock(pos, false);
+                level.playSound(null, pos, SoundEvents.BUNDLE_INSERT, SoundSource.BLOCKS, .8F, .8F + level.random.nextFloat() * .4F);
+                if (!player.getInventory().add(stack)) player.drop(stack, false);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!level.isClientSide) player.openMenu(bag);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {

@@ -1,7 +1,7 @@
 {
   "block.frieren.suitcase": "Frieren's Suitcase",
   "frieren.suitcase.capacity": "Slots used: %s / %s",
-  "frieren.suitcase.hint": "Use in air to open, on a block to place.",
+  "frieren.suitcase.hint": "Use in air to open, on a block to place. Shift+Use a placed suitcase to pick it up with its contents.",
   "item.frieren.grimoire": "Starter's Grimoire",
   "item.frieren.zoltraak_charge": "Zoltraak Charge",
   "item.frieren.flight_scroll": "Frieren's Flight Scroll",

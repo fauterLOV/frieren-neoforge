@@ -1,4 +1,4 @@
-/* Фрирен: Последнее путешествие — интерактив сайта */
+/* Провожающая в последний путь — интерактив сайта */
 (() => {
   'use strict';
 
@@ -36,11 +36,16 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && header.classList.contains('nav-open')) { closeNav(); navToggle.focus(); }
   });
+  // Если меню было открыто на узком экране, а окно расширили — сбрасываем состояние
+  const desktopMQ = window.matchMedia('(min-width: 1041px)');
+  const onDesktopMQ = () => { if (desktopMQ.matches && header.classList.contains('nav-open')) closeNav(); };
+  if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', onDesktopMQ);
+  else if (desktopMQ.addListener) desktopMQ.addListener(onDesktopMQ);
 
   /* Активный пункт меню */
   const navLinks = $$('a', nav);
   const linkById = new Map(navLinks.map((a) => [a.getAttribute('href').slice(1), a]));
-  const spySections = ['features', 'seasons', 'magic', 'model', 'chests', 'commands', 'install']
+  const spySections = ['hero', 'features', 'seasons', 'magic', 'model', 'chests', 'commands', 'install']
     .map((id) => document.getElementById(id)).filter(Boolean);
 
   if ('IntersectionObserver' in window) {
@@ -167,6 +172,7 @@
 
     resize();
     window.addEventListener('resize', () => { resize(); }, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(() => resize()).observe(canvas);
 
     const hero = $('.hero');
     if (hero && 'IntersectionObserver' in window) {
@@ -397,14 +403,15 @@
   };
 
   const flashCopied = (btn) => {
-    btn.classList.add('is-done');
     const use = btn.querySelector('use');
-    const prev = use ? use.getAttribute('href') : null;
+    // Запоминаем исходную иконку один раз: при повторном клике «prev» уже был бы галочкой
+    if (use && !btn._copyIcon) btn._copyIcon = use.getAttribute('href') || '#i-copy';
+    btn.classList.add('is-done');
     if (use) use.setAttribute('href', '#i-check');
     clearTimeout(btn._copyTimer);
     btn._copyTimer = setTimeout(() => {
       btn.classList.remove('is-done');
-      if (use && prev) use.setAttribute('href', prev);
+      if (use) use.setAttribute('href', btn._copyIcon);
     }, 1600);
   };
 
@@ -437,6 +444,16 @@
       lbCap.textContent = caption;
       lightbox.showModal();
       document.body.style.overflow = 'hidden';
+    });
+    // Картинки с data-lightbox (не кнопки) открываются с клавиатуры по Enter и пробелу
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const target = e.target;
+      if (!target || !target.closest) return;
+      const trigger = target.closest('[data-lightbox]');
+      if (!trigger || trigger.matches('button, a')) return;
+      e.preventDefault();
+      trigger.click();
     });
     lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
     lightbox.addEventListener('close', () => {

@@ -30,13 +30,23 @@ public final class SuitcaseEntity extends BaseContainerBlockEntity {
         });
         syncLid();
     }
+    /** Закрывает меню всех, кто успел открыть кейс, прежде чем блок заберут в инвентарь. */
+    void ejectViewers() {
+        if (level==null || level.isClientSide) return;
+        for (java.util.UUID id : new java.util.HashSet<>(viewers)) {
+            Player p = level.getPlayerByUUID(id);
+            if (p!=null) p.closeContainer();
+        }
+        viewers.clear();
+    }
     private void syncLid() {
         if (isRemoved() || level==null || level.getBlockEntity(worldPosition)!=this) return;
         boolean open = !viewers.isEmpty();
         BlockState state = getBlockState();
         if (state.getValue(BlockStateProperties.OPEN)!=open) {
             level.setBlock(worldPosition,state.setValue(BlockStateProperties.OPEN,open),3);
-            level.playSound(null,worldPosition,open ? SoundEvents.CHEST_OPEN : SoundEvents.CHEST_CLOSE,SoundSource.BLOCKS,.45F,1.25F);
+            // Звук мешка из Minecraft: при открытии крышки — шорох содержимого, при закрытии — укладка обратно.
+            level.playSound(null,worldPosition,open ? SoundEvents.BUNDLE_DROP_CONTENTS : SoundEvents.BUNDLE_INSERT,SoundSource.BLOCKS,.8F,.8F+level.random.nextFloat()*.4F);
         }
         if (open) level.scheduleTick(worldPosition,state.getBlock(),20);
     }

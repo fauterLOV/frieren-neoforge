@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Фрирен: Последнее путешествие — сайт мода
+   Провожающая в последний путь — сайт мода
    Палитра: рассветное небо, пергамент, сакура, индиго и золото.
    ========================================================================== */
 
@@ -39,6 +39,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 92px;
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -86,6 +87,16 @@ p code, li code, td code, dd code {
 .wrap {
   width: min(100% - 40px, var(--container));
   margin-inline: auto;
+}
+
+/* Невидимая точка начала страницы: на неё ведут ссылки «Наверх» и логотип */
+.page-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 
 .skip-link {
@@ -200,9 +211,9 @@ p code, li code, td code, dd code {
   box-shadow: 0 10px 20px -10px rgba(24, 32, 57, .7), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
 .brand__mark .icon { width: 22px; height: 22px; }
-.brand__text { display: flex; flex-direction: column; line-height: 1; }
-.brand__name { font-family: var(--font-display); font-weight: 700; font-size: 1.62rem; letter-spacing: .01em; }
-.brand__sub { margin-top: 3px; font-size: .56rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-mute); }
+.brand__text { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
+.brand__name { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; letter-spacing: .01em; white-space: nowrap; }
+.brand__sub { margin-top: 3px; font-size: .56rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-mute); white-space: nowrap; }
 
 .nav { display: flex; align-items: center; gap: 2px; }
 .nav a {
@@ -260,7 +271,7 @@ p code, li code, td code, dd code {
 
 @media (max-width: 420px) {
   .brand__sub { display: none; }
-  .brand__name { font-size: 1.45rem; }
+  .brand__name { font-size: 1.38rem; }
   .site-header__actions .btn--sm { padding: .62rem .9rem; }
 }
 
@@ -322,8 +333,8 @@ p code, li code, td code, dd code {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(3.9rem, 8.6vw, 7.4rem);
-  line-height: .88;
+  font-size: clamp(2.9rem, 6.2vw, 5.6rem);
+  line-height: .92;
   letter-spacing: -.015em;
   color: var(--ink);
 }
@@ -1363,6 +1374,12 @@ kbd {
 .download-card p { max-width: 600px; margin: 0 0 20px; font-size: 1rem; line-height: 1.72; color: rgba(236, 233, 228, .8); }
 .download-card__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; }
 .download-card__chips span { padding: .42rem .78rem; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); font-size: .78rem; font-weight: 700; color: #f4efe4; white-space: nowrap; }
+.download-card .download-card__authors { margin: -8px 0 22px; font-size: .92rem; line-height: 1.55; color: rgba(236, 233, 228, .78); }
+.release-new { display: grid; gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; }
+.release-new li { display: flex; align-items: flex-start; gap: 10px; font-size: .95rem; line-height: 1.55; color: rgba(236, 233, 228, .86); }
+.release-new .icon { flex: none; width: 18px; height: 18px; margin-top: 3px; color: #f0d59b; }
+.release-new strong { color: #fff; font-weight: 800; }
+.download-card__authors strong { color: #f0d59b; font-weight: 800; }
 .download-card__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .download-card .fineprint { margin: 16px 0 0; font-size: .76rem; font-weight: 600; line-height: 1.65; color: rgba(236, 233, 228, .55); }
 .download-card .fineprint code { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .1); color: rgba(244, 239, 228, .78); white-space: normal; overflow-wrap: anywhere; }
@@ -1455,7 +1472,38 @@ kbd {
 .footer__brand .brand { margin: 0 0 16px; color: #f7f2e9; }
 .footer__brand .brand__sub { color: rgba(236, 233, 228, .5); }
 .footer__brand p { max-width: 34ch; margin: 0 0 18px; font-size: .92rem; line-height: 1.7; }
+.footer__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 18px; }
 .footer__ver { display: inline-flex; align-items: center; gap: 8px; padding: .36rem .8rem; border-radius: 999px; background: rgba(240, 213, 155, .12); border: 1px solid rgba(240, 213, 155, .24); color: #f0d59b; font-size: .76rem; font-weight: 700; }
+.footer__authors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.footer__authors-label { font-size: .72rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: rgba(240, 213, 155, .82); }
+.author-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.author-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: .32rem .78rem .32rem .36rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(240, 213, 155, .22);
+  font-size: .84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f7f2e9;
+  white-space: nowrap;
+}
+.author-chip__mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, #f0d59b, #c99a4a);
+  color: #182039;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: .94rem;
+  line-height: 1;
+}
 .footer__col h4 { margin: 4px 0 14px; font-size: .76rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #f0d59b; }
 .footer__col ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .footer__col a { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; color: rgba(236, 233, 228, .74); text-decoration: none; transition: color .2s ease; }
@@ -1488,6 +1536,8 @@ kbd {
 @keyframes lbIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 .lightbox figure { display: flex; flex-direction: column; max-height: 94vh; margin: 0; }
 .lightbox img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; background: #0b1020; }
+.petals-card__media img:focus-visible { outline-offset: -4px; border-radius: 18px; }
+.field__media img:focus-visible { outline-offset: 4px; }
 .lightbox figcaption { padding: 14px 64px 16px 20px; font-size: .88rem; font-weight: 600; line-height: 1.5; color: rgba(236, 233, 228, .84); }
 .lightbox__close {
   position: absolute;
@@ -1600,7 +1650,7 @@ kbd {
 
 @media (max-width: 620px) {
   .wrap { width: min(100% - 32px, var(--container)); }
-  .hero h1 { font-size: clamp(3.2rem, 16vw, 4.4rem); }
+  .hero h1 { font-size: clamp(2.35rem, 12.2vw, 4.1rem); }
   .card, .card--wide, .card--third, .card--fourth { grid-column: span 12; }
   .card { padding: 26px 22px 24px; }
   .walk-strip { flex-direction: column; }

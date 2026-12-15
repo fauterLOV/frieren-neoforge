@@ -43,7 +43,7 @@ public final class StaffServerSmoke {
             }
             int previous = checks;
             verifySuitcase(event);
-            FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, save, drop and reopen",checks-previous);
+            FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, shift-use pickup, save, drop and reopen",checks-previous);
             verifyFlowers(event);
             verifyOutfitCommands(event);
             previous = checks;
@@ -194,6 +194,23 @@ public final class StaffServerSmoke {
             reopened.clicked(0,40,net.minecraft.world.inventory.ClickType.SWAP,p);
             check(p.getOffhandItem()==drops.getFirst(),"offhand protected");
             reopened.removed(p);
+            // Shift+ПКМ по поставленному кейсу забирает его обратно вместе с вещами, не ломая блок.
+            p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            p.setItemInHand(InteractionHand.MAIN_HAND,drops.getFirst().copy());
+            check(p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p,InteractionHand.MAIN_HAND,hit)).consumesAction(),"replace suitcase");
+            var replaced = (com.mak.frieren.luggage.SuitcaseEntity)world.getBlockEntity(pos);
+            check(replaced!=null && replaced.getContainerSize()==40 && name.equals(replaced.getDisplayName()),"replaced case present");
+            p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            var picked = world.getBlockState(pos).useWithoutItem(world,p,new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(pos),net.minecraft.core.Direction.UP,pos,false));
+            p.setShiftKeyDown(false);
+            check(picked.consumesAction() && world.getBlockState(pos).isAir(),"shift-use picks up case without breaking");
+            int pickedSlot = -1;
+            for (int i=0;i<inv.getContainerSize();i++) if (inv.getItem(i).is(FrierenItems.SUITCASE.get())) { pickedSlot=i; break; }
+            var pickedStack = pickedSlot<0 ? ItemStack.EMPTY : inv.getItem(pickedSlot);
+            var pickedContents = pickedStack.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,net.minecraft.world.item.component.ItemContainerContents.EMPTY);
+            check(pickedSlot>=0 && name.equals(pickedStack.getHoverName()) && pickedContents.nonEmptyStream().count()==40,"picked case keeps name and contents");
+            if (pickedSlot>=0) inv.setItem(pickedSlot,ItemStack.EMPTY);
         } finally {
             world.removeBlock(pos,false);
             world.removeBlock(pos.below(),false);
