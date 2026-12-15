@@ -68,6 +68,9 @@ public final class FrierenItems {
     /** Teaches the player the staff's personal flight spell. */
     public static final DeferredItem<Item> FLIGHT_SCROLL = ITEMS.register("flight_scroll", FlightScrollItem::new);
 
+    /** Flower Field as a spell item; levels I–III are stored in a data component. */
+    public static final DeferredItem<FlowerFieldItem> FLOWER_FIELD = ITEMS.register("flower_field", FlowerFieldItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -91,6 +94,9 @@ public final class FrierenItems {
                         output.accept(ZOLTRAAK_CHARGE.get());
                         output.accept(STAFF.get());
                         output.accept(FLIGHT_SCROLL.get());
+                        output.accept(FlowerFieldItem.of(1));
+                        output.accept(FlowerFieldItem.of(2));
+                        output.accept(FlowerFieldItem.of(3));
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

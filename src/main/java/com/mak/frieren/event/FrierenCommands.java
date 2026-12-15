@@ -57,15 +57,10 @@ public final class FrierenCommands {
                 .then(outfitNode())
                 .then(Commands.literal("staff")
                         .executes(FrierenCommands::staffList)
-                        .then(Commands.literal("flowers").executes(ctx -> {
-                            var slots = StaffSpellConfig.spells();
-                            for (int i=0; i<slots.size(); i++) if (StaffSpellConfig.FLOWERS.equals(slots.get(i).id())) {
-                                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(),i);
-                                ctx.getSource().sendSuccess(() -> Component.literal("Цветочное поле · ПКМ с посохом"),false);
-                                return 1;
-                            }
-                            return 0;
-                        }))
+                        .then(Commands.literal("flowers")
+                                .executes(ctx -> selectFlowers(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.FlowerField.MAX_LEVEL))
+                                        .executes(ctx -> selectFlowers(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -80,6 +75,22 @@ public final class FrierenCommands {
                         .then(Commands.literal("select")
                                 .then(Commands.argument("slot", IntegerArgumentType.integer(1))
                                         .executes(FrierenCommands::staffSelect)))));
+    }
+
+    private static int selectFlowers(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.FLOWERS, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.FLOWERS.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = slots.get(i).level();
+                int radius = com.mak.frieren.item.FlowerField.radius(lv);
+                ctx.getSource().sendSuccess(() -> Component.literal("Цветочное поле · уровень " + lv
+                        + " · радиус " + radius + " блоков · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> outfitNode() {

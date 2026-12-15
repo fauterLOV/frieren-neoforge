@@ -45,6 +45,7 @@ public final class StaffServerSmoke {
             verifySuitcase(event);
             FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, shift-use pickup, save, drop and reopen",checks-previous);
             verifyFlowers(event);
+            verifyFlowerItem(event);
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -135,6 +136,87 @@ public final class StaffServerSmoke {
             for (var at : blocks) { world.removeBlock(at,false); world.removeBlock(at.below(),false); }
             p.setPos(origin); p.setItemInHand(InteractionHand.MAIN_HAND,held);
             StaffSpellConfig.select(p,selected); magic.setMana(mana);
+        }
+    }
+
+    private static void verifyFlowerItem(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var p = FakePlayerFactory.getMinecraft(world);
+        var origin = p.position();
+        var held = p.getMainHandItem();
+        var magic = MagicData.getPlayerMagicData(p);
+        float mana = magic.getMana();
+        int[] radii = {6, 18, 32};
+        float[] manaCost = {25F, 50F, 90F};
+        int[] ticks = {40, 100, 140};
+        int[] cooldown = {160, 240, 320};
+        var pos = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 34);
+        var placed = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        try {
+            // The staff check above cast a level 1 field with the same fake player; let it recover.
+            for (int i = 0; i < 400 && com.mak.frieren.item.FlowerField.active(p); i++) {
+                com.mak.frieren.item.FlowerField.advance(p);
+            }
+            check(!com.mak.frieren.item.FlowerField.active(p), "recovered after the staff field");
+            for (int lv = 1; lv <= 3; lv++) {
+                for (var at : placed) { world.removeBlock(at, false); world.removeBlock(at.below(), false); }
+                placed.clear();
+                int r = radii[lv - 1];
+                for (int z = -r; z <= r; z++) for (int x = -r; x <= r; x++) {
+                    if (Math.hypot(x, z) > r) continue;
+                    var at = pos.offset(x, 0, z);
+                    if (!world.isEmptyBlock(at)) world.removeBlock(at, false);
+                    world.setBlockAndUpdate(at.below(), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
+                    placed.add(at);
+                }
+                p.setPos(Vec3.atBottomCenterOf(pos));
+                var stack = com.mak.frieren.item.FlowerFieldItem.of(lv);
+                check(com.mak.frieren.item.FlowerFieldItem.level(stack) == lv, "item level component " + lv);
+                var name = stack.getItem().getName(stack);
+                check(name.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                        && tc.getKey().equals("item.frieren.flower_field." + lv), "item name key " + lv);
+                check(com.mak.frieren.item.FlowerField.radius(lv) == r
+                        && com.mak.frieren.item.FlowerField.mana(lv) == manaCost[lv - 1], "level " + lv + " radius and cost");
+                p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                // Not enough mana is refused and does not start the wave.
+                magic.setMana(manaCost[lv - 1] - 1F);
+                stack.getItem().use(world, p, InteractionHand.MAIN_HAND);
+                check(!com.mak.frieren.item.FlowerField.active(p) && magic.getMana() == manaCost[lv - 1] - 1F,
+                        "level " + lv + " refuses without mana");
+                magic.setMana(manaCost[lv - 1] + 7F);
+                stack.getItem().use(world, p, InteractionHand.MAIN_HAND);
+                check(com.mak.frieren.item.FlowerField.active(p) && magic.getMana() == 7F, "level " + lv + " spends exact mana");
+                check(!world.getBlockState(pos).isAir(), "level " + lv + " center blooms first");
+                // A second press while the field is active is refused for free.
+                magic.setMana(manaCost[lv - 1] + 7F);
+                stack.getItem().use(world, p, InteractionHand.MAIN_HAND);
+                check(magic.getMana() == manaCost[lv - 1] + 7F, "level " + lv + " no double cast");
+                magic.setMana(7F);
+                for (int i = 1; i <= ticks[lv - 1]; i++) {
+                    com.mak.frieren.item.FlowerField.advance(p);
+                    if (i == ticks[lv - 1] / 2) {
+                        check(!world.getBlockState(pos.offset(r / 2, 0, 0)).isAir(), "level " + lv + " wave reaches half radius");
+                    }
+                }
+                long count = placed.stream().filter(at -> world.getBlockState(at).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)).count();
+                check(count == placed.size(), "level " + lv + " full disk " + placed.size() + " flowers, got " + count);
+                check(com.mak.frieren.item.FlowerField.active(p), "level " + lv + " still recovering after the wave");
+                for (int i = ticks[lv - 1]; i < cooldown[lv - 1]; i++) com.mak.frieren.item.FlowerField.advance(p);
+                check(!com.mak.frieren.item.FlowerField.active(p), "level " + lv + " recovered after " + cooldown[lv - 1] + " ticks");
+            }
+            var levels = new java.util.TreeSet<Integer>();
+            for (var holder : event.getServer().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
+                if (!(holder.value() instanceof net.minecraft.world.item.crafting.ShapelessRecipe recipe)) continue;
+                var out = recipe.getResultItem(world.registryAccess());
+                if (out.is(FrierenItems.FLOWER_FIELD.get())) levels.add(com.mak.frieren.item.FlowerFieldItem.level(out));
+            }
+            check(levels.equals(new java.util.TreeSet<>(java.util.List.of(1, 2, 3))), "recipes yield levels 1, 2, 3: " + levels);
+            FrierenMod.LOG.info("FLOWER_ITEM_PASS: 3 levels, radii 6/18/32, mana 25/50/90, cooldown 160/240/320, item names, recipes 1-3");
+        } finally {
+            for (var at : placed) { world.removeBlock(at, false); world.removeBlock(at.below(), false); }
+            p.setPos(origin);
+            p.setItemInHand(InteractionHand.MAIN_HAND, held);
+            magic.setMana(mana);
         }
     }
 

@@ -80,7 +80,7 @@ public class StaffItem extends SwordItem {
         } else if (StaffFlightSpell.isSpell(slot.id())) {
             StaffFlightSpell.toggle(server);
         } else if (StaffSpellConfig.FLOWERS.equals(slot.id())) {
-            FlowerField.cast(server);
+            FlowerField.cast(server, slot.level());
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

@@ -27,51 +27,86 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Fixed cast origin; the wave visits each column at most once. */
+/**
+ * Fixed cast origin; the wave visits each column at most once.
+ * Levels: I — 6 blocks, II — 18 blocks, III — 32 blocks. Larger fields grow
+ * longer, cost more mana and take longer to recover.
+ */
 @EventBusSubscriber(modid = FrierenMod.MOD_ID)
 public final class FlowerField {
-    private static final int RADIUS = 6, TICKS = 40, COOLDOWN = 160;
+    public static final int MAX_LEVEL = 3;
+    private static final int[] RADII = {6, 18, 32};
+    private static final int[] TICKS = {40, 100, 140};
+    private static final int[] COOLDOWNS = {160, 240, 320};
+    private static final float[] MANA = {25F, 50F, 90F};
     // Warm bands of white, gold and pink, with occasional orange accents.
     private static final Block[] FLOWERS = {Blocks.OXEYE_DAISY, Blocks.AZURE_BLUET, Blocks.OXEYE_DAISY,
             Blocks.DANDELION, Blocks.DANDELION, Blocks.ORANGE_TULIP,
             Blocks.PINK_TULIP, Blocks.PINK_TULIP, Blocks.PINK_TULIP};
     private record Cell(int x, int z, double radius) {}
-    private static final List<Cell> DISK = disk();
+    @SuppressWarnings("unchecked")
+    private static final List<Cell>[] DISKS = new List[MAX_LEVEL];
     private static final Map<ServerPlayer, FlowerField> ACTIVE = new WeakHashMap<>();
     private final BlockPos center;
     private final double phase;
+    private final int tier;
+    private final int radius;
+    private final int ticks;
+    private final int cooldown;
     private final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension;
     private int age, cursor;
 
-    private FlowerField(ServerPlayer player) {
+    private FlowerField(ServerPlayer player, int level) {
+        this.tier = FlowerFieldItem.clampLevel(level);
+        this.radius = RADII[this.tier - 1];
+        this.ticks = TICKS[this.tier - 1];
+        this.cooldown = COOLDOWNS[this.tier - 1];
         center = player.blockPosition();
         phase = player.getRandom().nextDouble() * Math.PI * 2;
         dimension = player.level().dimension();
     }
 
-    private static List<Cell> disk() {
-        List<Cell> cells = new ArrayList<>();
-        for (int z=-RADIUS; z<=RADIUS; z++) for (int x=-RADIUS; x<=RADIUS; x++) {
-            double r = Math.hypot(x,z);
-            if (r <= RADIUS) cells.add(new Cell(x,z,r));
+    public static int radius(int level) { return RADII[FlowerFieldItem.clampLevel(level) - 1]; }
+    public static int ticks(int level) { return TICKS[FlowerFieldItem.clampLevel(level) - 1]; }
+    public static int cooldownTicks(int level) { return COOLDOWNS[FlowerFieldItem.clampLevel(level) - 1]; }
+    public static int cooldownSeconds(int level) { return COOLDOWNS[FlowerFieldItem.clampLevel(level) - 1] / 20; }
+    public static int seconds(int level) { return Math.round(TICKS[FlowerFieldItem.clampLevel(level) - 1] / 20F); }
+    public static float mana(int level) { return MANA[FlowerFieldItem.clampLevel(level) - 1]; }
+
+    private static List<Cell> disk(int level) {
+        int index = FlowerFieldItem.clampLevel(level) - 1;
+        List<Cell> cells = DISKS[index];
+        if (cells != null) return cells;
+        int r = RADII[index];
+        cells = new ArrayList<>();
+        for (int z=-r; z<=r; z++) for (int x=-r; x<=r; x++) {
+            double d = Math.hypot(x,z);
+            if (d <= r) cells.add(new Cell(x,z,d));
         }
         cells.sort(Comparator.comparingDouble(Cell::radius));
-        return List.copyOf(cells);
+        return DISKS[index] = List.copyOf(cells);
     }
 
+    /** The staff's default level. */
     static void cast(ServerPlayer player) {
+        cast(player, 1);
+    }
+
+    static void cast(ServerPlayer player, int level) {
+        int lv = FlowerFieldItem.clampLevel(level);
         if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || FrierenEvents.isDowned(player.getUUID())) return;
         if (ACTIVE.containsKey(player)) {
             player.displayClientMessage(Component.literal("Цветочное поле ещё восстанавливается"),true);
             return;
         }
-        FlowerField wave = new FlowerField(player);
-        if (DISK.stream().noneMatch(c -> wave.soil(player,c) != null)) {
+        FlowerField wave = new FlowerField(player, lv);
+        if (disk(lv).stream().noneMatch(c -> wave.soil(player,c) != null)) {
             player.displayClientMessage(Component.literal("Рядом нужна свободная земля для цветов"),true);
             return;
         }
-        if (!player.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(player,25)) {
-            player.displayClientMessage(Component.literal("Для цветочного поля нужно 25 маны"),true);
+        float cost = MANA[lv - 1];
+        if (!player.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(player,cost)) {
+            player.displayClientMessage(Component.literal("Для цветочного поля нужно " + (int) cost + " маны"),true);
             return;
         }
         ACTIVE.put(player,wave);
@@ -86,10 +121,15 @@ public final class FlowerField {
     public static void advance(ServerPlayer player) {
         FlowerField wave = ACTIVE.get(player);
         if (wave == null) return;
-        if (++wave.age >= COOLDOWN) { ACTIVE.remove(player); return; }
+        if (++wave.age >= wave.cooldown) { ACTIVE.remove(player); return; }
         if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || player.level().dimension()!=wave.dimension
-                || !player.blockPosition().closerThan(wave.center,24)) wave.cursor = DISK.size();
-        if (wave.age <= TICKS && wave.cursor < DISK.size()) wave.bloom(player);
+                || !player.blockPosition().closerThan(wave.center,wave.radius + 8)) wave.cursor = disk(wave.tier).size();
+        if (wave.age <= wave.ticks && wave.cursor < disk(wave.tier).size()) wave.bloom(player);
+    }
+
+    /** True while this player's field is still growing or recovering. */
+    public static boolean active(ServerPlayer player) {
+        return ACTIVE.containsKey(player);
     }
 
     private BlockPos soil(ServerPlayer player, Cell c) {
@@ -106,9 +146,10 @@ public final class FlowerField {
 
     private void bloom(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        double radius = RADIUS * age / (double)TICKS;
-        while (cursor < DISK.size() && DISK.get(cursor).radius <= radius) {
-            Cell c = DISK.get(cursor++);
+        List<Cell> cells = disk(tier);
+        double reach = radius * age / (double)ticks;
+        while (cursor < cells.size() && cells.get(cursor).radius <= reach) {
+            Cell c = cells.get(cursor++);
             BlockPos p = soil(player,c);
             if (p == null) continue;
             // Bend the rows and soften their edges, independently of wave timing.

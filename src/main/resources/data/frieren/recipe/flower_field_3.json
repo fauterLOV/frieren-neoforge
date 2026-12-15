@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "frieren:flower_field" },
+    { "item": "minecraft:diamond" },
+    { "item": "minecraft:diamond" },
+    { "item": "minecraft:emerald_block" },
+    { "item": "minecraft:amethyst_block" },
+    { "item": "minecraft:glowstone" }
+  ],
+  "result": {
+    "id": "frieren:flower_field",
+    "count": 1,
+    "components": {
+      "frieren:flower_field_level": 3
+    }
+  }
+}

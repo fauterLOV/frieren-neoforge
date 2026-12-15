@@ -26,6 +26,7 @@ public class FrierenMod {
         com.mak.frieren.luggage.Suitcase.register(modBus);
         FrierenItems.ITEMS.register(modBus);
         FrierenItems.TABS.register(modBus);
+        com.mak.frieren.item.FrierenComponents.COMPONENTS.register(modBus);
         modBus.addListener(com.mak.frieren.network.StaffShotPayload::register);
         modBus.addListener(com.mak.frieren.network.StaffTeleportPayload::register);
 

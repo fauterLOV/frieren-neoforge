@@ -142,6 +142,19 @@ public final class StaffSpellConfig {
         return current(player);
     }
 
+    /** Changes the level of the slot with this id and saves the config. */
+    public static boolean setLevel(String id, int level) {
+        for (int i = 0; i < config.spells.size(); i++) {
+            Slot slot = config.spells.get(i);
+            if (id.equals(slot.id())) {
+                config.spells.set(i, new Slot(slot.id(), Math.max(1, Math.min(100, level)), slot.name()));
+                save();
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static Slot flightSlot() {
         return new Slot(StaffFlightSpell.SPELL_ID, 1, "Полёт Фрирен");
     }

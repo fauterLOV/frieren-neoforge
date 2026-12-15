@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "frieren:flower_field" },
+    { "item": "minecraft:amethyst_shard" },
+    { "item": "minecraft:amethyst_shard" },
+    { "item": "minecraft:glowstone_dust" },
+    { "item": "minecraft:gold_ingot" }
+  ],
+  "result": {
+    "id": "frieren:flower_field",
+    "count": 1,
+    "components": {
+      "frieren:flower_field_level": 2
+    }
+  }
+}
