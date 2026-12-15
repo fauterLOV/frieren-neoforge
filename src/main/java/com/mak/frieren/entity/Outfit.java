@@ -64,23 +64,33 @@ public enum Outfit {
         }
     }
 
+    /** 36 ticks (1.8 s) for the veil plus 10 ticks (0.5 s) of trailing petals. */
+    public static final int PETAL_TICKS = 46;
+
     public static void petals(FrierenEntity f, int age) {
-        if (age < 0 || age >= 36) return;
-        double t = age/35.0;
-        double arc = Math.sin(Math.PI*t);
-        // Vanilla cherry leaves drift on their own. Rotate the spawn points,
-        // keeping the densest part of the spiral around the outfit swap.
-        int count = 1 + (int)(arc * 3);
-        for (int i=0;i<count;i++) {
-            double angle = age*.44 + i*Math.PI*2/count;
-            double r = .32+.25*arc + .06*Math.sin(angle*3);
-            double h = .12 + Math.min(1,t*1.8)*1.45 + .23*Math.sin(angle*2-age*.3);
-            if (age>=12 && age<=22) h = .15+f.getRandom().nextDouble()*1.48;
+        if (age < 0 || age >= PETAL_TICKS) return;
+        // A dense spiral of vanilla cherry petals hides the outfit swap. It fills quickly
+        // around the swap at age 18, stays dense through the change, then fades out.
+        double envelope;
+        if (age < 6) envelope = Math.sin(Math.PI * .5 * age / 6.0);
+        else if (age <= 30) envelope = 1;
+        else envelope = (PETAL_TICKS - age) / (double)(PETAL_TICKS - 30);
+        int count = 1 + (int)Math.ceil(envelope * 49);
+        for (int i = 0; i < count; i++) {
+            double h = .10 + 1.82 * frac(.61803398875 * (i + 1) + .38196601125 * age);
+            double angle = Math.PI * 2 * frac(.7548776662 * (i + 1) + .5698402911 * age);
+            // Most petals hug the silhouette; every fifth drifts on the outer swirl.
+            double spread = frac(.41421356237 * (i + 1) + .73205080757 * age + .25);
+            double r = i % 5 == 4 ? .32 + .18 * spread : .07 + .23 * Math.sqrt(spread);
             double x = Math.cos(angle), z = Math.sin(angle);
-            f.level().addParticle(ParticleTypes.CHERRY_LEAVES,
-                    f.getX()+x*r,f.getY()+Math.max(.15,h),f.getZ()+z*r,0,0,0);
-            if (i==0 && age%2==0) f.level().addParticle(ParticleTypes.END_ROD,
-                    f.getX()+x*r,f.getY()+Math.max(.15,h),f.getZ()+z*r,-z*.015,.025,x*.015);
+            double px = f.getX() + x * r, py = f.getY() + h, pz = f.getZ() + z * r;
+            f.level().addParticle(ParticleTypes.CHERRY_LEAVES, px, py, pz, 0, 0, 0);
+            if (i == count / 2 && age % 2 == 0)
+                f.level().addParticle(ParticleTypes.END_ROD, px, py, pz, -z * .025, .035, x * .025);
         }
+    }
+
+    private static double frac(double value) {
+        return value - Math.floor(value);
     }
 }

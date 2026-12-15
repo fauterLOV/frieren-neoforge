@@ -905,10 +905,12 @@ public final class StaffClientSmoke {
                     return;
                 }
                 if (action.equals("petals")) {
-                    if (++age==7) extraFrame="petals-start";
-                    if (age==16) extraFrame="petals-mid";
-                    if (age==23) extraFrame="petals-swap";
-                    if (age<42) return;
+                    if (++age==4) extraFrame="petals-start";
+                    if (age==11) extraFrame="petals-building";
+                    if (age==20) extraFrame="petals-swap";
+                    if (age==29) extraFrame="petals-dense";
+                    if (age==39) extraFrame="petals-tail";
+                    if (age<58) return;
                     if (f.outfit()!=com.mak.frieren.entity.Outfit.WINTER) throw new AssertionError("winter skin not synced");
                     pending=action;
                     return;

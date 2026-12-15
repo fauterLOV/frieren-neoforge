@@ -327,7 +327,7 @@ public class FrierenEntity extends PathfinderMob {
         long start = entityData.get(BLOOM_START);
         long age = level().getGameTime()-start;
         if (level().isClientSide) {
-            if (start>=0 && age>=0 && age<36) Outfit.petals(this,(int)age);
+            if (start>=0 && age>=0 && age<Outfit.PETAL_TICKS) Outfit.petals(this,(int)age);
             return;
         }
         if (start<0 && seasonalOutfit && (tickCount==1 || tickCount%100==0)) {
@@ -358,7 +358,7 @@ public class FrierenEntity extends PathfinderMob {
                     talkCooldown = 200;
                 }
             }
-            if (age>=36 || age<0) entityData.set(BLOOM_START,-1L);
+            if (age>=Outfit.PETAL_TICKS || age<0) entityData.set(BLOOM_START,-1L);
         }
     }
 
