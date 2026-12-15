@@ -1,0 +1,54 @@
+{
+ "born_in_chaos_[Neoforge]_1.21.1_1.7.6.jar": {
+  "assets/born_in_chaos_v1/animations/babyskeleton.animation.json": [
+   [
+    "\"-\"",
+    "\"0\""
+   ]
+  ],
+  "assets/born_in_chaos_v1/animations/babyskeletondeamon.animation.json": [
+   [
+    "\"-\"",
+    "\"0\""
+   ]
+  ],
+  "assets/born_in_chaos_v1/animations/boneimp.animation.json": [
+   [
+    "\"-\"",
+    "\"0\""
+   ]
+  ],
+  "assets/born_in_chaos_v1/animations/scarletpersecutor.animation.json": [
+   [
+    "\"-\"",
+    "\"0\""
+   ]
+  ]
+ },
+ "Dragon Mounts Remastered-1.21.1-1.9.2.jar": {
+  "assets/dmr/animations/dragon.animation.json": [
+   [
+    "tail_y*25",
+    "0"
+   ],
+   [
+    "tail_x*25",
+    "0"
+   ]
+  ]
+ },
+ "mowziesmobs-1.21.1-1.8.2.jar": {
+  "assets/mowziesmobs/animations/elokosa.animation.json": [
+   [
+    "NaN",
+    "0"
+   ]
+  ],
+  "assets/mowziesmobs/animations/umvuthi.animation.json": [
+   [
+    "NaN",
+    "0"
+   ]
+  ]
+ }
+}

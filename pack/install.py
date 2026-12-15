@@ -46,6 +46,53 @@ def download(url, dst, headers=None):
     os.replace(tmp, dst)
 
 
+def apply_anim_patch(jar, spec):
+    """Правит битые выражения GeckoLib прямо в jar (заменяет строки из animfix.json)."""
+    import zipfile
+    tmp = jar + ".patched"
+    changed = False
+    with zipfile.ZipFile(jar) as zin, zipfile.ZipFile(tmp, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            reps = spec.get(item.filename)
+            if reps:
+                txt = data.decode("utf-8")
+                orig = txt
+                for a, b in reps:
+                    txt = txt.replace(a, b)
+                if txt != orig:
+                    data = txt.encode("utf-8")
+                    changed = True
+            zi = zipfile.ZipInfo(item.filename, date_time=item.date_time)
+            zi.compress_type = item.compress_type
+            zi.external_attr = item.external_attr
+            zi.internal_attr = item.internal_attr
+            zi.create_system = item.create_system
+            zout.writestr(zi, data)
+    if changed:
+        os.replace(tmp, jar)
+    else:
+        os.remove(tmp)
+    return changed
+
+
+def anim_patch_applied(jar, spec):
+    import zipfile
+    try:
+        with zipfile.ZipFile(jar) as z:
+            names = set(z.namelist())
+            for entry, reps in spec.items():
+                if entry not in names:
+                    return False
+                txt = z.read(entry).decode("utf-8")
+                for a, _ in reps:
+                    if a in txt:
+                        return False
+        return True
+    except Exception:
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mc-dir", help="папка .minecraft инстанса")
@@ -54,6 +101,8 @@ def main():
     args = ap.parse_args()
 
     manifest = json.load(open(os.path.join(HERE, "mods.json"), encoding="utf-8"))
+    animfix_path = os.path.join(HERE, "patches", "animfix.json")
+    animfix = json.load(open(animfix_path, encoding="utf-8")) if os.path.exists(animfix_path) else {}
     mc = args.mc_dir or default_mc_dir()
     if not mc or not os.path.isdir(mc):
         sys.exit("Не найдена папка .minecraft инстанса. Укажите её через --mc-dir.")
@@ -67,9 +116,23 @@ def main():
         dst = os.path.join(mods_dir, m["file"])
         if m["id"] == "frieren":
             pinned_frieren = m["file"]
-        if os.path.exists(dst) and sha512(dst) == m["sha512"]:
-            ok += 1
-            continue
+        spec = animfix.get(m["file"])
+        if os.path.exists(dst):
+            h = sha512(dst)
+            if h == m["sha512"]:
+                if spec:
+                    if not anim_patch_applied(dst, spec):
+                        if args.verify:
+                            print("  НЕ ПРОПАТЧЕН (битые анимации GeckoLib):", m["file"])
+                            failed += 1
+                            continue
+                        if apply_anim_patch(dst, spec):
+                            print("  + исправлены анимации:", m["file"])
+                ok += 1
+                continue
+            if spec and anim_patch_applied(dst, spec):
+                ok += 1
+                continue
         if args.verify:
             print("  НЕ СОВПАДАЕТ/ОТСУТСТВУЕТ:", m["file"])
             failed += 1
@@ -77,6 +140,21 @@ def main():
         if m["source"] == "base" or not m.get("url"):
             print("  !! базовый мод профиля отсутствует:", m["file"], "— установите его вручную или проверьте инстанс")
             failed += 1
+            continue
+        if m.get("patch"):
+            src = os.path.join(HERE, m["patch"])
+            if not os.path.exists(src):
+                print("  !! нет файла патча:", m["patch"])
+                failed += 1
+                continue
+            shutil.copyfile(src, dst)
+            if sha512(dst) != m["sha512"]:
+                os.remove(dst)
+                print("  !! SHA-512 патча не совпал:", m["file"])
+                failed += 1
+                continue
+            ok += 1
+            print("  + установлен патч", m["file"])
             continue
         try:
             download(m["url"], dst)
@@ -89,6 +167,9 @@ def main():
             print("  !! SHA-512 не совпал:", m["file"])
             failed += 1
             continue
+        if spec:
+            if apply_anim_patch(dst, spec):
+                print("  + исправлены анимации:", m["file"])
         ok += 1
         print("  + загружен", m["file"])
         skipped += 0
@@ -100,6 +181,48 @@ def main():
                 os.makedirs(backup_dir, exist_ok=True)
                 shutil.move(os.path.join(mods_dir, fn), os.path.join(backup_dir, fn + ".removed"))
                 print("  -> старая версия мода перенесена в бэкап:", fn)
+
+    # ресурспаки и шейдеры (pack/extras.json)
+    extras_path = os.path.join(HERE, "extras.json")
+    if os.path.exists(extras_path):
+        extras = json.load(open(extras_path, encoding="utf-8")).get("items", [])
+        rp_enable = []
+        for e in extras:
+            sub = "resourcepacks" if e["type"] == "resourcepack" else "shaderpacks"
+            dst_dir = os.path.join(mc, sub)
+            os.makedirs(dst_dir, exist_ok=True)
+            dst = os.path.join(dst_dir, e["file"])
+            if not (os.path.exists(dst) and sha512(dst) == e["sha512"]):
+                if args.verify:
+                    print("  НЕ СОВПАДАЕТ/ОТСУТСТВУЕТ (%s):" % sub, e["file"])
+                    failed += 1
+                    continue
+                try:
+                    download(e["url"], dst)
+                except Exception as ex:
+                    print("  !! ошибка загрузки", e["file"], "->", ex)
+                    failed += 1
+                    continue
+                if sha512(dst) != e["sha512"]:
+                    os.remove(dst)
+                    print("  !! SHA-512 не совпал:", e["file"])
+                    failed += 1
+                    continue
+                print("  + загружен (%s)" % sub, e["file"])
+            if e["type"] == "resourcepack" and e.get("enabled"):
+                rp_enable.append("file/" + e["file"])
+        if rp_enable and not args.verify:
+            opt = os.path.join(mc, "options.txt")
+            if os.path.exists(opt):
+                s = open(opt, encoding="utf-8", errors="replace").read()
+                lines = [l for l in s.split("\n") if l.strip()]
+                for i, l in enumerate(lines):
+                    if l.startswith("resourcePacks:") and l.rstrip().endswith("]"):
+                        for rp in rp_enable:
+                            if '"%s"' % rp not in l:
+                                l = l.rstrip()[:-1] + ',"%s"]' % rp
+                        lines[i] = l
+                open(opt, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
 
     if not args.no_configs and not args.verify:
         cfg_src = os.path.join(HERE, "config")
@@ -119,11 +242,11 @@ def main():
             opt = os.path.join(mc, "options.txt")
             if os.path.exists(opt):
                 s = open(opt, encoding="utf-8", errors="replace").read()
-                lines = s.split("\n")
+                lines = [l for l in s.split("\n") if l.strip()]
                 for i, l in enumerate(lines):
                     if l.startswith("resourcePacks:") and "frieren_pack_art" not in l and l.rstrip().endswith("]"):
                         lines[i] = l.rstrip()[:-1] + ',"file/frieren_pack_art"]'
-                open(opt, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
+                open(opt, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
             print("  ресурспак frieren_pack_art установлен и включён")
 
     print("Итого: %d в порядке, %d проблем." % (ok, failed))

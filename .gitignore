@@ -30,3 +30,6 @@ local.properties
 Thumbs.db
 .DS_Store
 /VERIFICATION*.md
+
+# патчи сборки (исправленные jar)
+!pack/patches/*.jar

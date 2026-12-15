@@ -1,0 +1,82 @@
+{
+ "pack": "Frieren NeoForge 1.21.1 — extras (resourcepacks, shaderpacks)",
+ "generated": "2026-12-15",
+ "count": 5,
+ "items": [
+  {
+   "id": "better-leaves",
+   "title": "Motschen's Better Leaves",
+   "type": "resourcepack",
+   "enabled": true,
+   "description": "Пышные листья и трава (Better Leaves)",
+   "version": "9.6",
+   "source": "modrinth",
+   "project_id": "uvpymuxq",
+   "version_id": "w4ReEpuG",
+   "url": "https://cdn.modrinth.com/data/uvpymuxq/versions/w4ReEpuG/Better-Leaves-9.6.zip",
+   "file": "Better-Leaves-9.6.zip",
+   "size": 1977146,
+   "sha512": "793dacaca4c200656e8875195e42975ecb628af114e13aad2059368b51cf45f00280f86075368e9adf492e847718a9d593bdf481664e10cf1aa9628d2a51a8d6"
+  },
+  {
+   "id": "jicklus",
+   "title": "JICKLUS",
+   "type": "resourcepack",
+   "enabled": true,
+   "description": "Jicklus — средневеково-фэнтезийный стиль текстур (в духе аниме)",
+   "version": "198",
+   "source": "modrinth",
+   "project_id": "E4PmmlqX",
+   "version_id": "ZFJ0cqI1",
+   "url": "https://cdn.modrinth.com/data/E4PmmlqX/versions/ZFJ0cqI1/JICKLUS.zip",
+   "file": "JICKLUS.zip",
+   "size": 10150013,
+   "sha512": "16004cb30e90059f547ec3c270833c28443ae8fe5dd4cf7f52b5ca96d099bff2dc9b298f20437aea679db74a655aae8862e9ccfb7a09fa151c7fc3c85d73d927"
+  },
+  {
+   "id": "complementary-unbound",
+   "title": "Complementary Shaders - Unbound",
+   "type": "shaderpack",
+   "enabled": false,
+   "description": "Complementary Unbound — шейдеры для Iris (фэнтезийная палитра, поддержка Distant Horizons)",
+   "version": "r5.10.1",
+   "source": "modrinth",
+   "project_id": "R6NEzAwj",
+   "version_id": "6R8q1g3h",
+   "url": "https://cdn.modrinth.com/data/R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip",
+   "file": "ComplementaryUnbound_r5.10.1.zip",
+   "size": 567670,
+   "sha512": "a4dd92aad49c96db70c12e5958febb45aea39db9d05705b9e7cab564c3e24c7b41ed39ce900a955747f2505728198b996320117429a26854781ec47264dbad02"
+  },
+  {
+   "id": "bsl-shaders",
+   "title": "BSL Shaders",
+   "type": "shaderpack",
+   "enabled": false,
+   "description": "BSL Shaders — мягкие шейдеры с тёплым светом",
+   "version": "10.1.9",
+   "source": "modrinth",
+   "project_id": "Q1vvjJYV",
+   "version_id": "UOovZBcu",
+   "url": "https://cdn.modrinth.com/data/Q1vvjJYV/versions/UOovZBcu/BSL_v10.1.9.zip",
+   "file": "BSL_v10.1.9.zip",
+   "size": 1137645,
+   "sha512": "859cce5cb6f4601bdf3e26b94411d3434e080c3af71086910eea558f00b1e5f8fd318efe8294caf408a54e1e6e0e7a04e738948bdeefb493de48e23ce88dd250"
+  },
+  {
+   "id": "photon-shader",
+   "title": "Photon Shaders",
+   "type": "shaderpack",
+   "enabled": false,
+   "description": "Photon — атмосферные шейдеры с объёмными облаками",
+   "version": "v1.4",
+   "source": "modrinth",
+   "project_id": "lLqFfGNs",
+   "version_id": "BnGklH5y",
+   "url": "https://cdn.modrinth.com/data/lLqFfGNs/versions/BnGklH5y/photon_v1.4.zip",
+   "file": "photon_v1.4.zip",
+   "size": 3857333,
+   "sha512": "2dec87084dccf91a72a06235ecbfb3627f066699b5f70583f06077cba61433aedbfa6af28eb68bf1cdc726149cc3d9a587517cfab59e6a24e9d6a40b6874d655"
+  }
+ ]
+}

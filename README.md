@@ -117,25 +117,29 @@
 
 ## Фэнтези-сборка с Фрирен
 
-Готовая сборка для профиля **Frieren NeoForge 1.21.1** — **72 мода**: мир, города и колонии, подземелья и боссы, монстры по мотивам аниме, оружие и **36 квестов** в пяти главах FTB Quests. Полный состав, альтернативы и проверка на конфликты — в [описании сборки](pack/README.md), разбор мобов — в [MOBS.md](pack/MOBS.md).
+Готовая сборка для профиля **Frieren NeoForge 1.21.1** — **103 мода**: мир, города и колонии, подземелья и боссы, монстры по мотивам аниме, оружие, **36 квестов** в пяти главах FTB Quests, атмосфера странствий, живые деревья, дальний рендер и шейдеры. Полный состав, альтернативы и проверка на конфликты — в [описании сборки](pack/README.md), разбор мобов — в [MOBS.md](pack/MOBS.md).
 
 | Направление | Что добавлено |
 | --- | --- |
 | Города и колонии | MineColonies, Structurize, Domum Ornamentum, BlockUI, FTB Teams; деревни, лагеря и торговля |
-| Генерация | Terralith, Regions Unexplored, Where Winds Blow, Towns & Towers, Dungeons Arise, Twilight Forest, Graveyard |
+| Генерация | Terralith, Regions Unexplored, Where Winds Blow, Towns & Towers, Dungeons Arise, Twilight Forest, Graveyard, Structory и Structory: Towers |
+| Деревья | Dynamic Trees (+ Plus и адаптеры Terralith / Regions Unexplored / Biomes O' Plenty) — живые растущие деревья |
 | Монстры | Born in Chaos, Cataclysm, Aquamirae, Mowzie's Mobs, мимики Фрирен и драконы |
 | Оружие | Simply Swords, Epic Knights, Spartan Weaponry |
+| Атмосфера странствий | AmbientSounds, Sound Physics Remastered, Traveler's Titles, Waystones, Comforts, Nature's/Explorer's Compass, Exposure, Immersive Melodies, Ambient Environment |
+| Дальний рендер и шейдеры | Distant Horizons + Iris Shaders; ресурспаки Better Leaves и Jicklus; шейдеры Complementary Unbound, BSL, Photon в `shaderpacks/` |
+| Оптимизация | ModernFix, EntityCulling, ImmediatelyFast, Sodium Extra, Reese's Sodium Options, MoreCulling, BadOptimizations, Dynamic FPS, Noisium, Clumps; Generational ZGC и 4 ГБ памяти в `instance.cfg` |
 | Квесты | FTB Quests и FTB Library: 3 группы, 5 глав, 36 квестов, русский и английский языки |
-| Строительство | [Olaf's Relative Blocks](https://modrinth.com/mod/olafs-relatively-placed-blocks) 2.0.2 через Connector и Forgified Fabric API |
+| Строительство | [Olaf's Relative Blocks](https://modrinth.com/mod/olafs-relatively-placed-blocks) 2.0.2 через Connector и Forgified Fabric API (исправленный jar в `pack/patches/`) |
 
 **Мобы и спавн.** Лишние спавны отключены без удаления мобов: 45 модификаторов Born in Chaos — датапаком через Paxi, 9 весов Cataclysm, спавн Graveyard только в строениях, Aquamirae и шесть мобов Mowzie's Mobs — в конфигах. Мимики, драконы и Chaos Flower оставлены.
 
-**Квесты.** Журнал открывается клавишей **J**: пролог «Пробуждение», «Цветочное поле» (уровни I–III, кейс, мимик), «Колония» (лагерь, буфер обмена, сканер, мэр, торговля), «Подземелья и драконы», «Кузница и бой». Главы оформлены концепт-фонами из ресурспака `frieren_pack_art`. Задел на будущее — достижения по действиям мода (мастер цветов, коллекционер заклинаний, хранитель багажа) на схемах ниже.
+**Квесты.** Журнал открывается клавишей **J**: пролог «Пробуждение», «Цветочное поле» (уровни I–III, кейс, мимик), «Колония» (лагерь, буфер обмена, сканер, мэр, торговля), «Подземелья и драконы», «Кузница и бой». Главы оформлены кадрами из аниме в ресурспаке `frieren_pack_art`. Задел на будущее — достижения по действиям мода (мастер цветов, коллекционер заклинаний, хранитель багажа) на схемах ниже.
 
-| Пролог · Цветочное поле | Колония · Подземелье · Кузница |
+| Пролог · Цветочное поле (эп. 2) | Колония · Святой город Штраль (эп. 2) |
 | :---: | :---: |
-| ![Цветочное поле](pack/concept/backgrounds/bg_01_flower_field.png) | ![Колония](pack/concept/backgrounds/bg_02_colony_town.png) |
-| ![Подземелье и дракон](pack/concept/backgrounds/bg_03_dungeon_dragon.png) | ![Кузница](pack/concept/backgrounds/bg_04_forge.png) |
+| ![Цветочное поле](pack/concept/backgrounds/bg_01_flower_field.png) | ![Штраль](pack/concept/backgrounds/bg_02_colony_town.png) |
+| ![Дракон (эп. 5)](pack/concept/backgrounds/bg_03_dungeon_dragon.png) | ![Меч Героя (эп. 12)](pack/concept/backgrounds/bg_04_forge.png) |
 
 Квестовые линии: [Путь Фрирен](pack/concept/questlines/questline_frieren.png) · [Мир и города](pack/concept/questlines/questline_world.png) · [Кузница и бой](pack/concept/questlines/questline_forge.png).
 
@@ -148,7 +152,7 @@ python pack/install.py --mc-dir "путь/к/.minecraft"
 python pack/install.py --verify
 ```
 
-Скрипт скачивает недостающие JAR по `pack/mods.json`, сверяет SHA-512, убирает старый `frieren-*.jar` в резервную копию, копирует `config/` и ресурспак `frieren_pack_art` и включает его в `options.txt`. Для Olaf's Relative Blocks в `config/connector.json` должно оставаться `"enableMixinSafeguard": false` — иначе Connector останавливает загрузку из-за проверки миксина.
+Скрипт скачивает недостающие JAR по `pack/mods.json`, сверяет SHA-512, ставит исправленный jar Olaf's и патчит битые анимации GeckoLib, докачивает ресурспаки и шейдеры из `pack/extras.json`, убирает старый `frieren-*.jar` в резервную копию, копирует `config/` и ресурспак `frieren_pack_art`. Для Olaf's Relative Blocks в `config/connector.json` должно оставаться `"enableMixinSafeguard": false`. Шейдеры по умолчанию выключены (Настройки → Параметры шейдеров).
 
 ## Телепорт посоха
 

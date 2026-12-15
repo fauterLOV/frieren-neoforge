@@ -3,8 +3,40 @@
  "minecraft": "1.21.1",
  "neoforge": "21.1.268",
  "generated": "2026-12-15",
- "count": 72,
+ "count": 103,
  "mods": [
+  {
+   "id": "ambient-environment",
+   "title": "Ambient Environment",
+   "modids": [
+    "ambient-environment",
+    "ambientenvironment"
+   ],
+   "version": "18.0.0.2",
+   "source": "modrinth",
+   "project_id": "DyTvM1dv",
+   "version_id": "N7jam3SN",
+   "url": "https://cdn.modrinth.com/data/DyTvM1dv/versions/N7jam3SN/AmbientEnvironment-neoforge-1.21.1-18.0.0.2.jar",
+   "file": "AmbientEnvironment-neoforge-1.21.1-18.0.0.2.jar",
+   "size": 50812,
+   "sha512": "aad91081e677097847ad847463717fdb77abf32a1a27176b019fa919ba505a3ab01b6d06c30d63da800a0b5b490be3cf5a7cf80f2193b6a8394a4249ba2cfeaa"
+  },
+  {
+   "id": "ambientsounds",
+   "title": "AmbientSounds",
+   "modids": [
+    "ambientsounds",
+    "creativecore"
+   ],
+   "version": "6.3.12",
+   "source": "modrinth",
+   "project_id": "fM515JnW",
+   "version_id": "pqik1GuX",
+   "url": "https://cdn.modrinth.com/data/fM515JnW/versions/pqik1GuX/AmbientSounds_NEOFORGE_v6.3.12_mc1.21.1.jar",
+   "file": "AmbientSounds_NEOFORGE_v6.3.12_mc1.21.1.jar",
+   "size": 84815916,
+   "sha512": "40f4b5e067bc3c5e9b0bcf74b7467a49c536c625ced1acf1ee1e7fa7cac9683aebb71a23c032658892ec848a3fa61d5b1c394b9ac0806147f34f532683d77ba6"
+  },
   {
    "id": "apollib",
    "title": "Apollib",
@@ -51,6 +83,36 @@
    "file": "architectury-13.0.12-neoforge.jar",
    "size": 584731,
    "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f"
+  },
+  {
+   "id": "badoptimizations",
+   "title": "BadOptimizations",
+   "modids": [
+    "badoptimizations"
+   ],
+   "version": "3.0.1",
+   "source": "modrinth",
+   "project_id": "g96Z4WVZ",
+   "version_id": "vMfAKInY",
+   "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/vMfAKInY/BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+   "file": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+   "size": 122050,
+   "sha512": "f11583b69e1749893d234f48a3ef29791f87f106b484241f8ef512dc2d93e85234950f93d281b427bcfeb1de7edd5d3122eac3e6de8a64682b45283f510de904"
+  },
+  {
+   "id": "balm",
+   "title": "Balm",
+   "modids": [
+    "balm"
+   ],
+   "version": "21.0.68+neoforge-1.21.1",
+   "source": "modrinth",
+   "project_id": "MBAkmtvl",
+   "version_id": "b9HO7oBA",
+   "url": "https://cdn.modrinth.com/data/MBAkmtvl/versions/b9HO7oBA/balm-neoforge-1.21.1-21.0.68.jar",
+   "file": "balm-neoforge-1.21.1-21.0.68.jar",
+   "size": 786009,
+   "sha512": "a581c766b6a286e8534f7a5a18d12850e24f7665daa4a74c39bfb44c44cc93ba2b1e6f8ee3ef621040fde4436f17ab15a43741668eeee8f1b4774e0a99a0c760"
   },
   {
    "id": "better-combat",
@@ -151,6 +213,51 @@
    "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac"
   },
   {
+   "id": "clumps",
+   "title": "Clumps",
+   "modids": [
+    "clumps"
+   ],
+   "version": "19.0.0.1",
+   "source": "modrinth",
+   "project_id": "Wnxd13zP",
+   "version_id": "jo7lDoK4",
+   "url": "https://cdn.modrinth.com/data/Wnxd13zP/versions/jo7lDoK4/Clumps-neoforge-1.21.1-19.0.0.1.jar",
+   "file": "Clumps-neoforge-1.21.1-19.0.0.1.jar",
+   "size": 18382,
+   "sha512": "314d8d8e640d73041f27e0f3f2cad7aad8b4c77dbd7fb31700ef7760362261f77085eed5289555c725d99c3f47a114e7290cd608f39c9f0f12ef74958463bdcc"
+  },
+  {
+   "id": "comforts",
+   "title": "Comforts",
+   "modids": [
+    "comforts"
+   ],
+   "version": "9.0.5+1.21.1",
+   "source": "modrinth",
+   "project_id": "SaCpeal4",
+   "version_id": "3kpPjcTc",
+   "url": "https://cdn.modrinth.com/data/SaCpeal4/versions/3kpPjcTc/comforts-neoforge-9.0.5%2B1.21.1.jar",
+   "file": "comforts-neoforge-9.0.5+1.21.1.jar",
+   "size": 422658,
+   "sha512": "e9de2952545e9e773a6e78fc501e8cd231ea19750c30404355b71df9928eb5bd0921a4429aeca9d0fa10e67717f77fcf7a2aae117ac953b8f7de246b0ad685e4"
+  },
+  {
+   "id": "creativecore",
+   "title": "CreativeCore",
+   "modids": [
+    "creativecore"
+   ],
+   "version": "2.13.58",
+   "source": "modrinth",
+   "project_id": "OsZiaDHq",
+   "version_id": "7vkRUaIC",
+   "url": "https://cdn.modrinth.com/data/OsZiaDHq/versions/7vkRUaIC/CreativeCore_NEOFORGE_v2.13.58_mc1.21.1.jar",
+   "file": "CreativeCore_NEOFORGE_v2.13.58_mc1.21.1.jar",
+   "size": 1245564,
+   "sha512": "1fe17027412d408241c834e42254077502b15aa85d48459e8193a93b79a49b8f5fb182be61b4d73a0a9c907778d0971ed483f214f37733080eebd788f3bf99a0"
+  },
+  {
    "id": "cristel-lib",
    "title": "Cristel Lib",
    "modids": [
@@ -179,6 +286,23 @@
    "file": "curios-neoforge-9.6.1-1.21.1.jar",
    "size": 411934,
    "sha512": "da2b98fac6c9c01cddbc37e35392f9ba4ef430b580549297bfbff2f04632d31b63da66f5db281e28bc7828f7a0f31672c0a71008ac8f2f530fe43e78ae0c4bc0"
+  },
+  {
+   "id": "distanthorizons",
+   "title": "Distant Horizons",
+   "modids": [
+    "distanthorizons",
+    "ssrd",
+    "lod"
+   ],
+   "version": "3.4.1-1.21.1",
+   "source": "modrinth",
+   "project_id": "uCdwusMi",
+   "version_id": "BoqqUsRP",
+   "url": "https://cdn.modrinth.com/data/uCdwusMi/versions/BoqqUsRP/DistantHorizons-3.4.1-1.21.1-fabric-neoforge.jar",
+   "file": "DistantHorizons-3.4.1-1.21.1-fabric-neoforge.jar",
+   "size": 30175105,
+   "sha512": "42c3f6ccb2b29f32e6c11d148dc5c2dae1e88df5571968807d089187ba765eee01b20d201bb0771054a731011c680820b29865ad38a7a57c77c0a04fcc236935"
   },
   {
    "id": "domum-ornamentum",
@@ -211,6 +335,118 @@
    "file": "Dragon Mounts Remastered-1.21.1-1.9.2.jar",
    "size": 1308509,
    "sha512": "90bd999d0378d24312a13bc0f44c45f9d756c5637684ddde688f0ba5ee5724f654eca11c19098c0b61b83374b88f9804283d10a3a38a5e36bfc91540f6b5c079"
+  },
+  {
+   "id": "dynamic-fps",
+   "title": "Dynamic FPS",
+   "modids": [
+    "dynamic-fps",
+    "dynamic_fps"
+   ],
+   "version": "3.11.4",
+   "source": "modrinth",
+   "project_id": "LQ3K71Q1",
+   "version_id": "T238FZpQ",
+   "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/T238FZpQ/dynamic-fps-3.11.4%2Bminecraft-1.21.0-neoforge.jar",
+   "file": "dynamic-fps-3.11.4+minecraft-1.21.0-neoforge.jar",
+   "size": 220193,
+   "sha512": "8eb18a280b265e598540306275b51a165836f4b14c6c703b6ced11fcac50bfab439e4deb69e222f62614a9f15fa0ef58e5bd84e20e37ae57755d9c2f8b134057"
+  },
+  {
+   "id": "dynamictrees",
+   "title": "Dynamic Trees",
+   "modids": [
+    "dynamictrees"
+   ],
+   "version": "1.7.2",
+   "source": "modrinth",
+   "project_id": "vdjF5PL5",
+   "version_id": "G4uJ0UA0",
+   "url": "https://cdn.modrinth.com/data/vdjF5PL5/versions/G4uJ0UA0/dynamictrees-neoforge-1.21.1-1.7.2.jar",
+   "file": "dynamictrees-neoforge-1.21.1-1.7.2.jar",
+   "size": 3399913,
+   "sha512": "1faa5f292078fbae45fd8ee9873d22e13522a883f6650e71d1f4755ccfe5c363f606e0d4dc422384553483043883002136921ce5efb544c70d412affb2da076f"
+  },
+  {
+   "id": "dynamic-trees-biomes-o-plenty",
+   "title": "Dynamic Trees - Biomes O' Plenty",
+   "modids": [
+    "dynamic-trees-biomes-o-plenty",
+    "dtbop",
+    "dynamictreesplus"
+   ],
+   "version": "3.4.0",
+   "source": "modrinth",
+   "project_id": "8QHjGuhP",
+   "version_id": "YZ8VDP0n",
+   "url": "https://cdn.modrinth.com/data/8QHjGuhP/versions/YZ8VDP0n/dtbop-3.4.0.jar",
+   "file": "dtbop-3.4.0.jar",
+   "size": 411408,
+   "sha512": "6aa2c96eaad69ba271bd90d394129e8afa02e23d0b0f07704f7c2e781cde741dbaab87cd059fc3a99bf9bc0a3fa0c3da37f7b4aae0c5f551fc7e206a401f750b"
+  },
+  {
+   "id": "dynamic-trees-ru",
+   "title": "Dynamic Trees - Regions Unexplored",
+   "modids": [
+    "dynamic-trees-ru",
+    "dtru",
+    "dynamictreesplus"
+   ],
+   "version": "1.1.2",
+   "source": "modrinth",
+   "project_id": "IOcN8dvy",
+   "version_id": "MKm2stGO",
+   "url": "https://cdn.modrinth.com/data/IOcN8dvy/versions/MKm2stGO/dtru-1.1.2.jar",
+   "file": "dtru-1.1.2.jar",
+   "size": 796124,
+   "sha512": "5e57d5f7330baaf326b705c6c96747f35cba29e3bb8634d61beebdf231eea350cb8027c25302c21d63020d2301b03318a28514ad0eb763f007c19cfaa48af027"
+  },
+  {
+   "id": "dynamic-trees-terralith",
+   "title": "Dynamic Trees - Terralith",
+   "modids": [
+    "dynamic-trees-terralith",
+    "dtterralith",
+    "dynamictreesplus"
+   ],
+   "version": "1.3.0",
+   "source": "modrinth",
+   "project_id": "o8eM9Cnp",
+   "version_id": "L7qfjzNn",
+   "url": "https://cdn.modrinth.com/data/o8eM9Cnp/versions/L7qfjzNn/dtterralith-1.3.0.jar",
+   "file": "dtterralith-1.3.0.jar",
+   "size": 502351,
+   "sha512": "216d3e65aff5f9b51fe78a81cd34e1c43dc786905dc95d715d7a5698172933e5abc3b337e4c6757349e83cd74f3ee53dabcc3ddddd189799b255908c1a2a32e2"
+  },
+  {
+   "id": "dynamictreesplus",
+   "title": "Dynamic Trees Plus",
+   "modids": [
+    "dynamictreesplus"
+   ],
+   "version": "1.3.2",
+   "source": "modrinth",
+   "project_id": "qaO9Dqpu",
+   "version_id": "LX5fWOvU",
+   "url": "https://cdn.modrinth.com/data/qaO9Dqpu/versions/LX5fWOvU/DynamicTreesPlus-neoforge-1.21.1-1.3.2.jar",
+   "file": "DynamicTreesPlus-neoforge-1.21.1-1.3.2.jar",
+   "size": 530533,
+   "sha512": "e5ccd43fb43c6d1417fcc070f87a15a606ed062415bd00e72a8fb8ea30b195f5a23f5629e17844e232368653f0cd2bfd48d77b71aedd46fe64a92e7e7c731a76"
+  },
+  {
+   "id": "entityculling",
+   "title": "Entity Culling",
+   "modids": [
+    "entityculling"
+   ],
+   "version": "1.12.3",
+   "source": "modrinth",
+   "project_id": "NNAgCjsB",
+   "version_id": "pp9lpd91",
+   "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/pp9lpd91/entityculling-neoforge-1.12.3-mc1.21.1.jar",
+   "file": "entityculling-neoforge-1.12.3-mc1.21.1.jar",
+   "size": 1526850,
+   "sha512": "4cf3d3ff4ff604d40ad8695dbcda02c1bf1663a0674747f34182c2d7a06f3bcafd47719a9a434b0166f9035163037d7bac27ba5ab99003c84e5cb911d08e5e2f"
   },
   {
    "id": "entity-model-features",
@@ -258,6 +494,22 @@
    "sha512": "919f421c39b0d23ea0b80fcc87e1ce07ae5fbbf060919c7c7456eb0f00aa8487130e9a2512a8d160f6a694bd3b7616b11df494cae44e09e98f69d0fa5fc645fe"
   },
   {
+   "id": "explorers-compass",
+   "title": "Explorer's Compass",
+   "modids": [
+    "explorers-compass",
+    "explorerscompass"
+   ],
+   "version": "1.21.1-3.4.0-neoforge",
+   "source": "modrinth",
+   "project_id": "RV1qfVQ8",
+   "version_id": "hIJ2Ev1Q",
+   "url": "https://cdn.modrinth.com/data/RV1qfVQ8/versions/hIJ2Ev1Q/ExplorersCompass-1.21.1-3.4.0-neoforge.jar",
+   "file": "ExplorersCompass-1.21.1-3.4.0-neoforge.jar",
+   "size": 174668,
+   "sha512": "a1b2e385aaacb547763441fc23e9a33a0b1d67bd32094cd605ded3fbdd1c7a0e5fc4520fdfa090c29d2d3384b685e3ead91b32d20030e45632c94145ee3ec668"
+  },
+  {
    "id": "explorify",
    "title": "Explorify",
    "modids": [
@@ -271,6 +523,22 @@
    "file": "Explorify v1.6.6.mod.jar",
    "size": 775401,
    "sha512": "d4368c83b493c6fcf9b489cd91b4d1e468d695d099d9df3845a6fcee07ef58dc35074557d0108627b98c9941b1e6a6c0bcdbbcd121e8915514a21b91e9d38530"
+  },
+  {
+   "id": "exposure",
+   "title": "Exposure",
+   "modids": [
+    "exposure",
+    "create"
+   ],
+   "version": "1.9.21",
+   "source": "modrinth",
+   "project_id": "hB899VmG",
+   "version_id": "tjX0GpFW",
+   "url": "https://cdn.modrinth.com/data/hB899VmG/versions/tjX0GpFW/exposure-neoforge-1.21.1-1.9.21.jar",
+   "file": "exposure-neoforge-1.21.1-1.9.21.jar",
+   "size": 2206630,
+   "sha512": "920602f69d1b115956553a351538a0d75b48fc7a2df3a0c8c9c83b7f046d32a46c7b77ad530f9e4119d3b6e4ed405f76133aedbf3135e5ece12435e14a84fef4"
   },
   {
    "id": "farmers-delight",
@@ -485,6 +753,52 @@
    "sha512": "7a009ed163d03536fdfaee7b37cb1ec3073204dffcb06a683369aa88da8dbc3780b0ac69d466bb32a3ad9394c97b698d0fda676e1b4dd4edfc50ac5aa2283c32"
   },
   {
+   "id": "immediatelyfast",
+   "title": "ImmediatelyFast",
+   "modids": [
+    "immediatelyfast"
+   ],
+   "version": "1.6.15+1.21.1-neoforge",
+   "source": "modrinth",
+   "project_id": "5ZwdcRci",
+   "version_id": "EJzmEPZV",
+   "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/EJzmEPZV/ImmediatelyFast-NeoForge-1.6.15%2B1.21.1.jar",
+   "file": "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
+   "size": 368896,
+   "sha512": "c115cad7b060373fc597aae08c685e2d56f173b88b792a4a2c229e222f8da293b99865e9553cf716483d3c3d6a18f31c51c5dd55be22d4625ed2c962d7b94fd0"
+  },
+  {
+   "id": "immersive-melodies",
+   "title": "Immersive Melodies",
+   "modids": [
+    "immersive-melodies",
+    "immersive_melodies"
+   ],
+   "version": "0.8.6+1.21.1",
+   "source": "modrinth",
+   "project_id": "TaSmHw8V",
+   "version_id": "crGElCJr",
+   "url": "https://cdn.modrinth.com/data/TaSmHw8V/versions/crGElCJr/immersive_melodies-neoforge-0.8.6%2B1.21.1.jar",
+   "file": "immersive_melodies-neoforge-0.8.6+1.21.1.jar",
+   "size": 5573555,
+   "sha512": "7497113797065fd733bc07e29e485188d2a44f7ae7a14bbee46619d9089e70533607b02ce96469dffbbbbc6e062b078614ecaba31fa8371c2d160fb0ded38925"
+  },
+  {
+   "id": "iris",
+   "title": "Iris Shaders",
+   "modids": [
+    "iris"
+   ],
+   "version": "1.8.14-beta.1+1.21.1-neoforge",
+   "source": "modrinth",
+   "project_id": "YL57xq9U",
+   "version_id": "KduFYu4t",
+   "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/KduFYu4t/iris-neoforge-1.8.14-beta.1%2Bmc1.21.1.jar",
+   "file": "iris-neoforge-1.8.14-beta.1+mc1.21.1.jar",
+   "size": 2540723,
+   "sha512": "33fddb430e16222902eac75b8b3d57c381b0f3cc729f3b56c4628df12ca108f23a0b11e2feb167923d6d14d1fc7e8ee1a977ec421b19d1951bdca74c4092b9c5"
+  },
+  {
    "id": "irons-lib",
    "title": "Iron's Library",
    "modids": [
@@ -615,6 +929,21 @@
    "sha512": "dfea6d6c75cf248f4113c55604897d7ceed733d19a0b1ba4ec36eb1c19a1b54e99be9948c639fd5b60169b0a18c729d0bfd50bf8adb087778c881d232d50fe50"
   },
   {
+   "id": "modernfix",
+   "title": "ModernFix",
+   "modids": [
+    "modernfix"
+   ],
+   "version": "5.28.0+mc1.21.1",
+   "source": "modrinth",
+   "project_id": "nmDcB62a",
+   "version_id": "bxqTIGhS",
+   "url": "https://cdn.modrinth.com/data/nmDcB62a/versions/bxqTIGhS/modernfix-neoforge-5.28.0%2Bmc1.21.1.jar",
+   "file": "modernfix-neoforge-5.28.0+mc1.21.1.jar",
+   "size": 643128,
+   "sha512": "360e6f10ca3c88c65d3a579a17990bb9a385221376948e69b07856f71400b283815b746b7e8c844a1cb53830a2bf34fb7d4f2f060fda46a8355f45b3a2b88d90"
+  },
+  {
    "id": "moogs-structure-lib",
    "title": "Moog's Structure Lib (moogs_structures)",
    "modids": [
@@ -628,6 +957,21 @@
    "file": "MoogsStructureLib-neoforge-1.21.1-4.1.1.jar",
    "size": 1185512,
    "sha512": "3b4b40300775ef3e66fcf2053090fa7b50878bcd7ce3b0415e6f6b36248a274b367b1cb0885f21777492ea0e00aca18a4d50cf00053f7a2c5fa7a3904b0954a7"
+  },
+  {
+   "id": "moreculling",
+   "title": "More Culling",
+   "modids": [
+    "moreculling"
+   ],
+   "version": "1.0.11",
+   "source": "modrinth",
+   "project_id": "51shyZVL",
+   "version_id": "ucyxnpWe",
+   "url": "https://cdn.modrinth.com/data/51shyZVL/versions/ucyxnpWe/moreculling-neoforge-1.21.1-1.0.11.jar",
+   "file": "moreculling-neoforge-1.21.1-1.0.11.jar",
+   "size": 337255,
+   "sha512": "440573d65ac6068aa6adeb4a6851a2a49d40ac86cbb15578e96eeef736fe2967cf12fc0a288b03c0ed4a7bed325d4986c8f5186d3be6b97a57b84be52e963b24"
   },
   {
    "id": "mowzies-mobs",
@@ -661,6 +1005,38 @@
    "sha512": "62709546b44966bd3e1ace4d2659c1852af0db2c74a5bd02ec8883e88b41867aeccac13aee0d7f27ef5106d071fda73397e7c42dc77ec85653a8245407458c09"
   },
   {
+   "id": "natures-compass",
+   "title": "Nature's Compass",
+   "modids": [
+    "natures-compass",
+    "naturescompass"
+   ],
+   "version": "1.21.1-3.4.0-neoforge",
+   "source": "modrinth",
+   "project_id": "fPetb5Kh",
+   "version_id": "nFniEtJV",
+   "url": "https://cdn.modrinth.com/data/fPetb5Kh/versions/nFniEtJV/NaturesCompass-1.21.1-3.4.0-neoforge.jar",
+   "file": "NaturesCompass-1.21.1-3.4.0-neoforge.jar",
+   "size": 224657,
+   "sha512": "5314b536bcb9a594a9cf2bbd46c82468d17e1559bd6c00da9d91e96c0814f50416799a011705f0d184bd731dac3f03dec009c76fea3d02b3556a6013f9649014"
+  },
+  {
+   "id": "noisium",
+   "title": "Noisium",
+   "modids": [
+    "noisium",
+    "biox"
+   ],
+   "version": "2.3.0+mc1.21-1.21.1",
+   "source": "modrinth",
+   "project_id": "KuNKN7d2",
+   "version_id": "nJBE6tif",
+   "url": "https://cdn.modrinth.com/data/KuNKN7d2/versions/nJBE6tif/noisium-neoforge-2.3.0%2Bmc1.21-1.21.1.jar",
+   "file": "noisium-neoforge-2.3.0+mc1.21-1.21.1.jar",
+   "size": 60296,
+   "sha512": "b50c37d2f69d51742d4407d272cea525b428784d2a39338d34b692937320495cd77d47b2d2321b3976713447028f50823e9ba44ca618900eba4ced907985ec84"
+  },
+  {
    "id": "olafs-relatively-placed-blocks",
    "title": "Olafs Relatively Placed Blocks",
    "modids": [
@@ -672,9 +1048,11 @@
    "version_id": "XFV9v3zt",
    "url": "https://cdn.modrinth.com/data/ev5ltlL2/versions/XFV9v3zt/olafsrelativeblocks-2.0.2%2Bmc1.21.1.jar",
    "file": "olafsrelativeblocks-2.0.2+mc1.21.1.jar",
-   "size": 135451,
-   "sha512": "b0eb0b9f06a7a0a132e1f8f5de163d33c96c82d147a4f05ab60ce4d025429ef2ab7cb17a151b33334cfe4acb90c494738e35f6dbcaf1fbd56d077c0948bb85fb",
-   "note": "Fabric-only; запускается на NeoForge через Sinytra Connector + Forgified Fabric API"
+   "size": 134037,
+   "sha512": "7da7199d52850ff6088cf30398d83f5c6471424df73e0e9aa93158ba8e92b4e0371312b7029b1ffa04340f3cb45f6f3d39a5bba29cb2bb9261a03625f8f35473",
+   "note": "Fabric-only; запускается на NeoForge через Sinytra Connector + Forgified Fabric API",
+   "upstream_sha512": "b0eb0b9f06a7a0a132e1f8f5de163d33c96c82d147a4f05ab60ce4d025429ef2ab7cb17a151b33334cfe4acb90c494738e35f6dbcaf1fbd56d077c0948bb85fb",
+   "patch": "patches/olafsrelativeblocks-2.0.2+mc1.21.1.jar"
   },
   {
    "id": "paxi",
@@ -704,6 +1082,24 @@
    "file": "player-animation-lib-forge-2.0.4+1.21.1.jar",
    "size": 203149,
    "sha512": "fc00450fb6c95ec1779021bdc726122dacb5915c6baddaacc981cd221b01b8db35f2a0dfde5d6fa6766d877266dc82f58854f571ea53cc5c4d468b80e1548a5f"
+  },
+  {
+   "id": "reeses-sodium-options",
+   "title": "Reese's Sodium Options",
+   "modids": [
+    "reeses-sodium-options",
+    "reeses_sodium_options",
+    "controlify",
+    "sodiumoptionsapi"
+   ],
+   "version": "mc1.21.1-2.2.9+neoforge",
+   "source": "modrinth",
+   "project_id": "Bh37bMuy",
+   "version_id": "j25gmOs5",
+   "url": "https://cdn.modrinth.com/data/Bh37bMuy/versions/j25gmOs5/reeses-sodium-options-neoforge-2.2.9%2Bmc1.21.1.jar",
+   "file": "reeses-sodium-options-neoforge-2.2.9+mc1.21.1.jar",
+   "size": 266884,
+   "sha512": "e0010f560e6afd4a6fe0ffcf82e3f7d853c4569e03dc7f6e1f78da9131b6c8f9066de3f980394b05f2bd5400f8ae8547641e0f357bd41d6fbbada4f99072c4b4"
   },
   {
    "id": "regions-unexplored",
@@ -805,6 +1201,40 @@
    "sha512": "6908e26136de93527135ac8985e2db6908a44f4d6177caae384a435a9cc1ca5f8f9bea8caa074ccee683284c5ee3512d30129011ae990eebacdab7a5ef8715a4"
   },
   {
+   "id": "sodium-extra",
+   "title": "Sodium Extra",
+   "modids": [
+    "sodium-extra",
+    "sodium_extra",
+    "greenlight"
+   ],
+   "version": "mc1.21.1-0.9.7+neoforge",
+   "source": "modrinth",
+   "project_id": "PtjYWJkn",
+   "version_id": "EFEzBx1v",
+   "url": "https://cdn.modrinth.com/data/PtjYWJkn/versions/EFEzBx1v/sodium-extra-neoforge-0.9.7%2Bmc1.21.1.jar",
+   "file": "sodium-extra-neoforge-0.9.7+mc1.21.1.jar",
+   "size": 483383,
+   "sha512": "45234810328b42b9feb5aa4d86c40247d9e8ab1aeaee7aa5c541e0e0a77ca0731034649b7e2b6cd96f076220fb95f5f2d64e87c2e390edfa623570e0a342f6b6"
+  },
+  {
+   "id": "sound-physics-remastered",
+   "title": "Sound Physics Remastered",
+   "modids": [
+    "sound-physics-remastered",
+    "sound_physics_remastered",
+    "voicechat"
+   ],
+   "version": "neoforge-1.21.1-1.5.5",
+   "source": "modrinth",
+   "project_id": "qyVF9oeo",
+   "version_id": "FzWntP3D",
+   "url": "https://cdn.modrinth.com/data/qyVF9oeo/versions/FzWntP3D/sound-physics-remastered-neoforge-1.21.1-1.5.5.jar",
+   "file": "sound-physics-remastered-neoforge-1.21.1-1.5.5.jar",
+   "size": 207659,
+   "sha512": "970410d5b9eeaf2f821c5656a7ccd546c3bc8f84b914e8f502e7e71d4ee1ab4f527c12e13398508b75cdd78cf4ce457ff751651330c330e344d74c947bdf9567"
+  },
+  {
    "id": "spartan-weaponry-reborn",
    "title": "Spartan Weaponry Reborn",
    "modids": [
@@ -818,6 +1248,37 @@
    "file": "spartan-weaponry-reborn-3.1.0+mc1.21.1-neoforge.jar",
    "size": 2409651,
    "sha512": "8c592cf567a315d8c1610402672ad2e8e1e5baa750c978c97021f0809d02e9959f8694ae2eb39ad576f25e8685fd9e5ba4a5e52d8563f611235b3ec8e0811a39"
+  },
+  {
+   "id": "structory",
+   "title": "Structory",
+   "modids": [
+    "structory"
+   ],
+   "version": "1.3.17",
+   "source": "modrinth",
+   "project_id": "aKCwCJlY",
+   "version_id": "TUbwu7eG",
+   "url": "https://cdn.modrinth.com/data/aKCwCJlY/versions/TUbwu7eG/Structory_26.2_v1.3.7.jar",
+   "file": "Structory_26.2_v1.3.7.jar",
+   "size": 1261346,
+   "sha512": "4178a15f32f6ed3d59a7eb2222a8e3f539efd7b54d8ffb790cbf1dfe5c54c6ce6ec33220e148424109c6360c4c6f081b9fbebfe74745fe3c8f05619a06ccb9ec"
+  },
+  {
+   "id": "structory-towers",
+   "title": "Structory: Towers",
+   "modids": [
+    "structory-towers",
+    "structory_towers"
+   ],
+   "version": "1.0.15",
+   "source": "modrinth",
+   "project_id": "j3FONRYr",
+   "version_id": "lefqbuOP",
+   "url": "https://cdn.modrinth.com/data/j3FONRYr/versions/lefqbuOP/Structory_Towers_1.21.x_v1.0.15.jar",
+   "file": "Structory_Towers_1.21.x_v1.0.15.jar",
+   "size": 491655,
+   "sha512": "4068a07e0b6b21da6f77b65ac731e01c920f0269830c5bdf4b27b5d8f5a384f170781123feaed83aff05fcd94738aa6e8c29ef1d01c2c9c5cc87c3b4ac52903a"
   },
   {
    "id": "structurize",
@@ -951,6 +1412,22 @@
    "sha512": "7464b1556250ceee25b4b531e07f65568c98a9d26f97232c1f6016be63ff243891de8283e072981deb968ea7d8b83bdc1579ee842b6b792446f4c26a43af4b62"
   },
   {
+   "id": "travelers-titles",
+   "title": "Traveler's Titles",
+   "modids": [
+    "travelers-titles",
+    "travelerstitles"
+   ],
+   "version": "1.21.1-NeoForge-5.1.3",
+   "source": "modrinth",
+   "project_id": "JtifUr64",
+   "version_id": "2y01mBUy",
+   "url": "https://cdn.modrinth.com/data/JtifUr64/versions/2y01mBUy/TravelersTitles-1.21.1-NeoForge-5.1.3.jar",
+   "file": "TravelersTitles-1.21.1-NeoForge-5.1.3.jar",
+   "size": 235345,
+   "sha512": "eed7ed02277e32f374da0999bbb24410c04543ca39e6e349ca9e441c468e218cf0cad59173f8b98c3f45140b24552efa3672ff48feb311ec01b19ab2f02b2e64"
+  },
+  {
    "id": "villagerstradingplus",
    "title": "VillagersTradingPlus",
    "modids": [
@@ -964,6 +1441,22 @@
    "file": "villagertradingplus-neoforge-mc1.21.1-1.1.1.jar",
    "size": 269697,
    "sha512": "839d4a6a720c82afd2db7c1cf1683f1ddbe8afc3d6df266d0803d1afe7f0b149234ec6dd79d0f789e2fb7ce789b181941be3a8fefe8cc46f656bccb915f78d2b"
+  },
+  {
+   "id": "waystones",
+   "title": "Waystones",
+   "modids": [
+    "waystones",
+    "balm"
+   ],
+   "version": "21.1.48+neoforge-1.21.1",
+   "source": "modrinth",
+   "project_id": "LOpKHB2A",
+   "version_id": "EpHwPiaA",
+   "url": "https://cdn.modrinth.com/data/LOpKHB2A/versions/EpHwPiaA/waystones-neoforge-1.21.1-21.1.48.jar",
+   "file": "waystones-neoforge-1.21.1-21.1.48.jar",
+   "size": 1254655,
+   "sha512": "470a7141d90b55fe0cb615ecec2f8d39b503cbd8a9203f6f9e906dca3ffdc1fbf98a0662440658af012829a4dcf36f0b412c102e3bddcd61366a2ed8efcd78f0"
   },
   {
    "id": "when-dungeons-arise",
