@@ -246,6 +246,9 @@ def main():
                 for i, l in enumerate(lines):
                     if l.startswith("resourcePacks:") and "frieren_pack_art" not in l and l.rstrip().endswith("]"):
                         lines[i] = l.rstrip()[:-1] + ',"file/frieren_pack_art"]'
+                    # FTB Quests вешает «расширенную подсказку» на F1 и перехватывает скрытие HUD
+                    if l.startswith("key_key.ftbquests.gui.extended_info:"):
+                        lines[i] = "key_key.ftbquests.gui.extended_info:key.keyboard.unknown"
                 open(opt, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
             print("  ресурспак frieren_pack_art установлен и включён")
 

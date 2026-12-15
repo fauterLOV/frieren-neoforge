@@ -86,6 +86,7 @@ Fabric-моды и Connector в dev-окружении не запускаютс
 | **Тег `c:grass`** (2 ошибки загрузки) | Spartan Weaponry Reborn ссылается на `minecraft:grass`, переименованный в 1.21 в `minecraft:short_grass` | Датапак `frieren_pack_fixes`: теги `c:grass` (block и item) переопределены с актуальными id |
 | **`Structory_Towers_26.2_v1.0.17.jar is not a valid mod file`** (FATAL при запуске) | Modrinth отдаёт под 1.21.1 сборку 1.0.17 для новых NeoForge (26.x) без атрибута `modLoader` в `neoforge.mods.toml` | Взят предыдущий билд `Structory_Towers_1.21.x_v1.0.15.jar` с `modLoader="lowcodefml"` |
 | **`Skipping bad option: `** ×2 | Пустая строка в `options.txt` | `install.py` вычищает пустые строки при установке |
+| **F1 не скрывает HUD** | FTB Quests по умолчанию вешает на F1 «расширенную подсказку» (`key_key.ftbquests.gui.extended_info:key.keyboard.f1`) и перехватывает клавишу | `install.py` снимает привязку (`key.keyboard.unknown`), F1 снова скрывает интерфейс для чистых скриншотов |
 | **Модовые предупреждения** (не чинятся, безвредны): модель `born_in_chaos_v1:custom/icysweetness`, `dimanim` frame index, звуки/спрайт MineColonies snapshot, 2 advancement Dungeons Arise, `ModernFix: registerReloadListener at the wrong time`, `fzzy_config terralith`, `paxi` duplicate pack source | внутри jar модов | оставлены как есть, на игру не влияют |
 
 ## Оптимизация
