@@ -233,7 +233,7 @@
     const stopAuto = () => { if (timer) { clearInterval(timer); timer = 0; } };
     const startAuto = () => {
       stopAuto();
-      if (userTouched || paused || !inView || reduceMotion.matches) return;
+      if (userTouched || paused || !inView || document.hidden || reduceMotion.matches) return;
       timer = setInterval(() => {
         const next = order[(order.indexOf(current) + 1) % order.length];
         setSeason(next, false, true);
@@ -291,6 +291,10 @@
     seasonPanel.addEventListener('focusout', (e) => {
       if (!seasonPanel.contains(e.relatedTarget)) { paused = false; startAuto(); }
     });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopAuto(); else startAuto(); });
+    if (reduceMotion.addEventListener) {
+      reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) stopAuto(); else startAuto(); });
+    }
 
     if ('IntersectionObserver' in window) {
       new IntersectionObserver((entries) => {

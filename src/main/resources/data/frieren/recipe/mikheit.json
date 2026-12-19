@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:amethyst_shard" },
+    { "item": "minecraft:gold_ingot" }
+  ],
+  "result": {
+    "id": "frieren:mikheit",
+    "count": 1
+  }
+}

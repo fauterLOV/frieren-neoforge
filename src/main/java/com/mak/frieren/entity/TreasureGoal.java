@@ -4,6 +4,7 @@ import com.mak.frieren.ai.Intent;
 import com.mak.frieren.ai.Mind;
 import com.mak.frieren.config.FrierenConfig;
 import com.mak.frieren.event.FrierenEvents;
+import com.mak.frieren.item.Mikheit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -126,7 +127,19 @@ final class TreasureGoal extends Goal {
             return;
         }
         mage.getNavigation().stop();
-        if (++reach == 1) mage.reachFor(point.add(0, .15, 0));
+        if (++reach == 1) {
+            mage.reachFor(point.add(0, .15, 0));
+            // Mikheit: she reads the target before opening it. She knows a mimic
+            // when she sees one — and opens it anyway for the remaining percent.
+            if (mimic != null) {
+                if (mimic instanceof CofferMimic coffer && mage.level() instanceof ServerLevel world) {
+                    Mikheit.revealMimic(world, coffer);
+                }
+                mage.say("frieren.line.mikheit.mimic");
+            } else if (chest != null && mage.level() instanceof ServerLevel world) {
+                Mikheit.revealChest(world, chest, mage.owner() instanceof ServerPlayer player ? player : null);
+            }
+        }
         if (reach == 9) {
             if (mimic != null) {
                 mage.swallow(mimic);

@@ -1,0 +1,45 @@
+// Travel atlas v2. Native FTB Quests 2101.1 keys, local textures only.
+[*]
+background: #DDE5DB
+key_reference_background: #F7F1E5
+chapter_panel_background: #EBEEE3 + hollow_rectangle:#A2B3A3
+selected_chapter_highlight_1: #55869C8A
+selected_chapter_highlight_2: #22869C8A
+text_color: #303C3B
+hover_text_color: #70532D
+disabled_text_color: #787D78
+widget_border: #829B8E
+widget_background: #22A39170
+button: hollow_rectangle:{{widget_border}}; round_edges
+disabled_button: hollow_rectangle:#C6BEAD; round_edges
+hover_button: {{button}} + #337D9586; padding=1
+context_menu: #F7F1E5 + hollow_rectangle:{{widget_border}}; round_edges
+quest_view_background: #F7F1E5
+quest_view_border: #A69A82
+quest_view_title: #3D5147
+tasks_text_color: #476A75
+rewards_text_color: #806235
+quest_completed_color: #FF799775
+quest_started_color: #FF799BA3
+quest_not_started_color: #FFE1D5B9
+quest_locked_color: #FFB6B2A7
+dependency_line_completed_color: #6B8667
+dependency_line_uncompleted_color: #A6906E
+dependency_line_unavailable_color: #80A9A294
+dependency_line_requires_color: #577F8A
+dependency_line_required_for_color: #A77E48
+dependency_line_selected_speed: 0.35
+dependency_line_unselected_speed: 0.0
+dependency_line_thickness: 0.035
+pin_icon_on: ftbquests:textures/gui/pin.png; color=#96703B
+pin_icon_off: ftbquests:textures/gui/pin.png; color=#6E7870
+link_icon: ftbquests:textures/gui/link.png; color=#52685C
+hidden_icon: ftbquests:textures/gui/hidden.png; color=#6E7870
+close_icon: ftbquests:textures/gui/close.png; color=#40594F
+settings_icon: ftbquests:textures/gui/settings.png; color=#40594F
+editor_icon_off: ftbquests:textures/gui/editor_white.png; color=#40594F
+modpack_icon: item:minecraft:compass
+guide_icon: item:minecraft:book
+scroll_bar_background: #1A294B43
+scroll_bar: #81998B
+container_slot: #F5EFDF + hollow_rectangle:#ACB6A0

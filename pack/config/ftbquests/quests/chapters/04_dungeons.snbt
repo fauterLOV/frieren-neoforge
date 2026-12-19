@@ -1,108 +1,109 @@
 {
+	autofocus_id: "6F3B16D5C8FB9298"
 	default_hide_dependency_lines: false
 	default_quest_shape: ""
 	filename: "04_dungeons"
-	group: "FE564C38DFB9F04F"
+	group: "7E564C38DFB9F04F"
 	icon: {
-		id: "frieren:coffer_mimic_spawn_egg"
-	}	id: "210E4BC5A0D3352E"
-	images: [
-		{
-			height: 4.0d
-			image: "frieren_pack:textures/quest/bg_03_dungeon_dragon.png"
-			rotation: 0.0d
-			width: 7.111d
-			x: 3.0d
-			y: -4.75d
-		}
-	]
+		id: "minecraft:dragon_head"
+	}
+	id: "210E4BC5A0D3352E"
+	images: [{
+		height: 6.000d
+		id: "6F3B16D5C8FB9298"
+		image: "frieren_pack:textures/quest/journal/04_dungeons.png"
+		order: -100
+		position_locked: true
+		rotation: 0.0d
+		width: 8.400d
+		x: 3.000d
+		y: 0.600d
+	}]
 	order_index: 3
 	progression_mode: "flexible"
 	quest_links: [ ]
 	quests: [
 		{
 			icon: {
-				id: "minecraft:iron_pickaxe"
+				id: "minecraft:lantern"
 			}
-			id: "C135D0A8C7497727"
+			id: "4135D0A8C7497727"
 			rewards: [{
 				id: "49F24A504E974A90"
 				type: "xp"
 				xp: 60
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
-				id: "C39816A2E5B3F935"
+				id: "439816A2E5B3F935"
 				type: "checkmark"
 			}]
-			x: 0.0d
-			y: 0.0d
+			x: 2.700d
+			y: 0.000d
 		},
 		{
-			dependencies: ["C135D0A8C7497727"]
+			dependencies: ["4135D0A8C7497727"]
 			icon: {
-				id: "minecraft:bone"
+				id: "minecraft:soul_lantern"
 			}
-			id: "CCD47ABBCFCA7488"
+			id: "4CD47ABBCFCA7488"
 			rewards: [{
 				id: "18C9769BE5DF0581"
 				type: "xp"
 				xp: 80
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "diamond"
+			size: 0.80d
 			tasks: [{
-				id: "D60C090C702F0106"
+				id: "560C090C702F0106"
 				type: "checkmark"
 			}]
-			x: 2.5d
-			y: 0.0d
+			x: 0.000d
+			y: 1.800d
 		},
 		{
-			dependencies: ["CCD47ABBCFCA7488"]
+			dependencies: ["4CD47ABBCFCA7488"]
 			icon: {
 				id: "minecraft:nether_star"
 			}
-			id: "BC06F8F0675DFD3F"
+			id: "3C06F8F0675DFD3F"
 			rewards: [{
-				id: "F0C047C79E327647"
+				id: "70C047C79E327647"
 				type: "xp"
 				xp: 200
 			}]
-			shape: "hexagon"
-			size: 1.50d
+			shape: "diamond"
+			size: 0.80d
 			tasks: [{
 				id: "2A37E9CDD5FAEF5A"
 				type: "checkmark"
 			}]
-			x: 5.0d
-			y: 0.0d
+			x: 1.800d
+			y: 1.800d
 		},
 		{
-			dependencies: ["C135D0A8C7497727"]
+			dependencies: ["4135D0A8C7497727"]
 			icon: {
-				id: "minecraft:dragon_egg"
+				id: "minecraft:spyglass"
 			}
 			id: "2BB7AA822B0F19F7"
 			rewards: [{
 				id: "59BF719BB3BA59A8"
 				type: "xp"
-				xp: 200
+				xp: 80
 			}]
 			shape: "hexagon"
-			size: 1.50d
+			size: 0.92d
 			tasks: [{
-				entity: "dmr:dragon"
-				id: "E2EAC7FF56D80DD8"
-				type: "kill"
-				value: 1L
+				id: "62EAC7FF56D80DD8"
+				type: "checkmark"
 			}]
-			x: 0.0d
-			y: 2.0d
+			x: 0.600d
+			y: 0.000d
 		},
 		{
-			dependencies: ["2BB7AA822B0F19F7"]
+			dependencies: ["4135D0A8C7497727"]
 			icon: {
 				id: "minecraft:saddle"
 			}
@@ -112,37 +113,37 @@
 				type: "xp"
 				xp: 120
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "diamond"
+			size: 0.80d
 			tasks: [{
-				id: "E8293C7458CD3761"
+				id: "68293C7458CD3761"
 				type: "checkmark"
 			}]
-			x: 2.5d
-			y: 2.0d
+			x: 5.400d
+			y: 0.000d
 		},
 		{
-			dependencies: ["BC06F8F0675DFD3F"]
+			dependencies: ["4135D0A8C7497727"]
 			icon: {
 				id: "twilightforest:moonworm_queen"
 			}
 			id: "3E64914BF15CDC86"
 			rewards: [{
-				id: "F38CB67306E93603"
+				id: "738CB67306E93603"
 				type: "xp"
 				xp: 150
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "diamond"
+			size: 0.80d
 			tasks: [{
 				id: "3AFDB9FFB0484F58"
 				type: "checkmark"
 			}]
-			x: 7.5d
-			y: 0.0d
+			x: 3.600d
+			y: 1.800d
 		},
 		{
-			dependencies: ["C135D0A8C7497727"]
+			dependencies: ["4135D0A8C7497727"]
 			icon: {
 				id: "minecraft:packed_ice"
 			}
@@ -152,14 +153,14 @@
 				type: "xp"
 				xp: 120
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "diamond"
+			size: 0.80d
 			tasks: [{
 				id: "5AC303449359900E"
 				type: "checkmark"
 			}]
-			x: 0.0d
-			y: 4.0d
+			x: 5.400d
+			y: 1.800d
 		}
 	]
 }

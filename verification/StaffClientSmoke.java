@@ -148,6 +148,8 @@ public final class StaffClientSmoke {
     private static float reachX, reachZ;
     private static float playerAxisError;
     private static int groundViews, flightViews;
+    private static boolean sorganeilProbe;
+    private static int sorganeilFrames;
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -807,6 +809,19 @@ public final class StaffClientSmoke {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
+        if (RUN != null && !finished && sorganeilProbe && ++sorganeilFrames > 12) {
+            // Sorganeil loops: the effect is applied client-side to the companion in scrolls(),
+            // so the ribbon pass has a target without touching server state.
+            if (com.mak.frieren.client.SorganeilVisuals.ringsDrawn > 0) {
+                FrierenMod.LOG.info("SORGANEIL_VISUAL_PASS: {} ribbon loops on {} bound target(s)",
+                        com.mak.frieren.client.SorganeilVisuals.ringsDrawn,
+                        com.mak.frieren.client.SorganeilVisuals.targetsDrawn);
+                sorganeilProbe = false;
+            } else if (sorganeilFrames > 240) {
+                FrierenMod.LOG.error("SORGANEIL_VISUAL_FAIL: ribbons never rendered");
+                sorganeilProbe = false;
+            }
+        }
         if (RUN == null || finished || pending != null || extraFrame != null) return;
         Minecraft mc = Minecraft.getInstance();
         try {
@@ -1257,13 +1272,42 @@ public final class StaffClientSmoke {
         int start = -1;
         for (int i = 0; i < row.size(); i++) if (row.get(i).is(FrierenItems.FLIGHT_SCROLL.get())) start = i;
         if (start < 0 || row.size() - start < 4) throw new AssertionError("missing scrolls: " + row);
+        int scrolls = 0, own = 0;
         for (int i = start; i < row.size(); ++i) {
             var model = mc.getItemRenderer().getModel(row.get(i), mc.level, mc.player, 0);
             var sprite = model.getParticleIcon(net.neoforged.neoforge.client.model.data.ModelData.EMPTY).contents().name();
+            // The mod's own spell items sit between the flight scroll and the addon
+            // scrolls and must keep their own baked textures, not Iron's scroll sprite.
+            if (row.get(i).is(FrierenItems.MIKHEIT.get())) {
+                if (!sprite.toString().equals("frieren:item/mikheit"))
+                    throw new AssertionError("mikheit icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.SORGANEIL.get())) {
+                if (!sprite.toString().equals("frieren:item/sorganeil"))
+                    throw new AssertionError("sorganeil icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.FLOWER_FIELD.get())) {
+                if (!sprite.toString().startsWith("frieren:item/flower_field"))
+                    throw new AssertionError("flower field icon not baked: " + sprite);
+                own++;
+                continue;
+            }
             if (!sprite.toString().equals("irons_spellbooks:item/scroll_ender"))
                 throw new AssertionError("wrong scroll " + i + ": " + sprite);
+            scrolls++;
         }
-        FrierenMod.LOG.info("SCROLLS_PASS: {} adjacent scrolls with Ender school model", row.size() - start);
+        if (scrolls < 1 || own < 1) throw new AssertionError("missing scrolls or own spell icons: " + row);
+        if (!sorganeilProbe && mc.level != null && mc.level.getEntity(actorId) instanceof FrierenEntity mage) {
+            mage.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    com.mak.frieren.effect.FrierenEffects.SORGANEIL, 140, 0, false, false, true));
+            sorganeilProbe = true;
+            sorganeilFrames = 0;
+        }
+        FrierenMod.LOG.info("SCROLLS_PASS: {} addon scrolls with Ender school model, {} own spell icons baked", scrolls, own);
     }
 
     private static double angle(Vec3 a, Vec3 b) {

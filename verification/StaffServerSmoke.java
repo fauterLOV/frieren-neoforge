@@ -46,6 +46,8 @@ public final class StaffServerSmoke {
             FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, shift-use pickup, save, drop and reopen",checks-previous);
             verifyFlowers(event);
             verifyFlowerItem(event);
+            verifyMikheit(event);
+            verifySorganeil(event);
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -218,6 +220,331 @@ public final class StaffServerSmoke {
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
             magic.setMana(mana);
         }
+    }
+
+    private static void verifyMikheit(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var p = FakePlayerFactory.getMinecraft(world);
+        var origin = p.position();
+        var held = p.getMainHandItem();
+        var magic = MagicData.getPlayerMagicData(p);
+        float mana = magic.getMana();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52);
+        var chestPos = base.above();
+        var floor = java.util.List.of(base, base.north(), base.west(), base.east(), base.south());
+        var spawned = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        try {
+            var stack = new ItemStack(FrierenItems.MIKHEIT.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.mikheit"), "mikheit item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.UNCOMMON, "mikheit rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.MIKHEIT.equals(s.id())), "mikheit staff slot");
+            check(com.mak.frieren.item.Mikheit.MANA == 15F && com.mak.frieren.item.Mikheit.COOLDOWN_TICKS == 60
+                    && com.mak.frieren.item.Mikheit.RANGE == 5 && com.mak.frieren.item.Mikheit.ACCURACY == 0.99F
+                    && com.mak.frieren.item.Mikheit.LABEL_TICKS == 100, "mikheit balance constants");
+
+            for (var at : floor) world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+            world.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) world.getBlockEntity(chestPos);
+            var tableKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace("chests/simple_dungeon"));
+            chest.setLootTable(tableKey);
+
+            p.setPos(base.getX() + 0.5, base.getY() + 1, base.getZ() + 2.5);
+            aimAt(p, Vec3.atCenterOf(chestPos));
+            magic.setMana(40F);
+            p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            com.mak.frieren.item.Mikheit.cast(p, InteractionHand.MAIN_HAND);
+            check(Math.abs(magic.getMana() - 25F) < 0.001F, "chest cast spends 15 mana, left " + magic.getMana());
+            check(chest.getLootTable() != null && chest.getLootTableSeed() != 0L, "loot table kept, seed stored");
+            long seed = chest.getLootTableSeed();
+            var labels = mikheitLabels(world);
+            check(labels.size() == 1, "one label after the chest cast: " + labels.size());
+            String text = labels.isEmpty() ? "" : labelText(labels.get(0));
+            check(text.contains("frieren.mikheit.label.chest"), "chest label: " + text);
+            check(!labels.isEmpty() && labels.get(0).getY() > chestPos.getY() + 0.9, "label floats above the chest");
+
+            var table = event.getServer().reloadableRegistries().getLootTable(tableKey);
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(world)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(chestPos))
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, p)
+                    .withLuck(p.getLuck())
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            var expected = table.getRandomItems(params, seed);
+            int expectedTotal = expected.stream().mapToInt(ItemStack::getCount).sum();
+            check(expectedTotal > 0, "simple_dungeon rolls items: " + expectedTotal);
+            check(text.contains("frieren.mikheit.label.items") && text.contains(String.valueOf(expectedTotal)),
+                    "label shows " + expectedTotal + " items: " + text);
+            chest.unpackLootTable(p);
+            int actualTotal = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) actualTotal += chest.getItem(i).getCount();
+            check(chest.getLootTable() == null && actualTotal == expectedTotal,
+                    "opening rolls the previewed loot: " + expectedTotal + " vs " + actualTotal);
+
+            int before = mikheitLabels(world).size();
+            magic.setMana(40F);
+            com.mak.frieren.item.Mikheit.cast(p, InteractionHand.MAIN_HAND);
+            check(magic.getMana() == 40F && mikheitLabels(world).size() == before, "cooldown refuses a second cast for free");
+
+            var idle = FakePlayerFactory.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mikheit-idle"));
+            idle.setPos(base.getX() + 0.5, base.getY() + 1, base.getZ() + 2.5);
+            idle.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, idle.getEyePosition().add(0, 50, 0));
+            var idleMagic = MagicData.getPlayerMagicData(idle);
+            idleMagic.setMana(50F);
+            com.mak.frieren.item.Mikheit.cast(idle, InteractionHand.MAIN_HAND);
+            check(idleMagic.getMana() == 50F && mikheitLabels(world).size() == before, "nothing in sight costs nothing");
+
+            var mimic = com.mak.frieren.entity.FrierenEntities.MIMIC.get().create(world);
+            mimic.setPos(base.getX() + 4.5, base.getY() + 1, base.getZ() + 0.5);
+            check(world.addFreshEntity(mimic) && mimic.disguised(), "disguised mimic placed");
+            spawned.add(mimic);
+            int mimicLabels = 0, chestLabels = 0, casts = 40;
+            for (int i = 0; i < casts; i++) {
+                var probe = FakePlayerFactory.get(world,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mikheit-probe-" + i));
+                probe.setPos(base.getX() + 1.5, base.getY() + 1, base.getZ() + 2.5);
+                aimAt(probe, mimic.getBoundingBox().getCenter());
+                var probeMagic = MagicData.getPlayerMagicData(probe);
+                probeMagic.setMana(100F);
+                int count = mikheitLabels(world).size();
+                com.mak.frieren.item.Mikheit.cast(probe, InteractionHand.MAIN_HAND);
+                var now = mikheitLabels(world);
+                check(probeMagic.getMana() == 85F, "mimic cast spends 15 mana");
+                if (now.size() == count + 1) {
+                    String t = labelText(now.get(now.size() - 1));
+                    if (t.contains("frieren.mikheit.label.mimic")) mimicLabels++;
+                    else if (t.contains("frieren.mikheit.label.chest")) chestLabels++;
+                }
+            }
+            check(mimicLabels + chestLabels == casts, "every mimic cast produced a label: " + mimicLabels + "+" + chestLabels);
+            check(mimicLabels >= 36, "mimic branded with 99% accuracy: " + mimicLabels + "/" + casts);
+            check(chestLabels <= 4, "only the expected 1% misreads: " + chestLabels + "/" + casts);
+            FrierenMod.LOG.info("MIKHEIT_PASS: 40 mimic readings, {} mimic, {} misread; label, seed, loot, mana and cooldown checks", mimicLabels, chestLabels);
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("MIKHEIT_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : spawned) e.discard();
+            for (var e : mikheitLabels(world)) e.discard();
+            world.removeBlock(chestPos, false);
+            for (var at : floor) world.removeBlock(at, false);
+            p.setPos(origin);
+            p.setItemInHand(InteractionHand.MAIN_HAND, held);
+            magic.setMana(mana);
+        }
+    }
+
+    private static net.minecraft.server.level.ServerPlayer probe(net.minecraft.server.level.ServerLevel world, String name) {
+        // Sorganeil looks targets up through the level's entity list, so the probe has to be in it.
+        var player = FakePlayerFactory.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+        world.addFreshEntity(player);
+        return player;
+    }
+
+    private static void place(net.minecraft.server.level.ServerPlayer player, Vec3 at, Vec3 lookAt) {
+        player.setPos(at.x, at.y, at.z);
+        if (lookAt != null) {
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, lookAt.add(0, 0.9, 0));
+        }
+    }
+
+    private static void verifySorganeil(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(12);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var placedBlocks = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -3.0);
+        try {
+            var stack = new ItemStack(FrierenItems.SORGANEIL.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.sorganeil"), "sorganeil item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.RARE, "sorganeil rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.SORGANEIL.equals(s.id())), "sorganeil staff slot");
+            check(com.mak.frieren.item.Sorganeil.MANA == 45F && com.mak.frieren.item.Sorganeil.COOLDOWN_TICKS == 240
+                    && com.mak.frieren.item.Sorganeil.RANGE == 12 && com.mak.frieren.item.Sorganeil.MAX_TICKS == 120
+                    && com.mak.frieren.item.Sorganeil.IMMUNITY_TICKS == 160, "sorganeil balance constants");
+            check(com.mak.frieren.effect.FrierenEffects.SORGANEIL.get().getCategory()
+                    == net.minecraft.world.effect.MobEffectCategory.HARMFUL, "sorganeil effect registered");
+
+            for (int dx = -1; dx <= 3; dx++) for (int dz = -6; dz <= 3; dz++) {
+                var p = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+                floor.add(p);
+            }
+
+            // --- 1. bind, hold, release, immunity, cooldown
+            var c1 = probe(world, "sorg-c1"); casters.add(c1);
+            var t1 = probe(world, "sorg-t1"); targets.add(t1);
+            place(c1, casterSpot, targetSpot);
+            place(t1, targetSpot, null);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            var t1Magic = MagicData.getPlayerMagicData(t1);
+            t1Magic.setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c1, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(t1) && com.mak.frieren.item.Sorganeil.isCasting(c1),
+                    "bind starts; mana=" + c1Magic.getMana() + " casting=" + com.mak.frieren.item.Sorganeil.isCasting(c1)
+                            + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(c1, t1, world)
+                            + " effect=" + t1.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL));
+            check(Math.abs(c1Magic.getMana() - 55F) < 0.001F, "bind spends 45 mana, left " + c1Magic.getMana());
+            check(t1.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL), "bound effect applied");
+            check(t1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < 1.0E-6
+                    && t1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) < 1.0E-6,
+                    "bound target cannot walk or jump");
+
+            t1.setDeltaMovement(0.6, 0.4, 0.0);
+            t1.setPos(targetSpot.x + 1.2, targetSpot.y, targetSpot.z);
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(t1.getDeltaMovement().lengthSqr() < 1.0E-8, "bound target velocity zeroed");
+            check(t1.position().distanceToSqr(targetSpot) < 0.001, "bound target pulled back to its anchor");
+
+            var fireball = SpellRegistry.getSpell("irons_spellbooks:fireball");
+            t1Magic.initiateCast(fireball, 1, 40, io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK, "mainhand");
+            check(t1Magic.isCasting(), "probe started an Iron's cast");
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(!t1Magic.isCasting(), "bound target's Iron's cast interrupted");
+            var preCast = new io.redspace.ironsspellbooks.api.events.SpellPreCastEvent(t1, fireball.getSpellId(), 1,
+                    fireball.getSchoolType(), io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(preCast);
+            check(preCast.isCanceled(), "bound target's new Iron's cast cancelled");
+
+            t1.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.MIKHEIT.get()));
+            var beforeLabels = mikheitLabels(world).size();
+            t1Magic.setMana(40F);
+            com.mak.frieren.item.Mikheit.cast(t1, InteractionHand.MAIN_HAND);
+            check(t1Magic.getMana() == 40F && mikheitLabels(world).size() == beforeLabels, "bound target cannot cast Mikheit");
+
+            com.mak.frieren.item.Sorganeil.cast(c1, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t1) && !com.mak.frieren.item.Sorganeil.isCasting(c1), "second press releases");
+            check(!t1.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL), "bound effect removed on release");
+            check(c1Magic.getMana() == 55F, "release costs nothing");
+            check(t1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0.05,
+                    "movement restored after release");
+
+            var c2 = probe(world, "sorg-c2"); casters.add(c2);
+            place(c2, casterSpot, targetSpot);
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c2, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t1) && c2Magic.getMana() == 100F, "immune target resists a second bind");
+
+            var t2 = probe(world, "sorg-t2"); targets.add(t2);
+            place(t2, targetSpot, null);
+            com.mak.frieren.item.Sorganeil.cast(c1, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t2) && c1Magic.getMana() == 55F, "cooldown refuses a second bind for free");
+            c1.discard(); t1.discard(); c2.discard(); t2.discard();
+
+            // --- 2. looking away breaks the bind
+            var c3 = probe(world, "sorg-c3"); casters.add(c3);
+            var t3 = probe(world, "sorg-t3"); targets.add(t3);
+            place(c3, casterSpot, targetSpot);
+            place(t3, targetSpot, null);
+            MagicData.getPlayerMagicData(c3).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c3, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(t3), "second bind starts");
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(com.mak.frieren.item.Sorganeil.isBound(t3), "bind holds while in view");
+            c3.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c3.getEyePosition().add(0, 50, 0));
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t3)
+                    && !t3.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL), "looking away breaks the bind");
+            c3.discard(); t3.discard();
+
+            // --- 3. leaving range breaks the bind
+            var c4 = probe(world, "sorg-c4"); casters.add(c4);
+            var t4 = probe(world, "sorg-t4"); targets.add(t4);
+            place(c4, casterSpot, targetSpot);
+            place(t4, targetSpot, null);
+            MagicData.getPlayerMagicData(c4).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c4, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(t4), "range bind starts");
+            t4.setPos(targetSpot.x + 14, targetSpot.y, targetSpot.z);
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t4), "leaving range breaks the bind");
+            c4.discard(); t4.discard();
+
+            // --- 4. a wall between breaks the bind
+            var c5 = probe(world, "sorg-c5"); casters.add(c5);
+            var t5 = probe(world, "sorg-t5"); targets.add(t5);
+            place(c5, casterSpot, targetSpot);
+            place(t5, targetSpot, null);
+            MagicData.getPlayerMagicData(c5).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c5, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(t5), "sight bind starts");
+            var wall = new net.minecraft.core.BlockPos(base.getX(), base.getY() + 1, base.getZ() - 1);
+            world.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            placedBlocks.add(wall);
+            world.setBlockAndUpdate(wall.above(), Blocks.STONE.defaultBlockState());
+            placedBlocks.add(wall.above());
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t5), "blocked line of sight breaks the bind");
+            for (var b : placedBlocks) world.removeBlock(b, false);
+            placedBlocks.clear();
+            c5.discard(); t5.discard();
+
+            // --- 5. full duration: holds exactly MAX_TICKS ticks
+            var c6 = probe(world, "sorg-c6"); casters.add(c6);
+            var t6 = probe(world, "sorg-t6"); targets.add(t6);
+            place(c6, casterSpot, targetSpot);
+            place(t6, targetSpot, null);
+            MagicData.getPlayerMagicData(c6).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c6, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(t6), "duration bind starts");
+            for (int i = 0; i < com.mak.frieren.item.Sorganeil.MAX_TICKS - 1; i++) com.mak.frieren.item.Sorganeil.tick(server);
+            check(com.mak.frieren.item.Sorganeil.isBound(t6), "bind holds through the penultimate tick");
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(com.mak.frieren.item.Sorganeil.isBound(t6), "bind holds on the final tick");
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t6), "bind expires after " + com.mak.frieren.item.Sorganeil.MAX_TICKS + " ticks");
+            c6.discard(); t6.discard();
+
+            // --- 6. a target outside the view cone cannot be picked
+            var c7 = probe(world, "sorg-c7"); casters.add(c7);
+            var t7 = probe(world, "sorg-t7"); targets.add(t7);
+            place(c7, casterSpot, targetSpot);
+            t7.setPos(casterSpot.x + 5.0, casterSpot.y, casterSpot.z + 1.0);
+            var c7Magic = MagicData.getPlayerMagicData(c7);
+            c7Magic.setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c7, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(t7) && c7Magic.getMana() == 100F, "target outside the view cone is ignored");
+            c7.discard(); t7.discard();
+
+            FrierenMod.LOG.info("SORGANEIL_PASS: bind, hold, movement lock, cast interrupt, 4 break rules, immunity, cooldown and duration");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("SORGANEIL_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var c : casters) {
+                if (com.mak.frieren.item.Sorganeil.isCasting(c)) com.mak.frieren.item.Sorganeil.cast(c, InteractionHand.MAIN_HAND);
+            }
+            for (var t : targets) {
+                if (t.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL)) {
+                    t.removeEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL);
+                }
+            }
+            for (var b : placedBlocks) world.removeBlock(b, false);
+            for (var b : floor) world.removeBlock(b, false);
+            for (var c : casters) c.discard();
+            for (var t : targets) t.discard();
+        }
+    }
+
+    private static void aimAt(net.minecraft.server.level.ServerPlayer player, Vec3 target) {
+        // Sets yRot and yHeadRot; the fake player's head otherwise stays at yaw 0.
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target);
+    }
+
+    private static java.util.List<net.minecraft.world.entity.Entity> mikheitLabels(net.minecraft.server.level.ServerLevel world) {
+        return new java.util.ArrayList<>(world.getEntities(net.minecraft.world.entity.EntityType.TEXT_DISPLAY,
+                e -> e.isAlive() && e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG)));
+    }
+
+    private static String labelText(net.minecraft.world.entity.Entity label) {
+        return label.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getString("text");
     }
 
     private static void verifySuitcase(ServerStartedEvent event) {

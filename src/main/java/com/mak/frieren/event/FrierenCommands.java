@@ -61,6 +61,10 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectFlowers(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.FlowerField.MAX_LEVEL))
                                         .executes(ctx -> selectFlowers(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("mikheit")
+                                .executes(FrierenCommands::selectMikheit))
+                        .then(Commands.literal("sorganeil")
+                                .executes(FrierenCommands::selectSorganeil))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -87,6 +91,32 @@ public final class FrierenCommands {
                 int radius = com.mak.frieren.item.FlowerField.radius(lv);
                 ctx.getSource().sendSuccess(() -> Component.literal("Цветочное поле · уровень " + lv
                         + " · радиус " + radius + " блоков · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectMikheit(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.MIKHEIT.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                ctx.getSource().sendSuccess(() -> Component.literal(
+                        "Микхайт · ПКМ с посохом по сундуку или мимику в пределах 5 блоков"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectSorganeil(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.SORGANEIL.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                ctx.getSource().sendSuccess(() -> Component.literal(
+                        "Сорганель · ПКМ с посохом по цели, пока она целиком в поле зрения"), false);
                 return 1;
             }
         }

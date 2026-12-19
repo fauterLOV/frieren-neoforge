@@ -1,0 +1,229 @@
+{
+  "warning": "Old out-of-range IDs were randomized by FTB; this map is NOT an automatic migration of existing team progress. Back up and inspect actual saved IDs.",
+  "changed": {
+    "group:world": {
+      "old_generated": "FE564C38DFB9F04F",
+      "new": "7E564C38DFB9F04F"
+    },
+    "group:forge": {
+      "old_generated": "98E88F42F6B2F261",
+      "new": "18E88F42F6B2F261"
+    },
+    "chapter:01_prologue": {
+      "old_generated": "E20878C4654A980B",
+      "new": "620878C4654A980B"
+    },
+    "chapter:03_cities": {
+      "old_generated": "B08C9757984B3866",
+      "new": "308C9757984B3866"
+    },
+    "chapter:05_forge": {
+      "old_generated": "AE6C14DEBE0301D2",
+      "new": "2E6C14DEBE0301D2"
+    },
+    "reward:wake": {
+      "old_generated": "875F556EAB4C2184",
+      "new": "075F556EAB4C2184"
+    },
+    "task:grim": {
+      "old_generated": "9B1DAA6FA2419E10",
+      "new": "1B1DAA6FA2419E10"
+    },
+    "reward:grim": {
+      "old_generated": "ACB83B2672E868B9",
+      "new": "2CB83B2672E868B9"
+    },
+    "quest:staff": {
+      "old_generated": "8B262852497ACE2A",
+      "new": "0B262852497ACE2A"
+    },
+    "reward:zolt": {
+      "old_generated": "BDACE6B7CE40DA95",
+      "new": "3DACE6B7CE40DA95"
+    },
+    "quest:fly": {
+      "old_generated": "F5EA010C59A83B88",
+      "new": "75EA010C59A83B88"
+    },
+    "task:fly": {
+      "old_generated": "BEACA5F8CB8A42BC",
+      "new": "3EACA5F8CB8A42BC"
+    },
+    "reward:fly": {
+      "old_generated": "8B744D2D465CE94C",
+      "new": "0B744D2D465CE94C"
+    },
+    "task:f1": {
+      "old_generated": "838C8373E17E73F0",
+      "new": "038C8373E17E73F0"
+    },
+    "quest:f2": {
+      "old_generated": "C959119266EF256E",
+      "new": "4959119266EF256E"
+    },
+    "task:f2": {
+      "old_generated": "DB9FB42915723437",
+      "new": "5B9FB42915723437"
+    },
+    "quest:f3": {
+      "old_generated": "E92BD2FBF6E1F6FC",
+      "new": "692BD2FBF6E1F6FC"
+    },
+    "reward:f3": {
+      "old_generated": "874123CCABCAB316",
+      "new": "074123CCABCAB316"
+    },
+    "quest:cast3": {
+      "old_generated": "FD80EB43D53C24E2",
+      "new": "7D80EB43D53C24E2"
+    },
+    "quest:suit": {
+      "old_generated": "8DB1648F208C0A06",
+      "new": "0DB1648F208C0A06"
+    },
+    "quest:village": {
+      "old_generated": "FE0E1AC931F4DE25",
+      "new": "7E0E1AC931F4DE25"
+    },
+    "quest:clip": {
+      "old_generated": "95BF90E6AA1AF40B",
+      "new": "15BF90E6AA1AF40B"
+    },
+    "task:clip": {
+      "old_generated": "8FD27900AFA8CC29",
+      "new": "0FD27900AFA8CC29"
+    },
+    "reward:scan": {
+      "old_generated": "A7FACC592A86AEA1",
+      "new": "27FACC592A86AEA1"
+    },
+    "quest:mayor": {
+      "old_generated": "868D7B447B0FF84F",
+      "new": "068D7B447B0FF84F"
+    },
+    "task:mayor": {
+      "old_generated": "E94C2C98579BE175",
+      "new": "694C2C98579BE175"
+    },
+    "quest:trade": {
+      "old_generated": "B85CA317C9BA0E0E",
+      "new": "385CA317C9BA0E0E"
+    },
+    "task:trade": {
+      "old_generated": "EEA030AF5D67FF95",
+      "new": "6EA030AF5D67FF95"
+    },
+    "quest:dungeon": {
+      "old_generated": "C135D0A8C7497727",
+      "new": "4135D0A8C7497727"
+    },
+    "task:dungeon": {
+      "old_generated": "C39816A2E5B3F935",
+      "new": "439816A2E5B3F935"
+    },
+    "quest:grave": {
+      "old_generated": "CCD47ABBCFCA7488",
+      "new": "4CD47ABBCFCA7488"
+    },
+    "task:grave": {
+      "old_generated": "D60C090C702F0106",
+      "new": "560C090C702F0106"
+    },
+    "quest:boss": {
+      "old_generated": "BC06F8F0675DFD3F",
+      "new": "3C06F8F0675DFD3F"
+    },
+    "reward:boss": {
+      "old_generated": "F0C047C79E327647",
+      "new": "70C047C79E327647"
+    },
+    "task:dragon": {
+      "old_generated": "E2EAC7FF56D80DD8",
+      "new": "62EAC7FF56D80DD8"
+    },
+    "task:ride": {
+      "old_generated": "E8293C7458CD3761",
+      "new": "68293C7458CD3761"
+    },
+    "reward:twilight": {
+      "old_generated": "F38CB67306E93603",
+      "new": "738CB67306E93603"
+    },
+    "quest:ss": {
+      "old_generated": "EEBCD3B821B978BC",
+      "new": "6EBCD3B821B978BC"
+    },
+    "reward:ss": {
+      "old_generated": "AB99883CC4568229",
+      "new": "2B99883CC4568229"
+    },
+    "quest:katana": {
+      "old_generated": "A9880F767FFC69DE",
+      "new": "29880F767FFC69DE"
+    },
+    "task:katana": {
+      "old_generated": "B7F54B3A76B663E7",
+      "new": "37F54B3A76B663E7"
+    },
+    "task:scythe": {
+      "old_generated": "DFFB4E74B66EBA22",
+      "new": "5FFB4E74B66EBA22"
+    },
+    "reward:scythe": {
+      "old_generated": "A91ED97EA34B3487",
+      "new": "291ED97EA34B3487"
+    },
+    "quest:rune": {
+      "old_generated": "B0B2A67E4515C90F",
+      "new": "30B2A67E4515C90F"
+    },
+    "task:rune": {
+      "old_generated": "E484C08DE55C7A82",
+      "new": "6484C08DE55C7A82"
+    },
+    "reward:rune": {
+      "old_generated": "8073107AFA448F0A",
+      "new": "0073107AFA448F0A"
+    },
+    "quest:ek": {
+      "old_generated": "E4259B35BC752B50",
+      "new": "64259B35BC752B50"
+    },
+    "quest:claymore": {
+      "old_generated": "F727C7044CCCFEA1",
+      "new": "7727C7044CCCFEA1"
+    },
+    "task:claymore": {
+      "old_generated": "D852C3C25F9EB9A2",
+      "new": "5852C3C25F9EB9A2"
+    },
+    "reward:claymore": {
+      "old_generated": "BA2C1166E6A37EE3",
+      "new": "3A2C1166E6A37EE3"
+    },
+    "reward:spartan": {
+      "old_generated": "C1BA87FA18BB59F1",
+      "new": "41BA87FA18BB59F1"
+    },
+    "quest:spear": {
+      "old_generated": "D0CCE0F7E84A6F8F",
+      "new": "50CCE0F7E84A6F8F"
+    },
+    "task:spear": {
+      "old_generated": "8E80A1B60B37A6BC",
+      "new": "0E80A1B60B37A6BC"
+    },
+    "reward:spear": {
+      "old_generated": "E1752E944E39851F",
+      "new": "61752E944E39851F"
+    },
+    "task:master": {
+      "old_generated": "B922C544E8303B05",
+      "new": "3922C544E8303B05"
+    },
+    "reward:master": {
+      "old_generated": "B4733388E688A7ED",
+      "new": "34733388E688A7ED"
+    }
+  }
+}

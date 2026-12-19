@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Установка сборки Frieren Pack в инстанс Prism/MultiMC (NeoForge 1.21.1).
+"""Установка Frieren The Last Journey в инстанс Prism/MultiMC (NeoForge 1.21.1).
 
 Что делает:
-  1. Читает pack/mods.json (72 мода: Modrinth, CurseForge, FTB Maven, GitHub Release, базовые моды профиля).
+  1. Читает pack/mods.json (версии и хэши модов сборки).
   2. Скачивает отсутствующие jar в <mc>/mods и проверяет SHA-512 каждого файла.
   3. Устаревшие jar нашего мода (frieren-*.jar с другой версией) переносит в <instance>/mods_backup_before_pack/.
   4. Копирует pack/config/* (конфиги спавна, Paxi-датапак, FTB Quests, connector.json) в <mc>/config.
@@ -15,6 +15,8 @@
   python install.py --verify             # только проверить хэши уже установленных модов
 """
 import argparse, hashlib, json, os, shutil, sys, urllib.request
+from datetime import datetime
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = "frieren-pack-installer/1.0 (+https://github.com/fauterLOV/frieren-neoforge)"
@@ -37,13 +39,38 @@ def default_mc_dir():
     return p if os.path.isdir(p) else None
 
 
-def download(url, dst, headers=None):
+def download(url, dst, expected_sha512, headers=None):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp = dst + ".part"
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
-        shutil.copyfileobj(r, f, 1 << 20)
-    os.replace(tmp, dst)
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
+            shutil.copyfileobj(r, f, 1 << 20)
+        if sha512(tmp) != expected_sha512:
+            raise ValueError("SHA-512 загруженного файла не совпал")
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def update_options(text, packs):
+    """Merge JSON lists, including [], without discarding unrelated preferences."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    found = False
+    for i, line in enumerate(lines):
+        if line.startswith("resourcePacks:"):
+            enabled = json.loads(line.split(":", 1)[1])
+            if not isinstance(enabled, list):
+                raise ValueError("resourcePacks должен быть JSON-списком")
+            enabled.extend(pack for pack in packs if pack not in enabled)
+            lines[i] = "resourcePacks:" + json.dumps(enabled, ensure_ascii=False, separators=(",", ":"))
+            found = True
+        if line == "key_key.ftbquests.gui.extended_info:key.keyboard.f1":
+            lines[i] = "key_key.ftbquests.gui.extended_info:key.keyboard.unknown"
+    if not found:
+        lines.append("resourcePacks:" + json.dumps(list(dict.fromkeys(packs)), ensure_ascii=False))
+    return "\n".join(lines) + "\n"
 
 
 def apply_anim_patch(jar, spec):
@@ -100,15 +127,17 @@ def main():
     ap.add_argument("--no-configs", action="store_true", help="не копировать config/ и resourcepacks/")
     args = ap.parse_args()
 
-    manifest = json.load(open(os.path.join(HERE, "mods.json"), encoding="utf-8"))
+    manifest = json.loads(Path(HERE, "mods.json").read_text(encoding="utf-8"))
     animfix_path = os.path.join(HERE, "patches", "animfix.json")
-    animfix = json.load(open(animfix_path, encoding="utf-8")) if os.path.exists(animfix_path) else {}
+    animfix = json.loads(Path(animfix_path).read_text(encoding="utf-8")) if os.path.exists(animfix_path) else {}
     mc = args.mc_dir or default_mc_dir()
     if not mc or not os.path.isdir(mc):
         sys.exit("Не найдена папка .minecraft инстанса. Укажите её через --mc-dir.")
     mods_dir = os.path.join(mc, "mods")
-    backup_dir = os.path.join(os.path.dirname(mc.rstrip("\\/")), "mods_backup_before_pack")
-    os.makedirs(mods_dir, exist_ok=True)
+    backup_dir = os.path.join(os.path.dirname(mc.rstrip("\\/")), "mods_backup_before_pack",
+                              datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    if not args.verify:
+        os.makedirs(mods_dir, exist_ok=True)
 
     ok = skipped = failed = 0
     pinned_frieren = None
@@ -130,7 +159,7 @@ def main():
                             print("  + исправлены анимации:", m["file"])
                 ok += 1
                 continue
-            if spec and anim_patch_applied(dst, spec):
+            if spec and h == m.get("patched_sha512") and anim_patch_applied(dst, spec):
                 ok += 1
                 continue
         if args.verify:
@@ -157,7 +186,7 @@ def main():
             print("  + установлен патч", m["file"])
             continue
         try:
-            download(m["url"], dst)
+            download(m["url"], dst, m["sha512"])
         except Exception as e:
             print("  !! ошибка загрузки", m["file"], "->", e)
             failed += 1
@@ -175,7 +204,7 @@ def main():
         skipped += 0
 
     # убрать старые версии нашего мода из mods (в бэкап)
-    if pinned_frieren and not args.verify:
+    if pinned_frieren and not args.verify and not failed:
         for fn in os.listdir(mods_dir):
             if fn.startswith("frieren-") and fn.endswith(".jar") and fn != pinned_frieren:
                 os.makedirs(backup_dir, exist_ok=True)
@@ -185,12 +214,13 @@ def main():
     # ресурспаки и шейдеры (pack/extras.json)
     extras_path = os.path.join(HERE, "extras.json")
     if os.path.exists(extras_path):
-        extras = json.load(open(extras_path, encoding="utf-8")).get("items", [])
+        extras = json.loads(Path(extras_path).read_text(encoding="utf-8")).get("items", [])
         rp_enable = []
         for e in extras:
             sub = "resourcepacks" if e["type"] == "resourcepack" else "shaderpacks"
             dst_dir = os.path.join(mc, sub)
-            os.makedirs(dst_dir, exist_ok=True)
+            if not args.verify:
+                os.makedirs(dst_dir, exist_ok=True)
             dst = os.path.join(dst_dir, e["file"])
             if not (os.path.exists(dst) and sha512(dst) == e["sha512"]):
                 if args.verify:
@@ -198,7 +228,7 @@ def main():
                     failed += 1
                     continue
                 try:
-                    download(e["url"], dst)
+                    download(e["url"], dst, e["sha512"])
                 except Exception as ex:
                     print("  !! ошибка загрузки", e["file"], "->", ex)
                     failed += 1
@@ -211,45 +241,45 @@ def main():
                 print("  + загружен (%s)" % sub, e["file"])
             if e["type"] == "resourcepack" and e.get("enabled"):
                 rp_enable.append("file/" + e["file"])
-        if rp_enable and not args.verify:
+        if rp_enable and not args.verify and not args.no_configs and not failed:
             opt = os.path.join(mc, "options.txt")
             if os.path.exists(opt):
-                s = open(opt, encoding="utf-8", errors="replace").read()
-                lines = [l for l in s.split("\n") if l.strip()]
-                for i, l in enumerate(lines):
-                    if l.startswith("resourcePacks:") and l.rstrip().endswith("]"):
-                        for rp in rp_enable:
-                            if '"%s"' % rp not in l:
-                                l = l.rstrip()[:-1] + ',"%s"]' % rp
-                        lines[i] = l
-                open(opt, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+                s = Path(opt).read_text(encoding="utf-8", errors="replace")
+                new_options = update_options(s, rp_enable)
+                os.makedirs(backup_dir, exist_ok=True)
+                shutil.copy2(opt, os.path.join(backup_dir, "options.txt"))
+                Path(opt).write_text(new_options, encoding="utf-8", newline="\n")
 
-    if not args.no_configs and not args.verify:
+    if not args.no_configs and not args.verify and not failed:
         cfg_src = os.path.join(HERE, "config")
         for root, _, files in os.walk(cfg_src):
             rel = os.path.relpath(root, cfg_src)
             dst_dir = os.path.join(mc, "config", rel) if rel != "." else os.path.join(mc, "config")
             os.makedirs(dst_dir, exist_ok=True)
             for fn in files:
+                existing = os.path.join(dst_dir, fn)
+                if os.path.isfile(existing):
+                    saved = os.path.join(backup_dir, "config", rel, fn)
+                    os.makedirs(os.path.dirname(saved), exist_ok=True)
+                    shutil.copy2(existing, saved)
                 shutil.copy2(os.path.join(root, fn), os.path.join(dst_dir, fn))
         print("  конфиги и датапак скопированы в", os.path.join(mc, "config"))
         rp_src = os.path.join(HERE, "resourcepacks", "frieren_pack_art")
         if os.path.isdir(rp_src):
             rp_dst = os.path.join(mc, "resourcepacks", "frieren_pack_art")
             if os.path.isdir(rp_dst):
-                shutil.rmtree(rp_dst)
+                os.makedirs(backup_dir, exist_ok=True)
+                shutil.move(rp_dst, os.path.join(backup_dir, "frieren_pack_art"))
             shutil.copytree(rp_src, rp_dst)
             opt = os.path.join(mc, "options.txt")
             if os.path.exists(opt):
-                s = open(opt, encoding="utf-8", errors="replace").read()
-                lines = [l for l in s.split("\n") if l.strip()]
-                for i, l in enumerate(lines):
-                    if l.startswith("resourcePacks:") and "frieren_pack_art" not in l and l.rstrip().endswith("]"):
-                        lines[i] = l.rstrip()[:-1] + ',"file/frieren_pack_art"]'
-                    # FTB Quests вешает «расширенную подсказку» на F1 и перехватывает скрытие HUD
-                    if l.startswith("key_key.ftbquests.gui.extended_info:"):
-                        lines[i] = "key_key.ftbquests.gui.extended_info:key.keyboard.unknown"
-                open(opt, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+                s = Path(opt).read_text(encoding="utf-8", errors="replace")
+                new_options = update_options(s, ["file/frieren_pack_art"])
+                os.makedirs(backup_dir, exist_ok=True)
+                saved_options = os.path.join(backup_dir, "options.txt")
+                if not os.path.exists(saved_options):
+                    shutil.copy2(opt, saved_options)
+                Path(opt).write_text(new_options, encoding="utf-8", newline="\n")
             print("  ресурспак frieren_pack_art установлен и включён")
 
     print("Итого: %d в порядке, %d проблем." % (ok, failed))

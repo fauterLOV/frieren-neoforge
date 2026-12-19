@@ -193,6 +193,9 @@ if ($MovementOnly) {
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'Honeycomb ward:' -Quiet)) {
     throw 'The new ward renderer did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'SORGANEIL_VISUAL_PASS:' -Quiet)) {
+    throw 'The Sorganeil ribbon renderer did not run.'
+}
 Write-Output "Client frames: $run\screenshots"
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest and rescue verification' }
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'MIMIC_PASS:' -Quiet)) { throw 'Missing mimic, player escape and creative tab verification' }

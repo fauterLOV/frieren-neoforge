@@ -1,9 +1,15 @@
-# Frieren Pack — фэнтезийная сборка для NeoForge 1.21.1
+# Frieren The Last Journey
+
+**Провожающая в последний путь Фрирен** — фэнтезийная сборка для NeoForge 1.21.1.
+
+Название сборки не меняет название отдельного мода и пути существующих профилей/сохранений.
+
+> **Повторная проверка 16.12.2026, дополнено 19.12.2026:** [исправления квестов/бестиария, кандидат Arboria и предложения модов](REVIEW-2026-12-16.md). Основной профиль — 103 JAR. Тестовый Arboria-кандидат: **160 модов** (97 без DH + JEI/FTB XMod Compat + 60 JAR атмосферного расширения; Snow! Real Magic! и Kiwi исключены из-за падения запуска) + 2 датапака Arboria; книга квестов, рецепты из карточек и FTB Teams проверены в клиенте. Состав расширения: [`optional/atmosphere/README.md`](optional/atmosphere/README.md). Не финальный релиз; исторические результаты ниже не гарантируют отсутствие ошибок в новом составе.
 
 Сборка вокруг нашего мода **Frieren: The Last Journey** (`frieren-1.5.0-beta.17`): фэнтезийные города и колонии, генерация мира «под аниме», подземелья и боссы, монстры с фильтром по бестиарию аниме, оружие и боевые стойки, FTB Quests с заделом под автоматические квесты, датапак управления спавном, фоны глав из кадров аниме и пакет оптимизации.
 
 - Версия игры: **Minecraft 1.21.1**, **NeoForge 21.1.268**
-- Модов в манифесте: **103** (104 jar в `mods/` с учётом вложенных библиотек): 10 оптимизации, 21 атмосфера/деревья/рендер
+- Модов в базовом манифесте: **103**; вложенные библиотеки игра считает отдельно.
 - Манифест с хэшами: [`mods.json`](mods.json), ресурспаки и шейдеры: [`extras.json`](extras.json), локальные патчи: [`patches/`](patches/)
 - Сравнение мобов с аниме и таблица выключенных спавнов: [`MOBS.md`](MOBS.md)
 
@@ -92,7 +98,7 @@ Fabric-моды и Connector в dev-окружении не запускаютс
 ## Оптимизация
 
 - **Моды (10):** ModernFix (запуск, память, динамические ресурсы), EntityCulling и MoreCulling (отсечение невидимых сущностей/граней), ImmediatelyFast (буферы интерфейса и сущностей), Sodium Extra + Reese's Sodium Options (настройки графики Sodium), BadOptimizations (микропрофилирование клиента), Dynamic FPS (снижение нагрузки в фоне), Noisium (ускорение генерации мира), Clumps (объединение сфер опыта).
-- **JVM (Prism `instance.cfg`):** `OverrideJavaArgs=true`, `MaxMemAlloc=4096`, `MinMemAlloc=1024`, G1GC-набор: `-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1`.
+- **JVM (Prism `instance.cfg`, проверено 16.12.2026):** Java 21, `OverrideJavaArgs=true`, `MaxMemAlloc=4096`, `MinMemAlloc=1024`, `-XX:+UseZGC -XX:+ZGenerational -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:+PerfDisableSharedMem -XX:SoftMaxHeapSize=3G`. Старый набор G1GC больше не соответствует профилю; не смешивайте флаги двух сборщиков мусора.
 - **Графика (`options.txt`):** `renderDistance:12`, `simulationDistance:8`, `particles:1`, `maxFps:120`, `fullscreen:true`.
 - **Distant Horizons + Iris:** дальние чанки рисуются LOD-ами DH, шейдеры включаются в Настройки → Параметры шейдеров (Iris); по умолчанию шейдер не выбран, чтобы не терять FPS на ноутбуке. DH совместим с Sodium и Iris 1.8.x.
 - **Спавн:** фильтр из `MOBS.md` (81 позиция выключена) снижает лишнюю нагрузку на сущности.
@@ -109,18 +115,20 @@ Fabric-моды и Connector в dev-окружении не запускаютс
 
 ## FTB Quests: стартовые главы
 
-Файлы: `config/ftbquests/quests/` (формат FTB Quests 2101.x, `version: 13`), генерируются скриптом [`tools/gen_ftbquests.py`](tools/gen_ftbquests.py).
+Файлы: `config/ftbquests/quests/` (формат FTB Quests 2101.x, `version: 13`), генерируются скриптом [`tools/gen_ftbquests.py`](tools/gen_ftbquests.py). Полные тексты, цели, оглавление и награды: **[QUEST-BOOK.md](QUEST-BOOK.md)**. Редактируемый источник RU/EN: `tools/quest_content.json`.
 
 - **3 группы:** «Путь Фрирен», «Мир и города», «Кузница и бой».
 - **5 глав, 36 квестов:**
   1. `01_prologue` «Начало пути» — пробуждение, гримуар, посох, первый зольтраак, свиток полёта.
   2. `02_flower` «Магия цветочного поля» — свиток I → II → III (проверка по компоненту `frieren:flower_field_level`), каст III уровня, чемодан, миник (kill-задача), встреча с Фрирен.
-  3. `03_cities` «Города и колонии» — деревня, лагерь снабжения, ратуша/бумага строителя, сканер, мэр, торговля.
-  4. `04_dungeons` «Подземелья и драконы» — первое подземелье, погост, босс Cataclysm, дракон (kill-задача), наездник, Сумеречный лес, ледяной лабиринт.
-  5. `05_forge` «Кузница и бой» — наковальня, Simply Swords (меч, катана, коса, рунический стол), Epic Knights (щит, клеймор), Spartan Weaponry (сабля, копьё), боевая стойка, мастер клинка.
-- Языки: `lang/ru_ru` (основной) и `lang/en_us` (фолбэк). Названия и описания хранятся в lang-файлах по ID квестов, как принято в FTB Quests.
-- **Задел под будущую интеграцию:** квесты-заглушки с задачами `checkmark` уже описывают, по каким действиям мода их засчитывать (каст заклинания, наложение поля III уровня, подъём чемодана, убийства по типу оружия, статистика колонии, езда на драконе). Когда в моде появятся счётчики/триггеры, эти `checkmark`-задачи заменяются на `stat`/`observation`/custom task без переделки структуры глав.
-- Фоны глав: ресурспак `frieren_pack_art` (`assets/frieren_pack/textures/quest/bg_0*.png`), подключён в `options.txt`.
+   3. `03_cities` «Города и колонии» — деревня, лагерь снабжения, clipboard и заказы, анализатор схем, мэр, торговля.
+   4. `04_dungeons` «Подземелья и драконы» — экспедиция, погост, босс Cataclysm, ручное наблюдение за взрослым драконом, необязательный наездник, Сумеречный лес, ледяной лабиринт.
+   5. `05_forge` «Кузница и бой» — рабочее место, Simply Swords (меч, катана, коса, руническая табличка), Epic Knights (щит, клеймор), Spartan Weaponry (сабля, копьё), боевая стойка, мастер клинка.
+- Языки: **`lang/ru_ru.snbt` и `lang/en_us.snbt`**. FTB 2101.1.41 читает плоские файлы; старые папки `lang/ru_ru/` и `lang/en_us/` — устаревшие генерированные остатки, игрой не загружаются. Не редактируйте их. В клиенте подтверждена синхронизация по 80 переводов на язык.
+- `checkmark` — честно обозначенные ручные цели: магия, посещения, статистика колонии, практика оружия и езда. Предметные задачи не подтверждают размещение здания или применение предмета. Для свитков II/III явно включён `match_components: "fuzzy"`; без этого FTB игнорирует уровень.
+- Посох доступен в выживании через добавленный рецепт датапака `frieren_pack_fixes`, не через выдачу предметов командами.
+- Генератор теперь ограничивает ID положительным Java long. **Перед переносом книги в старый мир нужна отдельная миграция прогресса:** прежние ID выше диапазона FTB заменял случайными. Таблица `quest-id-migration.json` — справка, не автоматический конвертер сохранений. Не перезаписывайте рабочие квесты без копии.
+- Оформление: [QUEST-STYLE.md](QUEST-STYLE.md), настоящая FTB-тема и страницы дневника `assets/frieren_pack/textures/quest/journal/`. Старые полноэкранные фоны оставлены как исторические материалы.
 - Проверка загрузки: сервер пишет `Loaded 4 chapter groups, 5 chapters, 36 quests, 0 reward tables`.
 
 ## Концепт-арт

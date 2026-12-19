@@ -1,43 +1,46 @@
 {
+	autofocus_id: "4128F1A978DB2425"
 	default_hide_dependency_lines: false
 	default_quest_shape: ""
 	filename: "01_prologue"
 	group: "6ACFBE1FC70CD696"
 	icon: {
-		id: "frieren:grimoire"
-	}	id: "E20878C4654A980B"
-	images: [
-		{
-			height: 4.0d
-			image: "frieren_pack:textures/quest/bg_01_flower_field.png"
-			rotation: 0.0d
-			width: 7.111d
-			x: 3.0d
-			y: -4.75d
-		}
-	]
+		id: "minecraft:compass"
+	}
+	id: "620878C4654A980B"
+	images: [{
+		height: 6.000d
+		id: "4128F1A978DB2425"
+		image: "frieren_pack:textures/quest/journal/01_prologue.png"
+		order: -100
+		position_locked: true
+		rotation: 0.0d
+		width: 8.400d
+		x: 3.000d
+		y: 0.600d
+	}]
 	order_index: 0
 	progression_mode: "flexible"
 	quest_links: [ ]
 	quests: [
 		{
 			icon: {
-				id: "frieren:grimoire"
+				id: "minecraft:writable_book"
 			}
 			id: "1588217AE1C82D64"
 			rewards: [{
-				id: "875F556EAB4C2184"
+				id: "075F556EAB4C2184"
 				type: "xp"
 				xp: 10
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
 				id: "5A97C7B4326E1D66"
 				type: "checkmark"
 			}]
-			x: 0.0d
-			y: 0.0d
+			x: 0.000d
+			y: 0.000d
 		},
 		{
 			dependencies: ["1588217AE1C82D64"]
@@ -46,81 +49,81 @@
 			}
 			id: "46B2CB651184EBCD"
 			rewards: [{
-				id: "ACB83B2672E868B9"
+				id: "2CB83B2672E868B9"
 				type: "xp"
 				xp: 20
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "diamond"
+			size: 0.80d
 			tasks: [{
-				id: "9B1DAA6FA2419E10"
+				id: "1B1DAA6FA2419E10"
 				item: { count: 1, id: "frieren:grimoire" }
 				type: "item"
 			}]
-			x: 2.0d
-			y: 0.0d
+			x: 0.000d
+			y: 1.200d
 		},
 		{
-			dependencies: ["46B2CB651184EBCD"]
+			dependencies: ["1588217AE1C82D64"]
 			icon: {
 				id: "frieren:staff"
 			}
-			id: "8B262852497ACE2A"
+			id: "0B262852497ACE2A"
 			rewards: [{
 				id: "0D58DF32F8AD8E55"
 				type: "xp"
 				xp: 30
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
 				id: "3002929AA6121487"
 				item: { count: 1, id: "frieren:staff" }
 				type: "item"
 			}]
-			x: 4.0d
-			y: 0.0d
+			x: 2.700d
+			y: 0.000d
 		},
 		{
-			dependencies: ["8B262852497ACE2A"]
+			dependencies: ["0B262852497ACE2A"]
 			icon: {
 				id: "frieren:zoltraak_charge"
 			}
 			id: "29A81A6EE49F2440"
 			rewards: [{
-				id: "BDACE6B7CE40DA95"
+				id: "3DACE6B7CE40DA95"
 				type: "xp"
 				xp: 50
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "hexagon"
+			size: 0.92d
 			tasks: [{
 				id: "3DCAA33F2A4B51E3"
 				type: "checkmark"
 			}]
-			x: 6.0d
-			y: 0.0d
+			x: 5.400d
+			y: 0.000d
 		},
 		{
-			dependencies: ["46B2CB651184EBCD"]
+			dependencies: ["0B262852497ACE2A"]
 			icon: {
 				id: "frieren:flight_scroll"
 			}
-			id: "F5EA010C59A83B88"
+			id: "75EA010C59A83B88"
 			rewards: [{
-				id: "8B744D2D465CE94C"
+				id: "0B744D2D465CE94C"
 				type: "xp"
 				xp: 40
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
-				id: "BEACA5F8CB8A42BC"
+				id: "3EACA5F8CB8A42BC"
 				item: { count: 1, id: "frieren:flight_scroll" }
 				type: "item"
 			}]
-			x: 4.0d
-			y: -1.5d
+			x: 2.700d
+			y: 1.200d
 		}
 	]
 }

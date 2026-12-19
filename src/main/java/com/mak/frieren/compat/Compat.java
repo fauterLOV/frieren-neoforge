@@ -91,6 +91,29 @@ public final class Compat {
         return flightMana(player,cost,false) && debitMana(player,cost,true,true);
     }
 
+    private static boolean ironHooksRegistered;
+
+    /** Registers Iron's-only listeners once, when Iron's Spells is installed. */
+    public static void registerIronHooks() {
+        if (ironHooksRegistered || !ironSpellsLoaded()) return;
+        ironHooksRegistered = true;
+        try {
+            IronSpellHooks.register();
+        } catch (Throwable t) {
+            FrierenMod.LOG.warn("Could not register Iron's spell hooks", t);
+        }
+    }
+
+    /** Stops an Iron's cast in progress; a bound target cannot reach its mana. */
+    public static void interruptCast(net.minecraft.world.entity.LivingEntity entity) {
+        if (!ironSpellsLoaded()) return;
+        try {
+            IronSpellsCompat.interruptCast(entity);
+        } catch (Throwable t) {
+            FrierenMod.LOG.warn("Could not interrupt a spell cast", t);
+        }
+    }
+
     public static boolean flightMana(net.minecraft.server.level.ServerPlayer player, float cost, boolean spend) {
         return debitMana(player,cost,spend,false);
     }

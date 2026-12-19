@@ -79,6 +79,12 @@ final class IronSpellsCompat {
         return spell != null && spell != SpellRegistry.none();
     }
 
+    /** Drops an Iron's cast in progress. Sorganeil calls this every tick while it holds a target. */
+    static void interruptCast(LivingEntity entity) {
+        MagicData data = MagicData.getPlayerMagicData(entity);
+        if (data != null && data.isCasting()) data.resetCastingState();
+    }
+
     // Iron's 3.16.4 Angel Wings lasts floor(spell power) seconds. Use its
     // configured level-one price over that time, without casting a second spell.
     static float flightRate(ServerPlayer player) {

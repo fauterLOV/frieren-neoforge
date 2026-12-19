@@ -1,16 +1,81 @@
 {
 	quest.C135D0A8C7497727.title: "First Dungeon"
-	quest.C135D0A8C7497727.quest_desc: ["Explore a dungeon: YUNG's Better Dungeons, When Dungeons Arise, Explorify."]
+	quest.C135D0A8C7497727.quest_desc: [
+		"IV. Dungeons & Dragons — preparing expeditions, careful observation and optional challenges. DMR, Cataclysm, Aquamirae and Twilight Forest do not recreate exact canonical events."
+		""
+		"Going down is easy. A good expedition begins with a way back."
+		"Goal: explore at least part of a dungeon and return to a safe exit with loot or a route note."
+		"Bring light, food, blocks and luggage space. Installed structures such as YUNG's Better Dungeons or When Dungeons Arise qualify; no particular rare building is required."
+		"You do not need to clear the entire complex. Mark manually: entering a dimension or opening a random chest does not grant completion. Retreat if your return route becomes unsafe."
+		""
+		"Before starting: no earlier quests required."
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 60 experience points (not levels). Claim it in the quest card."
+	]
 	quest.CCD47ABBCFCA7488.title: "Graveyard & Crypt"
-	quest.CCD47ABBCFCA7488.quest_desc: ["Find a Graveyard structure (graveyard, crypt, altar). Graveyard mobs spawn only in structures."]
-	quest.BC06F8F0675DFD3F.title: "Cataclysm Boss"
-	quest.BC06F8F0675DFD3F.quest_desc: ["Defeat a L_Ender's Cataclysm boss: Ignis, Netherite Monstrosity, Ender Guardian, Leviathan, Scylla or Ancient Remnant."]
-	quest.2BB7AA822B0F19F7.title: "Dragon"
-	quest.2BB7AA822B0F19F7.quest_desc: ["Defeat a dragon (Dragon Mounts Remastered). Dragons are rare natural creatures of this world."]
-	quest.50E5B86120BB12A7.title: "Dragon Rider"
-	quest.50E5B86120BB12A7.quest_desc: ["Tame and ride a dragon. (Future: trigger when riding a dragon.)"]
-	quest.3E64914BF15CDC86.title: "Twilight Forest"
-	quest.3E64914BF15CDC86.quest_desc: ["Open the Twilight Forest portal and explore its dimension."]
+	quest.CCD47ABBCFCA7488.quest_desc: [
+		"Not every abandoned path is safe after nightfall."
+		"Goal: find and survey a The Graveyard structure — a graveyard, crypt or altar — and identify an exit."
+		"Search new chunks if world generation was added later. Graveyard encounters in this pack depend on configured structures; random night spawning is not a quest requirement."
+		"This is an optional horror adventure, not an exact depiction of Frieren's spirits. Mark the visit manually; clearing all creatures or summoning a boss is unnecessary."
+		""
+		"Before starting: First Dungeon"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 80 experience points (not levels). Claim it in the quest card."
+	]
+	quest.BC06F8F0675DFD3F.title: "Optional: Cataclysm Boss"
+	quest.BC06F8F0675DFD3F.quest_desc: [
+		"Some challenges should wait until the whole party is ready."
+		"Goal: defeat one L_Ender's Cataclysm boss in normal combat. Choose an accessible arena and study its hazards first."
+		"Prepare suitable protection, weapons, consumables and a return route. Reaching the arena is insufficient; after a real victory, collect loot and mark the task."
+		"Detection is manual and does not distinguish bosses. This optional pack branch does not turn Cataclysm bosses into the anime's demons and is not required for peaceful magic."
+		""
+		"Before starting: Graveyard & Crypt"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 200 experience points (not levels). Claim it in the quest card."
+	]
+	quest.2BB7AA822B0F19F7.title: "Observe a Dragon"
+	quest.2BB7AA822B0F19F7.quest_desc: [
+		"Seeing a dragon and understanding the danger matters more than immediately attacking."
+		"Goal: observe an adult DMR dragon from a safe distance and assess escape routes, cover and nearby settlements."
+		"Do not approach hatchlings or other players' pets for detection. Note the encounter location and how you would protect residents; killing the dragon is not required."
+		"This is manual: the game does not verify age, ownership or danger. Stark defeats the Solar Dragon in anime episode 6; DMR dragons are gameplay analogues, not that specific dragon."
+		""
+		"Before starting: First Dungeon"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 80 experience points (not levels). Claim it in the quest card."
+	]
+	quest.50E5B86120BB12A7.title: "Optional: Dragon Rider"
+	quest.50E5B86120BB12A7.quest_desc: [
+		"This page offers pack gameplay, not a continuation of a canonical hunt."
+		"Optional goal: raise your own DMR dragon, tame it and take a short controlled ride or flight if its species supports it."
+		"Follow the installed DMR version's guide, as species requirements may differ. Use only your dragon; stealing pets or killing an adult for completion is not required."
+		"Mark after an actual ride. This manual optional quest does not present dragon riding as a normal stage of Frieren's journey."
+		""
+		"Before starting: First Dungeon"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 120 experience points (not levels). Claim it in the quest card."
+	]
+	quest.3E64914BF15CDC86.title: "Optional: Twilight Forest"
+	quest.3E64914BF15CDC86.quest_desc: [
+		"Beyond a familiar forest there may be a different fairy tale."
+		"Goal: open a Twilight Forest portal, enter the dimension and scout a safe area around your arrival point."
+		"Check portal requirements for the installed version. Bring food and light and mark the way back; Twilight Forest has its own progression order."
+		"Completing every boss is not required. Return or establish a reliable return route, then mark the visit manually. This optional fairy-tale branch is not Frieren canon."
+		""
+		"Before starting: Optional: Cataclysm Boss"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 150 experience points (not levels). Claim it in the quest card."
+	]
 	quest.5AA04012EA300158.title: "Ice Maze"
-	quest.5AA04012EA300158.quest_desc: ["Find the Aquamirae ice maze in cold oceans and survive the Shipbreaker."]
+	quest.5AA04012EA300158.quest_desc: [
+		"In an ice maze, supplies and a marked route matter more than haste."
+		"Goal: find an Aquamirae ice maze, enter it and scout a section with a clear way back."
+		"Prepare for water, the icy surroundings and submerged passages; exact effects depend on installed mechanics. Do not dive without air and a return plan."
+		"A Shipbreaker is not required because natural spawning is disabled in the pack. Neither a boss encounter nor a full clear is necessary; mark the visit manually. This is a non-canon adventure."
+		""
+		"Before starting: First Dungeon"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 120 experience points (not levels). Claim it in the quest card."
+	]
 }

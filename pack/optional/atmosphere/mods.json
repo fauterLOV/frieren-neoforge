@@ -1,0 +1,3905 @@
+{
+  "pack": "Frieren The Last Journey",
+  "pack_name_ru": "Провожающая в последний путь Фрирен",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.268",
+  "generated": "2026-12-16",
+  "cache": "D:\\Game Repack\\_mc-pack\\atmosphere-cache-20261216",
+  "requested_top_level": 50,
+  "count": 65,
+  "missing_required_modids": [],
+  "mods": [
+    {
+      "id": "advancement-plaques",
+      "title": "Advancement Plaques",
+      "version": "1.6.8",
+      "source": "modrinth",
+      "project_id": "9NM0dXub",
+      "version_id": "OWylG33I",
+      "url": "https://cdn.modrinth.com/data/9NM0dXub/versions/OWylG33I/AdvancementPlaques-1.21.1-neoforge-1.6.8.jar",
+      "file": "AdvancementPlaques-1.21.1-neoforge-1.6.8.jar",
+      "size": 195730,
+      "sha512": "94724dd77d005f0a189c4843efcc2800cf3d3e01d1f1ac184c6f6ad7c921aec508e93fa0bfac0e641a74c1629d4e5e4d06b8c1a3e0d8e63f97db89b2f879c106",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "1OE8wbN0",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "5faXoLqX",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "advancementplaques"
+      ],
+      "jar_dependencies": {
+        "advancementplaques": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "iceberg",
+            "type": "required",
+            "versionRange": "[1.2.2,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "prism",
+            "type": "optional",
+            "versionRange": "[1.0.8,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "toastcontrol",
+            "type": "optional",
+            "versionRange": "[9.0,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "amendments",
+      "title": "Amendments",
+      "version": "1.21-2.3.6",
+      "source": "modrinth",
+      "project_id": "6iTJugQR",
+      "version_id": "DrinyXMY",
+      "url": "https://cdn.modrinth.com/data/6iTJugQR/versions/DrinyXMY/amendments-1.21-2.3.6-neoforge.jar",
+      "file": "amendments-1.21-2.3.6-neoforge.jar",
+      "size": 1252869,
+      "sha512": "483b35d05e978ebcad16d9e524fea6cde221665e2c260af690003159fed3802e4b6a8ada564a2ca0c8ce33b2a9beb9ec3878766f83ffcfe4f63523fd32e4d1c1",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "twkfQtEc",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "decoration",
+      "modids": [
+        "amendments"
+      ],
+      "jar_dependencies": {
+        "amendments": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "moonlight",
+            "type": "required",
+            "versionRange": "[1.21.1-3.8.7,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "immersivewind",
+            "type": "incompatible",
+            "reason": "Its client only LanternBlock mixin desyncs registered wall lanterns between client and server",
+            "versionRange": "(,0.9]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "amendments.mixins.json"
+        },
+        {
+          "config": "amendments-common.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "another-furniture",
+      "title": "Another Furniture",
+      "version": "4.0.3",
+      "source": "modrinth",
+      "project_id": "ulloLmqG",
+      "version_id": "cugGiMKt",
+      "url": "https://cdn.modrinth.com/data/ulloLmqG/versions/cugGiMKt/another_furniture-neoforge-4.0.3.jar",
+      "file": "another_furniture-neoforge-4.0.3.jar",
+      "size": 2422436,
+      "sha512": "790a07c354b4e729553150cdc8e7129ca7ab1260d5db5b46ced852edf284789ab69e125071bf78a3214d05c09909bea4a780a5b5b477598af78eca37c4c6c033",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "decoration",
+      "modids": [
+        "another_furniture"
+      ],
+      "jar_dependencies": {
+        "another_furniture": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "another_furniture.mixins.json"
+        },
+        {
+          "config": "another_furniture.common.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "appleskin",
+      "title": "AppleSkin",
+      "version": "3.0.9+mc1.21",
+      "source": "modrinth",
+      "project_id": "EsAfCjCV",
+      "version_id": "uAKA6Laj",
+      "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/uAKA6Laj/appleskin-neoforge-mc1.21-3.0.9.jar",
+      "file": "appleskin-neoforge-mc1.21-3.0.9.jar",
+      "size": 75804,
+      "sha512": "f4ea46273e407334b63e262e2555c9a8204f7b5e60f23f272fbaa83ad9e88800e0ee186aca840710df2dbe0a18b37758695fef2ae1a902c10b3706e3de772937",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [],
+      "category": "utility",
+      "modids": [
+        "appleskin"
+      ],
+      "jar_dependencies": {
+        "appleskin": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.0-beta,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "athena-ctm",
+      "title": "Athena",
+      "version": "4.0.6",
+      "source": "modrinth",
+      "project_id": "b1ZV3DIJ",
+      "version_id": "dJgL278E",
+      "url": "https://cdn.modrinth.com/data/b1ZV3DIJ/versions/dJgL278E/athena-neoforge-1.21.1-4.0.6.jar",
+      "file": "athena-neoforge-1.21.1-4.0.6.jar",
+      "size": 99944,
+      "sha512": "ab40a306a26ce834daae921a1e87768cd2538a4bfe27a4480f97af854084cc334e7416b1bd0b7583834a32a86951283f29fd4b1df7b98a967a6b26a3ec05e2cf",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "modids": [
+        "athena"
+      ],
+      "jar_dependencies": {
+        "athena": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.0-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "athena.mixins.json"
+        },
+        {
+          "config": "athena-neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "beautify",
+      "title": "Beautify!",
+      "version": "2.0.2",
+      "source": "modrinth",
+      "project_id": "9BPuv4vL",
+      "version_id": "xVfv1ket",
+      "url": "https://cdn.modrinth.com/data/9BPuv4vL/versions/xVfv1ket/beautify-neoforge-1.21.1-2.0.2.jar",
+      "file": "beautify-neoforge-1.21.1-2.0.2.jar",
+      "size": 932199,
+      "sha512": "e48161fc0c3a7ef916154a9885fcae7f6666a4aa14e75b874e3f0d1b3afef6a298413a51f25ec7c63c3692ffb15ad4885b210e26f9f1a7d4b701e6f912495c09",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "decoration",
+      "modids": [
+        "beautify"
+      ],
+      "jar_dependencies": {
+        "beautify": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "better-advancements",
+      "title": "Better Advancements",
+      "version": "0.4.3.21",
+      "source": "modrinth",
+      "project_id": "Q2OqKxDG",
+      "version_id": "FjTYILOi",
+      "url": "https://cdn.modrinth.com/data/Q2OqKxDG/versions/FjTYILOi/BetterAdvancements-NeoForge-1.21.1-0.4.3.21.jar",
+      "file": "BetterAdvancements-NeoForge-1.21.1-0.4.3.21.jar",
+      "size": 98641,
+      "sha512": "b3deafd146dc3ea6e879fbc92f00de5797319a1aa620fb3b39be64c19271dab2efa07f824cda7139f8c22f2524ea413949357f5469bb6de584d1386de069c6b7",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "category": "utility",
+      "modids": [
+        "betteradvancements"
+      ],
+      "jar_dependencies": {
+        "betteradvancements": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.0,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.22)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "bookshelf-lib",
+      "title": "Bookshelf",
+      "version": "21.1.81",
+      "source": "modrinth",
+      "project_id": "uy4Cnpcm",
+      "version_id": "1sdJl7J1",
+      "url": "https://cdn.modrinth.com/data/uy4Cnpcm/versions/1sdJl7J1/bookshelf-neoforge-1.21.1-21.1.81.jar",
+      "file": "bookshelf-neoforge-1.21.1-21.1.81.jar",
+      "size": 328813,
+      "sha512": "78d4577a8e8fbb241216968475dd73f5b9e5efeb7da802b18a4e6c290e49af6cb4a5676e9855d0d8ff3613f967812e4bd363bbb9196c17c954d19454f84b2214",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "bookshelf"
+      ],
+      "jar_dependencies": {
+        "bookshelf": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.209,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "bookshelf.mixins.json"
+        },
+        {
+          "config": "bookshelf.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "brewin-and-chewin",
+      "title": "Brewin' And Chewin'",
+      "version": "4.5.0+1.21.1-neoforge",
+      "source": "modrinth",
+      "project_id": "hIu9KJTT",
+      "version_id": "MbcR48Ou",
+      "url": "https://cdn.modrinth.com/data/hIu9KJTT/versions/MbcR48Ou/BrewinAndChewin-neoforge-4.5.0%2B1.21.1.jar",
+      "file": "BrewinAndChewin-neoforge-4.5.0+1.21.1.jar",
+      "size": 1575450,
+      "sha512": "2d4d264564d12784f5425177fb1b88b5ec0d1672c0957d6a78eb1e12ffa5e0e31a7f85f8beb9c02df0489043f5d2ae5889fc3f589e8e5f8ee7971a458ba0f34d",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "food",
+      "modids": [
+        "brewinandchewin",
+        "greenhouseconfig",
+        "greenhouseconfig_toml",
+        "greenhouseconfig_night_config"
+      ],
+      "jar_dependencies": {
+        "brewinandchewin": [
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "versionRange": "[4,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "versionRange": "[1.21,1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "farmersdelight",
+            "mandatory": true,
+            "versionRange": "[1.3.2,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "greenhouseconfig",
+            "mandatory": true,
+            "versionRange": "[2.2.3,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "greenhouseconfig": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[4,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "greenhouseconfig_toml": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "greenhouseconfig",
+            "type": "required",
+            "versionRange": "[1.0.0-alpha.2,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "greenhouseconfig_night_config",
+            "type": "required",
+            "versionRange": "[1.0.0-alpha.2,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "greenhouseconfig_night_config": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "greenhouseconfig",
+            "type": "required",
+            "versionRange": "[1.0.0-alpha.2,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "brewinandchewin.mixins.json"
+        },
+        {
+          "config": "brewinandchewin.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "carry-on",
+      "title": "Carry On",
+      "version": "2.2.6",
+      "source": "modrinth",
+      "project_id": "joEfVgkn",
+      "version_id": "PV8oLZ1q",
+      "url": "https://cdn.modrinth.com/data/joEfVgkn/versions/PV8oLZ1q/carryon-neoforge-1.21.1-2.2.6.13.jar",
+      "file": "carryon-neoforge-1.21.1-2.2.6.13.jar",
+      "size": 361486,
+      "sha512": "e097b11d6f14e0957bab6c0276b81542e786cb86b9c31d9f25975f8c9fb04a734188b8790683298bbc5c695dc3de7d6e947616a20ad26d4a728a3beb0bb78667",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "utility",
+      "modids": [
+        "carryon"
+      ],
+      "jar_dependencies": {
+        "carryon": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[4,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "carryon.mixins.json"
+        },
+        {
+          "config": "carryon.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "chalk-mod",
+      "title": "Chalk",
+      "version": "2.0.6",
+      "source": "modrinth",
+      "project_id": "YWGP4Y1d",
+      "version_id": "PQDWhBtq",
+      "url": "https://cdn.modrinth.com/data/YWGP4Y1d/versions/PQDWhBtq/chalk-neoforge-1.21.1-2.0.6.jar",
+      "file": "chalk-neoforge-1.21.1-2.0.6.jar",
+      "size": 798801,
+      "sha512": "56af2efd65a2f42239785792dc08a111685f352fc07f04dda799745b707cb917ceace570cb86470db0d65589d725016172517fbce6b018762bf0af4dfae5b00f",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "utility",
+      "modids": [
+        "chalk",
+        "mortaar"
+      ],
+      "jar_dependencies": {
+        "chalk": [
+          {
+            "modId": "neoforge",
+            "required": true,
+            "versionRange": "[21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "mortaar": [
+          {
+            "modId": "neoforge",
+            "required": true,
+            "versionRange": "[21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "chalk-common.mixins.json"
+        },
+        {
+          "config": "chalk-neoforge.mixins.json"
+        },
+        {
+          "config": "mortaar-common.mixins.json"
+        },
+        {
+          "config": "mortaar-neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "chat-heads",
+      "title": "Chat Heads",
+      "version": "0.15.7",
+      "source": "modrinth",
+      "project_id": "Wb5oqrBJ",
+      "version_id": "ZPylso9i",
+      "url": "https://cdn.modrinth.com/data/Wb5oqrBJ/versions/ZPylso9i/chat_heads-0.15.7-neoforge-1.21.jar",
+      "file": "chat_heads-0.15.7-neoforge-1.21.jar",
+      "size": 91948,
+      "sha512": "97ec4a08ffe54917591e7e05ba5ed9359e591719e4f3246745de36923a8080e68332aff28be437997c40a215b7aebc3537df892c99db4de6a5348ac7b4995144",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "9s6osm5g",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "chat_heads"
+      ],
+      "jar_dependencies": {
+        "chat_heads": [
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "versionRange": "[21.0.110-beta,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "versionRange": "[1.21, 1.21.1]",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "chat_heads.mixins.json"
+        },
+        {
+          "config": "chat_heads.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "chipped",
+      "title": "Chipped",
+      "version": "4.0.2",
+      "source": "modrinth",
+      "project_id": "BAscRYKm",
+      "version_id": "eqVowbGc",
+      "url": "https://cdn.modrinth.com/data/BAscRYKm/versions/eqVowbGc/chipped-neoforge-1.21.1-4.0.2.jar",
+      "file": "chipped-neoforge-1.21.1-4.0.2.jar",
+      "size": 15020578,
+      "sha512": "f3083b01267e7c674c4b42f45a317c93ee7723443cba2051fe5bc593638b533b0fe90699e2101661c934dff458eab693cce4e188533bfe977778c249563a2fa5",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "b1ZV3DIJ",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "G1hIVOrD",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "decoration",
+      "modids": [
+        "chipped"
+      ],
+      "jar_dependencies": {
+        "chipped": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "resourcefullib",
+            "type": "required",
+            "versionRange": "[3.0.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "athena",
+            "type": "required",
+            "versionRange": "[4.0.0,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "jei",
+            "type": "optional",
+            "versionRange": "[19.19.3,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "chipped-common.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "cobweb",
+      "title": "Cobweb",
+      "version": "1.4.0",
+      "source": "modrinth",
+      "project_id": "dQcfqGbl",
+      "version_id": "c10AZba0",
+      "url": "https://cdn.modrinth.com/data/dQcfqGbl/versions/c10AZba0/cobweb-neoforge-1.21-1.4.0.jar",
+      "file": "cobweb-neoforge-1.21-1.4.0.jar",
+      "size": 410948,
+      "sha512": "0d258ce908e6c337bfc66452c90037e4dfe871f77da32297a108b7a9ef94d178007b1f66fa1dfda4d3e68e31755ae19636f15098da6ccfc25b2a46b4bf092248",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "cobweb"
+      ],
+      "jar_dependencies": {
+        "cobweb": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "cobweb.mixins.json"
+        },
+        {
+          "config": "cobweb.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "controlling",
+      "title": "Controlling",
+      "version": "19.0.7",
+      "source": "modrinth",
+      "project_id": "xv94TkTM",
+      "version_id": "oxEkNE0l",
+      "url": "https://cdn.modrinth.com/data/xv94TkTM/versions/oxEkNE0l/Controlling-neoforge-1.21.1-19.0.7.jar",
+      "file": "Controlling-neoforge-1.21.1-19.0.7.jar",
+      "size": 77540,
+      "sha512": "b7d2cec22a40642db9669fedd054a0277fb1f5c7750a89b5fbb3fabeae33e2a21ef1d89d1e87892c0b46fdaa4bdd4e74087bf375bf1d3f22f1492efa5406f916",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "fuuu3xnx",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "controlling"
+      ],
+      "jar_dependencies": {
+        "controlling": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.94,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "searchables",
+            "type": "required",
+            "versionRange": "[1.0.1,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "controlling.mixins.json"
+        },
+        {
+          "config": "controlling.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "corn-delight",
+      "title": "Corn Delight",
+      "version": "1.2.10-1.21.1",
+      "source": "modrinth",
+      "project_id": "uxLAKWU8",
+      "version_id": "JtT5ioNz",
+      "url": "https://cdn.modrinth.com/data/uxLAKWU8/versions/JtT5ioNz/corn_delight-1.2.10-1.21.1.jar",
+      "file": "corn_delight-1.2.10-1.21.1.jar",
+      "size": 165038,
+      "sha512": "75a5a95874b218942820ffc1e17663ff2e8053916233e4975c92457271cf603a80228798cb1b9d1400e1db175031ef92695fa1de9e66497cb8bb5d32b6cb03a6",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "ntMyNH8c",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": "9gp7w8NC",
+          "project_id": "R2OftAxM",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "food",
+      "modids": [
+        "corn_delight"
+      ],
+      "jar_dependencies": {
+        "corn_delight": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "farmersdelight",
+            "mandatory": true,
+            "versionRange": "[1.2.4a,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "mysterious_mountain_lib",
+            "mandatory": true,
+            "versionRange": "[1.1.6-1.21.1,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "crafting-tweaks",
+      "title": "Crafting Tweaks",
+      "version": "21.1.11+neoforge-1.21.1",
+      "source": "modrinth",
+      "project_id": "DMu0oBKf",
+      "version_id": "IhkQpEve",
+      "url": "https://cdn.modrinth.com/data/DMu0oBKf/versions/IhkQpEve/craftingtweaks-neoforge-1.21.1-21.1.11.jar",
+      "file": "craftingtweaks-neoforge-1.21.1-21.1.11.jar",
+      "size": 256086,
+      "sha512": "e1869211c2e037bdaadbe9b9f592d4ccfb7ab94d7ba6803629d6525945edc05db973db6bd7568f2af4550ae4616ae6cbb832e1684412ba439d37f523b564d9a7",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "MBAkmtvl",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "craftingtweaks"
+      ],
+      "jar_dependencies": {
+        "craftingtweaks": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "balm",
+            "type": "required",
+            "versionRange": "[21.0.48,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "craftingtweaks.mixins.json"
+        },
+        {
+          "config": "craftingtweaks.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "cultural-delights",
+      "title": "Cultural Delights",
+      "version": "0.19.8-1.21.1",
+      "source": "modrinth",
+      "project_id": "YttyNOFA",
+      "version_id": "LYCtSz7r",
+      "url": "https://cdn.modrinth.com/data/YttyNOFA/versions/LYCtSz7r/culturaldelights-1.21.1-0.19.8.jar",
+      "file": "culturaldelights-1.21.1-0.19.8.jar",
+      "size": 1004043,
+      "sha512": "536eef7784cebe6f826cb3fe2542cbf3807ad37ef659bb56d21271fa73b1dd21dfc61cb5f0ce29c4ef9d419f77d8c3b16f031217089a712255ec5aa14f2b8459",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "u6dRKJwZ",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "fFEIiSDQ",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "EsAfCjCV",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "fRiHVvU7",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "QC7N8ljN",
+          "file_name": null,
+          "dependency_type": "incompatible"
+        },
+        {
+          "version_id": null,
+          "project_id": "R2OftAxM",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "food",
+      "modids": [
+        "culturaldelights"
+      ],
+      "jar_dependencies": {
+        "culturaldelights": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.247,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "farmersdelight",
+            "type": "required",
+            "versionRange": "[1.3.0,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "supplementaries",
+            "type": "optional",
+            "versionRange": "[1.21.1,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "moonlight",
+            "type": "optional",
+            "versionRange": "[1.21.1-3.6.3,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "appleskin",
+            "type": "optional",
+            "versionRange": "[3.0.0,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "cookscollection",
+            "type": "incompatible",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "enchantment-descriptions",
+      "title": "Enchantment Descriptions",
+      "version": "21.1.11",
+      "source": "modrinth",
+      "project_id": "UVtY3ZAC",
+      "version_id": "IktklYWh",
+      "url": "https://cdn.modrinth.com/data/UVtY3ZAC/versions/IktklYWh/enchdesc-neoforge-1.21.1-21.1.11.jar",
+      "file": "enchdesc-neoforge-1.21.1-21.1.11.jar",
+      "size": 82648,
+      "sha512": "b12eb7f5fe460b865d54c23aee04bb72ea47fd9681d29cf46d96ad672cbe8e5bb5cbce5b87baafc69146aee468c567cf6eeedc42fec08169fb4395c39ef92252",
+      "environment": {
+        "client": "required",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "uy4Cnpcm",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "aaRl8GiW",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "enchdesc"
+      ],
+      "jar_dependencies": {
+        "enchdesc": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.233,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "bookshelf",
+            "type": "required",
+            "versionRange": "[21.1, 21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "prickle",
+            "type": "required",
+            "versionRange": "[21.1, 21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "enchdesc.mixins.json"
+        },
+        {
+          "config": "enchdesc.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "fallingleavesforge",
+      "title": "Falling Leaves (NeoForge/Forge)",
+      "version": "1.21.1-2.6.0",
+      "source": "modrinth",
+      "project_id": "2JAUNCL4",
+      "version_id": "ZTfOTZtM",
+      "url": "https://cdn.modrinth.com/data/2JAUNCL4/versions/ZTfOTZtM/fallingleaves-1.21.1-2.6.0.jar",
+      "file": "fallingleaves-1.21.1-2.6.0.jar",
+      "size": 153794,
+      "sha512": "96c300ebc2110b95c8315467ee7a5d123b9143461ebe0608e6201fe7fb18279e38b87d9fa5321640a394a8f37477c375fd98cac907b6fa9b02c4d6611c02c45c",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "category": "atmosphere",
+      "modids": [
+        "fallingleaves"
+      ],
+      "jar_dependencies": {
+        "fallingleaves": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.80,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.21.2)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "fallingleaves.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "farming-for-blockheads",
+      "title": "Farming for Blockheads",
+      "version": "21.1.14+neoforge-1.21.1",
+      "source": "modrinth",
+      "project_id": "4WJZr8JU",
+      "version_id": "ljWZyuzV",
+      "url": "https://cdn.modrinth.com/data/4WJZr8JU/versions/ljWZyuzV/farmingforblockheads-neoforge-1.21.1-21.1.14.jar",
+      "file": "farmingforblockheads-neoforge-1.21.1-21.1.14.jar",
+      "size": 895570,
+      "sha512": "38628c6d662081c8c21a3316e3219ac1f353f7ed8084c316c6d039e955b1631963a5b48cc255b6650aa909b280d39e4af5a21e933b4e9e69486b0ca3414dc205",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "MBAkmtvl",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "farmingforblockheads"
+      ],
+      "jar_dependencies": {
+        "farmingforblockheads": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "balm",
+            "type": "required",
+            "versionRange": "[21.0.39,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "farmingforblockheads.mixins.json"
+        },
+        {
+          "config": "farmingforblockheads.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "ftb-xmod-compat",
+      "title": "FTB XMod Compat",
+      "version": "21.1.15",
+      "source": "ftb-maven",
+      "url": "https://maven.ftb.dev/releases/dev/ftb/mods/ftb-xmod-compat-neoforge/21.1.15/ftb-xmod-compat-neoforge-21.1.15.jar",
+      "file": "ftb-xmod-compat-neoforge-21.1.15.jar",
+      "size": 156168,
+      "sha512": "e766c5663a3bf7fc3baf92fb87577b4219cdf4a89da34adf12298c7957ba8fa74fde6f187eb77b210f22c6345019bfe192433d81c4065dd68c1ba3b7335fc9a3",
+      "published_sha1": "8c5fe7c6f070ef82603a9a95ee84bd6bfac4e38f",
+      "hash_provenance": "FTB Maven published SHA1 verified, SHA512 computed locally",
+      "category": "quest-integration",
+      "modids": [
+        "ftbxmodcompat"
+      ],
+      "jar_dependencies": {
+        "ftbxmodcompat": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "architectury",
+            "type": "required",
+            "versionRange": "[13.0.8,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "ftblibrary",
+            "type": "required",
+            "versionRange": "[2101.1.41,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "ftbquests",
+            "type": "optional",
+            "versionRange": "[2101.1.40,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "ftbchunks",
+            "type": "optional",
+            "versionRange": "[2101.1.13,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "ftbranks",
+            "type": "optional",
+            "versionRange": "[2101.1.2,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "ftbeconomy",
+            "type": "optional",
+            "versionRange": "[21.1.1-SNAPSHOT,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "jei",
+            "type": "optional",
+            "versionRange": "[19.53.0.425,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "kubejs",
+            "type": "optional",
+            "versionRange": "[2100.7.0,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "luckperms",
+            "type": "optional",
+            "versionRange": "[5.4.112,)",
+            "ordering": "AFTER",
+            "side": "SERVER"
+          },
+          {
+            "modId": "waystones",
+            "type": "optional",
+            "versionRange": "[21.1.5,)"
+          },
+          {
+            "modId": "sg_economy",
+            "type": "optional",
+            "versionRange": "[1.1.0,)"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "gravestone-mod",
+      "title": "GraveStone Mod",
+      "version": "neoforge-1.21.1-1.0.40",
+      "source": "modrinth",
+      "project_id": "RYtXKJPr",
+      "version_id": "rMGJpjaM",
+      "url": "https://cdn.modrinth.com/data/RYtXKJPr/versions/rMGJpjaM/gravestone-neoforge-1.21.1-1.0.40.jar",
+      "file": "gravestone-neoforge-1.21.1-1.0.40.jar",
+      "size": 322082,
+      "sha512": "5504a222d4085da1898ff6d4dff8eb1821fd14a8caaaac785554277147f984262e63925a411db3f1a34e9c7874652fb6737176bea4c0c3f01243f5eae4ea6eaa",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "nvQzSEkH",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "gravestone"
+      ],
+      "jar_dependencies": {
+        "gravestone": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.0-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "jade",
+            "type": "optional",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "handcrafted",
+      "title": "Handcrafted",
+      "version": "4.0.3",
+      "source": "modrinth",
+      "project_id": "pJmCFF0p",
+      "version_id": "JfqnpP2Z",
+      "url": "https://cdn.modrinth.com/data/pJmCFF0p/versions/JfqnpP2Z/handcrafted-neoforge-1.21.1-4.0.3.jar",
+      "file": "handcrafted-neoforge-1.21.1-4.0.3.jar",
+      "size": 7132842,
+      "sha512": "4ff5fb2aa9582b886d03f647fe9b8c12a828d29a1787e9c9b463be18192ea798e6a4ac83479623042791bce0bacbf6e3e2c2e9ef086640aeeb6970d3404e7ee4",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "G1hIVOrD",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "decoration",
+      "modids": [
+        "handcrafted"
+      ],
+      "jar_dependencies": {
+        "handcrafted": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "resourcefullib",
+            "type": "required",
+            "versionRange": "[3.0.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "handcrafted-common.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "harvest-with-ease",
+      "title": "Harvest with ease",
+      "version": "9.4.0",
+      "source": "modrinth",
+      "project_id": "W4Ajthd2",
+      "version_id": "cjDrwP2Q",
+      "url": "https://cdn.modrinth.com/data/W4Ajthd2/versions/cjDrwP2Q/harvest-with-ease-neoforge-1.21-9.4.0.jar",
+      "file": "harvest-with-ease-neoforge-1.21-9.4.0.jar",
+      "size": 483625,
+      "sha512": "80abf8c55a108882a026b5ff7679ccb2907954a68c95e54c5e557f409787a1e5a8b73025dc2b683a13f2d36f3c815b8072ea478d5e514d2bbbac511ec40cb58a",
+      "environment": {
+        "client": "unsupported",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "dQcfqGbl",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "harvest_with_ease"
+      ],
+      "jar_dependencies": {
+        "harvest_with_ease": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "cobweb",
+            "type": "required",
+            "versionRange": "[1.1.2,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "harvest_with_ease.mixins.json"
+        },
+        {
+          "config": "harvest_with_ease.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "iceberg",
+      "title": "Iceberg",
+      "version": "1.3.3",
+      "source": "modrinth",
+      "project_id": "5faXoLqX",
+      "version_id": "fp4uVyPx",
+      "url": "https://cdn.modrinth.com/data/5faXoLqX/versions/fp4uVyPx/Iceberg-1.21.1-neoforge-1.3.3.jar",
+      "file": "Iceberg-1.21.1-neoforge-1.3.3.jar",
+      "size": 212936,
+      "sha512": "3cbdec94307ad66c496be5293a6b0ad1edc7a0eaa5e65a5cbdb584d2bb202bf88b603dae765110ead0e90a1d42fedaf08828787c03d5e703f780e08aaf2fc9bb",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "iceberg"
+      ],
+      "jar_dependencies": {
+        "iceberg": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.54,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "advancementplaques",
+            "type": "optional",
+            "versionRange": "[1.6.3,)",
+            "ordering": "BEFORE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "legendarytooltips",
+            "type": "optional",
+            "versionRange": "[1.5.2,)",
+            "ordering": "BEFORE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "equipmentcompare",
+            "type": "optional",
+            "versionRange": "[1.3.13,)",
+            "ordering": "BEFORE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "merchantmarkers",
+            "type": "optional",
+            "versionRange": "[1.3.4,)",
+            "ordering": "BEFORE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "itemborders",
+            "type": "optional",
+            "versionRange": "[1.2.4,)",
+            "ordering": "BEFORE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "iceberg.mixins.json"
+        },
+        {
+          "config": "iceberg.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "jade",
+      "title": "Jade 🔍",
+      "version": "15.10.6+neoforge",
+      "source": "modrinth",
+      "project_id": "nvQzSEkH",
+      "version_id": "eYz2YBGT",
+      "url": "https://cdn.modrinth.com/data/nvQzSEkH/versions/eYz2YBGT/Jade-1.21.1-NeoForge-15.10.6.jar",
+      "file": "Jade-1.21.1-NeoForge-15.10.6.jar",
+      "size": 726853,
+      "sha512": "dad9755dce8d85d914fc4df2baa0211f13e5839a71c1925fdd01f69081a95e30a2934e6273f8b01f0169adebe7a9dae57a8d904de0c4cb36dc17369bb474f0f2",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "u6dRKJwZ",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "jade"
+      ],
+      "jar_dependencies": {
+        "jade": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.143, )",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "jade.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "jade-addons-forge",
+      "title": "Jade Addons (Neo/Forge)",
+      "version": "6.1.2+neoforge",
+      "source": "modrinth",
+      "project_id": "xuDOzCLy",
+      "version_id": "O3F6Dkle",
+      "url": "https://cdn.modrinth.com/data/xuDOzCLy/versions/O3F6Dkle/JadeAddons-1.21.1-NeoForge-6.1.2.jar",
+      "file": "JadeAddons-1.21.1-NeoForge-6.1.2.jar",
+      "size": 82315,
+      "sha512": "7fc0f413a73e11af6463cc246d9390e0cbe14ff46d0778d9893be59bb1dbbf300a745cc50731412ab4a940f7fe06e5433fa61a423a38ff64b6c6742c5ee62c7b",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "nvQzSEkH",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "jadeaddons"
+      ],
+      "jar_dependencies": {
+        "jadeaddons": [
+          {
+            "modId": "jade",
+            "type": "required",
+            "versionRange": "[15.10, )"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "jadeaddons.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "jei",
+      "title": "Just Enough Items (JEI)",
+      "version": "19.76.1.484",
+      "source": "modrinth",
+      "project_id": "u6dRKJwZ",
+      "version_id": "Eynzc0hl",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/Eynzc0hl/jei-1.21.1-neoforge-19.76.1.484.jar",
+      "file": "jei-1.21.1-neoforge-19.76.1.484.jar",
+      "size": 7104181,
+      "sha512": "ba1534370217b888f4cec4381139029745ff99339fe8b0a787c10d9aa1544d178fa621766a26b01a4ea6503a249e1a3ae20275de5787aa107dff4ac007d9a9e8",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "BOHUKqOz",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "7tEfOcA7",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "jei"
+      ],
+      "jar_dependencies": {
+        "jei": [
+          {
+            "modId": "mezz_config",
+            "type": "required",
+            "versionRange": "[0.6.10,1.0.0)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "mezz_config_gui",
+            "type": "optional",
+            "versionRange": "[0.7.1,0.8)",
+            "ordering": "AFTER",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.238,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21, 1.21.1)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "kiwi",
+      "title": "Kiwi 🥝",
+      "version": "15.8.9+neoforge",
+      "source": "modrinth",
+      "project_id": "ufdDoWPd",
+      "version_id": "YOY80nwg",
+      "url": "https://cdn.modrinth.com/data/ufdDoWPd/versions/YOY80nwg/Kiwi-1.21.1-NeoForge-15.8.9.jar",
+      "file": "Kiwi-1.21.1-NeoForge-15.8.9.jar",
+      "size": 1540731,
+      "sha512": "b1be3f9721cf58bd72e10c17a616fe2db3d4cac7c32b86830a32fc1fc10815516f2f3e0e3f4e1dfd94ea71bebce485137af9a64777678172bcf88dd24a4ab2f9",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "9s6osm5g",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "modids": [
+        "kiwi",
+        "fabric_api_base"
+      ],
+      "jar_dependencies": {
+        "fabric_api_base": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.219,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "kiwi.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "legendary-tooltips",
+      "title": "Legendary Tooltips",
+      "version": "1.5.5",
+      "source": "modrinth",
+      "project_id": "atHH8NyV",
+      "version_id": "BabRJO04",
+      "url": "https://cdn.modrinth.com/data/atHH8NyV/versions/BabRJO04/LegendaryTooltips-1.21.1-neoforge-1.5.5.jar",
+      "file": "LegendaryTooltips-1.21.1-neoforge-1.5.5.jar",
+      "size": 81808,
+      "sha512": "3c0de6b6597a57b0fc3a134dde03ea3aeed0a7d64db63def8eda182c8bb7717293d2e4753887dcecaa27e17051c308269039eec6e74186d5eede68f98e74feeb",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "5faXoLqX",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "1OE8wbN0",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "legendarytooltips"
+      ],
+      "jar_dependencies": {
+        "legendarytooltips": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.60,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "iceberg",
+            "type": "required",
+            "versionRange": "[1.3.0,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "prism",
+            "type": "required",
+            "versionRange": "[1.0.11,)",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "equipmentcompare",
+            "type": "optional",
+            "versionRange": "[1.3.13,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "legendarytooltips.mixins.json"
+        },
+        {
+          "config": "legendarytooltips.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "lodestonelib",
+      "title": "Lodestone",
+      "version": "1.8.2",
+      "source": "modrinth",
+      "project_id": "bN3xUWdo",
+      "version_id": "CohX6yP1",
+      "url": "https://cdn.modrinth.com/data/bN3xUWdo/versions/CohX6yP1/lodestone-1.21.1-1.8.2.jar",
+      "file": "lodestone-1.21.1-1.8.2.jar",
+      "size": 818829,
+      "sha512": "6917080339b982d96cb4a7c98205ade5d89730191bc9113f4f8cd36bb1a760a91ad2421c8869c7063f8dea22a200d7d1896e0bb5e0e64119bb7590e32a998a23",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "lodestone"
+      ],
+      "jar_dependencies": {
+        "lodestone": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.0-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,1.21.1)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "lodestone.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "macaws-bridges",
+      "title": "Macaw's Bridges",
+      "version": "v3.1.2 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 351725,
+      "file_id": 7627896,
+      "url": "https://edge.forgecdn.net/files/7627/896/mcw-bridges-3.1.2-mc1.21.1neoforge.jar",
+      "file": "mcw-bridges-3.1.2-mc1.21.1neoforge.jar",
+      "size": 661387,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "e98e476324229564132288f0a59bfcc897cff4cda7d12fe218563ca48d382d880662375687c69d1b4619144262ae09cbef130f4330474d8eacd37a21e8e9afb4",
+      "modids": [
+        "mcwbridges"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "macaws-doors",
+      "title": "Macaw's Doors",
+      "version": "v1.1.5 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 378646,
+      "file_id": 7618651,
+      "url": "https://edge.forgecdn.net/files/7618/651/mcw-doors-1.1.5-mc1.21.1neoforge.jar",
+      "file": "mcw-doors-1.1.5-mc1.21.1neoforge.jar",
+      "size": 1190404,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "43ddf00be46af91c009a95392a094f05017155214c46c7980042cbcf871864dc792416497019e688eb558897c87848bd70c282ec4a6d7b268e1ba30389ba987a",
+      "modids": [
+        "mcwdoors"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "macaws-furniture",
+      "title": "Macaw's Furniture",
+      "version": "v3.4.1 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 359540,
+      "file_id": 7255584,
+      "url": "https://edge.forgecdn.net/files/7255/584/mcw-furniture-3.4.1-mc1.21.1neoforge.jar",
+      "file": "mcw-furniture-3.4.1-mc1.21.1neoforge.jar",
+      "size": 2080436,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "93103f868a6a7b4fa613dbe908bcf83c4aaabf4719057d484d1636c98e6e3defa00d550a8988ff91d4d0a090463c25b898336e675da52c19bd3bd0ce37e053e4",
+      "modids": [
+        "mcwfurnitures"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "macaws-paths-and-pavings",
+      "title": "Macaw's Paths and Pavings",
+      "version": "v1.1.1 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 629153,
+      "file_id": 7029451,
+      "url": "https://edge.forgecdn.net/files/7029/451/mcw-mcwpaths-1.1.1-mc1.21.1neoforge.jar",
+      "file": "mcw-mcwpaths-1.1.1-mc1.21.1neoforge.jar",
+      "size": 777742,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "8a7bc0100e57369fdcfbb65164fdf97cd7f6a931882d0f63aae15fd3db8975a78cc8734f34f640a5790dddaca5883d8e97117e7966dab50de479b1a8f3662678",
+      "modids": [
+        "mcwpaths"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "macaws-roofs",
+      "title": "Macaw's Roofs",
+      "version": "v2.3.2 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 352039,
+      "file_id": 6494399,
+      "url": "https://edge.forgecdn.net/files/6494/399/mcw-roofs-2.3.2-mc1.21.1neoforge.jar",
+      "file": "mcw-roofs-2.3.2-mc1.21.1neoforge.jar",
+      "size": 1784829,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "c0e82a3d0a3ab2f2fac5fb0bdd7c7c228f084feaa816540d3d9524f341c8b108c3bb1afecadae2e8118e6c93f0e73280c62da1af4349aca87b6aa337e5e22ae4",
+      "modids": [
+        "mcwroofs"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "macaws-trapdoors",
+      "title": "Macaw's Trapdoors",
+      "version": "v1.1.5 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 400933,
+      "file_id": 7256148,
+      "url": "https://edge.forgecdn.net/files/7256/148/mcw-trapdoors-1.1.5-mc1.21.1neoforge.jar",
+      "file": "mcw-trapdoors-1.1.5-mc1.21.1neoforge.jar",
+      "size": 572870,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "70721b55802192d678b6fb66619c6e210a49d5e829fc1951c70c27d8ed940c446979e36dd06221c6a35e358e97fb57c22c41ed0b24cd6d03519926b81d58d4b4",
+      "modids": [
+        "mcwtrpdoors"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "macaws-windows",
+      "title": "Macaw's Windows",
+      "version": "v2.4.2 / mc1.21.1 - NeoForge",
+      "source": "curseforge",
+      "project_id": 363569,
+      "file_id": 7317672,
+      "url": "https://edge.forgecdn.net/files/7317/672/mcw-mcwwindows-2.4.2-mc1.21.1neoforge.jar",
+      "file": "mcw-mcwwindows-2.4.2-mc1.21.1neoforge.jar",
+      "size": 1261268,
+      "category": "decoration",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "7628aa390a689a211013e5856cca1c695729b1faa7e20da16fa1f8a3822d5b569631829e91222caa8f1b27c4a7d28ab49110502551551216de2fb471b6f2549f",
+      "modids": [
+        "mcwwindows"
+      ],
+      "jar_dependencies": {},
+      "mixins": []
+    },
+    {
+      "id": "mezzconfig",
+      "title": "MezzConfig",
+      "version": "0.7.4",
+      "source": "modrinth",
+      "project_id": "7tEfOcA7",
+      "version_id": "EhHegHg5",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/EhHegHg5/mezz_config-1.21.1-neoforge-0.7.4-standalone.jar",
+      "file": "mezz_config-1.21.1-neoforge-0.7.4-standalone.jar",
+      "size": 347845,
+      "sha512": "ed1f44d0e87f5a29b1f8af4b24a93346c5377ae01849d1ec3b5ff9017ea23c2325fd589a9b133b630be73c1fd255f64852f96827d938bc682b9d7ed3fc24cfc3",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [],
+      "modids": [
+        "mezz_config"
+      ],
+      "jar_dependencies": {
+        "mezz_config": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.118-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": []
+    },
+    {
+      "id": "miners-delight",
+      "title": "Miner's Delight",
+      "version": "1.4.5",
+      "source": "modrinth",
+      "project_id": "qMxbM4BQ",
+      "version_id": "YUHbwbgQ",
+      "url": "https://cdn.modrinth.com/data/qMxbM4BQ/versions/YUHbwbgQ/minersdelight-1.21.1-1.4.5.jar",
+      "file": "minersdelight-1.21.1-1.4.5.jar",
+      "size": 390203,
+      "sha512": "98db53ab135281ab11e9abacbce846bfb42fdee6e0a85ae38802a5809fddc24af2e3fb5ba6ed53aa2244ce45f3a5ff93970dd1bc1b55d599560f99019a7fcac1",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "R2OftAxM",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "bN3xUWdo",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "food",
+      "modids": [
+        "minersdelight"
+      ],
+      "jar_dependencies": {
+        "minersdelight": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.0-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,1.21.1)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "lodestone",
+            "type": "required",
+            "versionRange": "[1.7.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "farmersdelight",
+            "type": "required",
+            "versionRange": "[1.3,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "minersdelight.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "mmlib",
+      "title": "Mysterious Mountain Lib",
+      "version": "1.3.16-1.21.1",
+      "source": "modrinth",
+      "project_id": "ntMyNH8c",
+      "version_id": "UZbuAxuL",
+      "url": "https://cdn.modrinth.com/data/ntMyNH8c/versions/UZbuAxuL/mysterious_mountain_lib-1.3.16-1.21.1.jar",
+      "file": "mysterious_mountain_lib-1.3.16-1.21.1.jar",
+      "size": 293541,
+      "sha512": "a7c07ef229dbba1283dee13e55bcdcc1b6d7722b5cc28567e184d5151107b848b6c0be8b52ec253da1b552d205d77ec73f3e70da91641f9ead846f3fab2c5fa9",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "mysterious_mountain_lib"
+      ],
+      "jar_dependencies": {
+        "mysterious_mountain_lib": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "mixins.mmlib.json"
+        }
+      ]
+    },
+    {
+      "id": "moonlight",
+      "title": "Moonlight Lib",
+      "version": "1.21.1-3.9.6",
+      "source": "modrinth",
+      "project_id": "twkfQtEc",
+      "version_id": "RPo9xKin",
+      "url": "https://cdn.modrinth.com/data/twkfQtEc/versions/RPo9xKin/moonlight-1.21.1-3.9.6-neoforge.jar",
+      "file": "moonlight-1.21.1-3.9.6-neoforge.jar",
+      "size": 2394413,
+      "sha512": "1171fe7c097b62342049a68ab7b02b1d208aeac50617f5aea8adef11ae452cc09f634887014bbccb1cfa7dd2baa4590258cf57598bd53330f2f826f379d74c71",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "moonlight",
+        "sablecompanion",
+        "codecui"
+      ],
+      "jar_dependencies": {
+        "moonlight": [
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "sablecompanion": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.80,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "codecui": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "moonlight.mixins.json"
+        },
+        {
+          "config": "moonlight-common.mixins.json"
+        },
+        {
+          "config": "codecui.mixins.json"
+        },
+        {
+          "config": "codecui-codec.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "mouse-tweaks",
+      "title": "Mouse Tweaks",
+      "version": "1.21-2.26.1-neoforge",
+      "source": "modrinth",
+      "project_id": "aC3cM3Vq",
+      "version_id": "9I21YYxf",
+      "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/9I21YYxf/MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+      "file": "MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+      "size": 73938,
+      "sha512": "f95c0cc881211ee0442434976775e07aae40b4a2ba4e3a85455bc57ca9d3c991e239cd98374a8abd442dc9c378dcd9001e2caa1bf69991d424b5652dd7f3483b",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "category": "utility",
+      "modids": [
+        "mousetweaks"
+      ],
+      "jar_dependencies": {},
+      "mixins": [
+        {
+          "config": "mousetweaks.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "particle-rain",
+      "title": "Particle Rain",
+      "version": "v4.0.5+1.21.1-neoforge",
+      "source": "modrinth",
+      "project_id": "nrikgvxm",
+      "version_id": "fUkofi3G",
+      "url": "https://cdn.modrinth.com/data/nrikgvxm/versions/fUkofi3G/particlerain-4.0.5%2B1.21.1-neoforge.jar",
+      "file": "particlerain-4.0.5+1.21.1-neoforge.jar",
+      "size": 626924,
+      "sha512": "46ed00ab13c5db66ed02105fa3a63bde67dcf12be5ff6810fd0c16915224f1c0db8b10992743ef64ee41782db88686c059934382f5cfaa674afaf479b44e9dfc",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "category": "atmosphere",
+      "modids": [
+        "particlerain"
+      ],
+      "jar_dependencies": {
+        "particlerain": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "particlerain.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "prickle",
+      "title": "Prickle",
+      "version": "21.1.11",
+      "source": "modrinth",
+      "project_id": "aaRl8GiW",
+      "version_id": "EE1FHDyD",
+      "url": "https://cdn.modrinth.com/data/aaRl8GiW/versions/EE1FHDyD/prickle-neoforge-1.21.1-21.1.11.jar",
+      "file": "prickle-neoforge-1.21.1-21.1.11.jar",
+      "size": 84812,
+      "sha512": "154d42795ccf1f3e07714775cdb82fd5db17574319286ced13d86b0456b64e4cf5bb89ffbcbfcefce67b73ed0b83e4e2944e493d79d9a385ff9de23006ee7bf5",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "prickle"
+      ],
+      "jar_dependencies": {
+        "prickle": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.61,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "prickle.mixins.json"
+        },
+        {
+          "config": "prickle.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "prism-lib",
+      "title": "Prism",
+      "version": "1.0.11",
+      "source": "modrinth",
+      "project_id": "1OE8wbN0",
+      "version_id": "kMcz2lDj",
+      "url": "https://cdn.modrinth.com/data/1OE8wbN0/versions/kMcz2lDj/Prism-1.21.1-neoforge-1.0.11.jar",
+      "file": "Prism-1.21.1-neoforge-1.0.11.jar",
+      "size": 62031,
+      "sha512": "b3539b5dba6414b5f6db126dd703a0923984c1fa11a53e50090eb1b03ec3ef3a09fc048ae2d03b8241e4d182ec4e942cc905d0f3e7366608fd8a0bb2509f55f4",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "modids": [
+        "prism"
+      ],
+      "jar_dependencies": {
+        "prism": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.60,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "prism.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "puzzles-lib",
+      "title": "Puzzles Lib",
+      "version": "21.1.66",
+      "source": "modrinth",
+      "project_id": "QAGBst4M",
+      "version_id": "kmN5PWk9",
+      "url": "https://cdn.modrinth.com/data/QAGBst4M/versions/kmN5PWk9/puzzleslib-v21.1.66-mc1.21.1%2Bneoforge.jar",
+      "file": "puzzleslib-v21.1.66-mc1.21.1+neoforge.jar",
+      "size": 1451120,
+      "sha512": "d265016586d39d7e0ac63b064fcad6fd64df79ce885ae81aa1d7a51ba32b4c6849c4b3021b563667eb392599512fe193adfa52b40d99a101ab411dd0b5c5d484",
+      "environment": {
+        "client": "optional",
+        "server": "optional"
+      },
+      "dependencies": [],
+      "modids": [
+        "puzzleslib"
+      ],
+      "jar_dependencies": {
+        "puzzleslib": [
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "type": "REQUIRED",
+            "versionRange": "[1.21.1,1.21.2)",
+            "referralUrl": "https://www.minecraft.net/"
+          },
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "type": "REQUIRED",
+            "versionRange": "[21.1.21,)",
+            "referralUrl": "https://neoforged.net/"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "puzzleslib.common.mixins.json"
+        },
+        {
+          "config": "puzzleslib.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "resourceful-lib",
+      "title": "Resourceful Lib",
+      "version": "3.0.12",
+      "source": "modrinth",
+      "project_id": "G1hIVOrD",
+      "version_id": "x99nCLTm",
+      "url": "https://cdn.modrinth.com/data/G1hIVOrD/versions/x99nCLTm/resourcefullib-neoforge-1.21-3.0.12.jar",
+      "file": "resourcefullib-neoforge-1.21-3.0.12.jar",
+      "size": 484332,
+      "sha512": "a9d20e345faa9bcb297bd95ac9524205834804d1bb13518397dd4f7f62b352b08c3339ee7f7870d3669078ceeb33d5c31ea527aecce4b31d62ec1ff7d8b562c8",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "modids": [
+        "resourcefullib"
+      ],
+      "jar_dependencies": {
+        "resourcefullib": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.0-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "resourcefullib.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "searchables",
+      "title": "Searchables",
+      "version": "1.0.2",
+      "source": "modrinth",
+      "project_id": "fuuu3xnx",
+      "version_id": "iEE85X0w",
+      "url": "https://cdn.modrinth.com/data/fuuu3xnx/versions/iEE85X0w/Searchables-neoforge-1.21.1-1.0.2.jar",
+      "file": "Searchables-neoforge-1.21.1-1.0.2.jar",
+      "size": 77326,
+      "sha512": "d0824bac1900142ac9a53e68f7ec3b4c0d33d9366bbd3f1d0d93eed860e5eb6b5e6f5a215a69bfffa70bcb48573ff49b5a12bbaa96096ceac6636000d506027a",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [],
+      "modids": [
+        "searchables"
+      ],
+      "jar_dependencies": {
+        "searchables": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[4,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "searchables.mixins.json"
+        },
+        {
+          "config": "searchables.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "shoulder-surfing-reloaded",
+      "title": "Shoulder Surfing Reloaded",
+      "version": "1.21.1-5.4.0+neoforge",
+      "source": "modrinth",
+      "project_id": "kepjj2sy",
+      "version_id": "3WHToFgZ",
+      "url": "https://cdn.modrinth.com/data/kepjj2sy/versions/3WHToFgZ/ShoulderSurfing-NeoForge-1.21.1-5.4.0.jar",
+      "file": "ShoulderSurfing-NeoForge-1.21.1-5.4.0.jar",
+      "size": 453520,
+      "sha512": "52e5f13afac823f2ff35d4d69ea7a37ffe6ceda62707589fb6c0f36b458d15ca56bcf1ef82ee9b237c90a1dc4616068625f4a2e0d21eb13f117e7c2bda8c6d63",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "GaaqfxoS",
+          "file_name": null,
+          "dependency_type": "incompatible"
+        },
+        {
+          "version_id": null,
+          "project_id": "G1s2WpNo",
+          "file_name": null,
+          "dependency_type": "incompatible"
+        },
+        {
+          "version_id": null,
+          "project_id": "Q5UvqqQd",
+          "file_name": null,
+          "dependency_type": "incompatible"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "shouldersurfing"
+      ],
+      "jar_dependencies": {
+        "shouldersurfing": [
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.143,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "betterthirdperson",
+            "type": "incompatible",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "camerautils",
+            "type": "incompatible",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "nimble",
+            "type": "incompatible",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "valkyrienskies",
+            "type": "incompatible",
+            "side": "CLIENT",
+            "versionRange": "(,2.4.11]"
+          },
+          {
+            "modId": "customcameraview",
+            "type": "incompatible",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "shouldersurfing.api-legacy.mixins.json"
+        },
+        {
+          "config": "shouldersurfing.common.mixins.json"
+        },
+        {
+          "config": "shouldersurfing.common.compat.mixins.json"
+        },
+        {
+          "config": "shouldersurfing.neoforge.mixins.json"
+        },
+        {
+          "config": "shouldersurfing.neoforge.compat.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "shulkerboxtooltip",
+      "title": "Shulker Box Tooltip",
+      "version": "5.1.9+1.21.1-neoforge",
+      "source": "modrinth",
+      "project_id": "2M01OLQq",
+      "version_id": "IuqNIoAi",
+      "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/IuqNIoAi/shulkerboxtooltip-neoforge-5.1.9%2B1.21.1.jar",
+      "file": "shulkerboxtooltip-neoforge-5.1.9+1.21.1.jar",
+      "size": 381204,
+      "sha512": "805e4566c63d240d9ec01fa0b785e1b6d5be323db9476a041b96cb026e19496f00d5a14d3a94ce999884e44bc5cd7e725ece6f13f7d5952acc274ffb1fc183ab",
+      "environment": {
+        "client": "required",
+        "server": "optional"
+      },
+      "dependencies": [],
+      "category": "utility",
+      "modids": [
+        "shulkerboxtooltip"
+      ],
+      "jar_dependencies": {
+        "shulkerboxtooltip": [
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "versionRange": "[20.6.0-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "versionRange": "[1.21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "shulkerboxtooltip-common.mixins.json"
+        },
+        {
+          "config": "shulkerboxtooltip-neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "snow-real-magic",
+      "title": "Snow! Real Magic! ⛄",
+      "version": "12.2.8+neoforge",
+      "source": "modrinth",
+      "project_id": "iJNje1E8",
+      "version_id": "zzSKIpOy",
+      "url": "https://cdn.modrinth.com/data/iJNje1E8/versions/zzSKIpOy/SnowRealMagic-1.21.1-NeoForge-12.2.8.jar",
+      "file": "SnowRealMagic-1.21.1-NeoForge-12.2.8.jar",
+      "size": 3911534,
+      "sha512": "a32cedaf09a9a952a8114fd63766105dd7ee510ea263c6083fbf147bb35da46b84b88827355a2719a358c6728382e75744625078698e826c3ac3389cb100d611",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "9s6osm5g",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "ufdDoWPd",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "atmosphere",
+      "modids": [
+        "snowrealmagic",
+        "fabric_block_view_api_v2",
+        "fabric_game_rule_api_v1",
+        "fabric_model_loading_api_v1",
+        "fabric_renderer_api_v1",
+        "fabric_renderer_indigo"
+      ],
+      "jar_dependencies": {
+        "snowrealmagic": [
+          {
+            "modId": "kiwi",
+            "type": "required",
+            "versionRange": "[15.8.7, )"
+          }
+        ],
+        "fabric_block_view_api_v2": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.115,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "fabric_game_rule_api_v1": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.219,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "fabric_model_loading_api_v1": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.169,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "fabric_api_base",
+            "type": "required",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "fabric_renderer_api_v1": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.169,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "fabric_api_base",
+            "type": "required",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "fabric_renderer_indigo": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.115,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "fabric_api_base",
+            "type": "required",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "fabric_renderer_api_v1",
+            "type": "required",
+            "versionRange": "*",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "snowrealmagic.mixins.json"
+        },
+        {
+          "config": "fabric-block-view-api-v2.mixins.json"
+        },
+        {
+          "config": "fabric-block-view-api-v2.client.mixins.json"
+        },
+        {
+          "config": "fabric-game-rule-api-v1.mixins.json"
+        },
+        {
+          "config": "fabric-game-rule-api-v1.client.mixins.json"
+        },
+        {
+          "config": "fabric-model-loading-api-v1.mixins.json"
+        },
+        {
+          "config": "fabric-renderer-api-v1.mixins.json"
+        },
+        {
+          "config": "fabric-renderer-api-v1.debughud.mixins.json"
+        },
+        {
+          "config": "fabric-renderer-indigo.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "snow-under-trees",
+      "title": "Snow Under Trees",
+      "version": "v1.7",
+      "source": "modrinth",
+      "project_id": "Q3vyMuj2",
+      "version_id": "OYaUDns6",
+      "url": "https://cdn.modrinth.com/data/Q3vyMuj2/versions/OYaUDns6/snowundertrees-1.21.1-1.7.jar",
+      "file": "snowundertrees-1.21.1-1.7.jar",
+      "size": 33281,
+      "sha512": "1dfa76b08955af43652732360670b08fb2cb363ab9ac2531d81df16fc86f59f835ef8259fa61bbe86744a7729df6eeea7cb0328da268200f0e2d2ac8b23711d9",
+      "environment": {
+        "client": "unsupported",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "atmosphere",
+      "modids": [
+        "snowundertrees"
+      ],
+      "jar_dependencies": {
+        "snowundertrees": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "snowundertrees.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "sooty-chimneys",
+      "title": "Sooty Chimneys",
+      "version": "1.3.5",
+      "source": "modrinth",
+      "project_id": "b3w1XM9H",
+      "version_id": "prx2oU0O",
+      "url": "https://cdn.modrinth.com/data/b3w1XM9H/versions/prx2oU0O/sootychimneys-neoforge-1.3.5.jar",
+      "file": "sootychimneys-neoforge-1.3.5.jar",
+      "size": 175697,
+      "sha512": "137d5342af92bb00dc5ec6c8b15cfa48dfb5c09cab52dc7a8d932c40e90afc7fbd72850de04992c789642169809a20a9d163fbd06b3c41fc067f704d175e5b82",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [],
+      "category": "atmosphere",
+      "modids": [
+        "sootychimneys"
+      ],
+      "jar_dependencies": {
+        "sootychimneys": [
+          {
+            "modId": "neoforge",
+            "required": true,
+            "versionRange": "[21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "sootychimneys.mixins.json"
+        },
+        {
+          "config": "sootychimneys.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "spatial-gui",
+      "title": "Spatial GUI",
+      "version": "1.13.2-neoforge+1.21.1",
+      "source": "modrinth",
+      "project_id": "zLBn2IE4",
+      "version_id": "5SylsRsc",
+      "url": "https://cdn.modrinth.com/data/zLBn2IE4/versions/5SylsRsc/spatial-gui-1.13.2%2B1.21.1-neoforge.jar",
+      "file": "spatial-gui-1.13.2+1.21.1-neoforge.jar",
+      "size": 307510,
+      "sha512": "adcfd61f453d03d8dae30c4939dc89e60b10ebadc46ce03076d63e448280ff147c8c7354528478e21808a132e4d8f7eedea23ad666850765390931467275f8ed",
+      "environment": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "1eAoo2KR",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "atmosphere",
+      "modids": [
+        "spatial_gui"
+      ],
+      "jar_dependencies": {
+        "spatial_gui": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.240,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "1.21.1",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "yet_another_config_lib_v3",
+            "type": "required",
+            "versionRange": "[3.6.0,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "spatial-gui.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "subtle-effects",
+      "title": "Subtle Effects",
+      "version": "1.15.3",
+      "source": "modrinth",
+      "project_id": "4q8UOK1d",
+      "version_id": "1Cj3QYAu",
+      "url": "https://cdn.modrinth.com/data/4q8UOK1d/versions/1Cj3QYAu/SubtleEffects-neoforge-1.21.1-1.15.3.jar",
+      "file": "SubtleEffects-neoforge-1.21.1-1.15.3.jar",
+      "size": 3477966,
+      "sha512": "cdd70d36cd2837cf97b61c276b085d1517e3a4c04e495aa0da7f48af989900853f6e8ac248351d78b062bd08be7cbabc0826299e5d3afa44d94f38dc4cb83b53",
+      "environment": {
+        "client": "required",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "hYykXjDp",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "atmosphere",
+      "modids": [
+        "subtle_effects"
+      ],
+      "jar_dependencies": {
+        "subtle_effects": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.200,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "fzzy_config",
+            "type": "required",
+            "versionRange": "[0.7.7+1.21,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "subtle_effects.mixins.json"
+        },
+        {
+          "config": "subtle_effects.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "supplementaries",
+      "title": "Supplementaries",
+      "version": "1.21.1-4.1.6",
+      "source": "modrinth",
+      "project_id": "fFEIiSDQ",
+      "version_id": "VhF1pW23",
+      "url": "https://cdn.modrinth.com/data/fFEIiSDQ/versions/VhF1pW23/supplementaries-1.21.1-4.1.6-neoforge.jar",
+      "file": "supplementaries-1.21.1-4.1.6-neoforge.jar",
+      "size": 13947761,
+      "sha512": "0e9e3a13e6e244f93fd8c991d0123d45c9a8054a37ce943878e4a5a2681e267ce863331f080f20072de1f97c079b3111f3f6701f11c2f0a75272b6a7a98920a5",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "twkfQtEc",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "decoration",
+      "modids": [
+        "supplementaries",
+        "sablecompanion"
+      ],
+      "jar_dependencies": {
+        "supplementaries": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.247,]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "1.21.1",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "moonlight",
+            "type": "required",
+            "referralUrl": "https://www.curseforge.com/minecraft/mc-mods/selene",
+            "versionRange": "[1.21.1-3.9.0,]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "create",
+            "type": "optional",
+            "versionRange": "[6.0.0,]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "amendments",
+            "type": "optional",
+            "versionRange": "[1.21-2.0.0,]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "quark",
+            "type": "optional",
+            "ordering": "AFTER",
+            "side": "BOTH"
+          },
+          {
+            "modId": "farmersdelight",
+            "type": "incompatible",
+            "versionRange": "[0,1.3.0)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "sodium",
+            "type": "incompatible",
+            "versionRange": "[0,0.8.12-beta.1)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "sablecompanion": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.80,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "supplementaries.mixins.json"
+        },
+        {
+          "config": "supplementaries-common.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "trashslot",
+      "title": "TrashSlot",
+      "version": "21.1.11+neoforge-1.21.1",
+      "source": "modrinth",
+      "project_id": "vRYk0bv7",
+      "version_id": "HY8Ybozd",
+      "url": "https://cdn.modrinth.com/data/vRYk0bv7/versions/HY8Ybozd/trashslot-neoforge-1.21.1-21.1.11.jar",
+      "file": "trashslot-neoforge-1.21.1-21.1.11.jar",
+      "size": 77535,
+      "sha512": "4d3b7e5a103829d4cc5adafa18e05071f59ed1eb16ef198890b615e000aaa2d8447f9651a60c981886cbeb137c96abace32e235527f9d818b06ff7ae473d9cd2",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "MBAkmtvl",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "trashslot"
+      ],
+      "jar_dependencies": {
+        "trashslot": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "balm",
+            "type": "required",
+            "versionRange": "[21.0.39,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "trashslot.mixins.json"
+        },
+        {
+          "config": "trashslot.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "travelersbackpack",
+      "title": "Traveler's Backpack",
+      "version": "1.21.1-10.1.43",
+      "source": "modrinth",
+      "project_id": "rlloIFEV",
+      "version_id": "AhoYalvq",
+      "url": "https://cdn.modrinth.com/data/rlloIFEV/versions/AhoYalvq/travelersbackpack-neoforge-1.21.1-10.1.43.jar",
+      "file": "travelersbackpack-neoforge-1.21.1-10.1.43.jar",
+      "size": 1496493,
+      "sha512": "2cb1571092a4a6700005a77b65b2fccaabf7f5b80979e25f6f41b9bdc4b06ef0249dbab255c9861ca22f3f9cc01ce1efacd6228dd79b8c7ddae58791d64be462",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "vvuO3ImH",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "vRYk0bv7",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "tagwiZkJ",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "fRiHVvU7",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "jtmvUHXj",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "DMu0oBKf",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "yBW8D80W",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "nfn13YXA",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "u6dRKJwZ",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "SaCpeal4",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "travelersbackpack"
+      ],
+      "jar_dependencies": {
+        "travelersbackpack": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.143,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21, 1.22)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "travelersbackpack.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "ubes-delight",
+      "title": "Ube's Delight",
+      "version": "neoforge-1.21.1-0.4.15",
+      "source": "modrinth",
+      "project_id": "PYjpoAys",
+      "version_id": "hxl0dMZ3",
+      "url": "https://cdn.modrinth.com/data/PYjpoAys/versions/hxl0dMZ3/ubesdelight-neoforge-1.21.1-0.4.15.jar",
+      "file": "ubesdelight-neoforge-1.21.1-0.4.15.jar",
+      "size": 962173,
+      "sha512": "2a9ab346f3575b4da5f87e1ca2ecbf90fde39ab8ec68c513194fda31b28100dfe73b6f0f87d0ed300bd73a655558a4fcbf09b668074ea20b638d0db87390806c",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "u6dRKJwZ",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "R2OftAxM",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "fRiHVvU7",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "codAaoxh",
+          "file_name": null,
+          "dependency_type": "embedded"
+        },
+        {
+          "version_id": null,
+          "project_id": "nfn13YXA",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "food",
+      "modids": [
+        "ubesdelight",
+        "midnightlib"
+      ],
+      "jar_dependencies": {
+        "ubesdelight": [
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "versionRange": "[21.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "versionRange": "[1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "farmersdelight",
+            "mandatory": true,
+            "versionRange": "[1.3.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "midnightlib": [
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "versionRange": "[20.5,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "versionRange": "[1.21, 1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "midnightlib.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "visual-workbench",
+      "title": "Visual Workbench",
+      "version": "21.1.2",
+      "source": "modrinth",
+      "project_id": "kfqD1JRw",
+      "version_id": "3646RfLS",
+      "url": "https://cdn.modrinth.com/data/kfqD1JRw/versions/3646RfLS/VisualWorkbench-v21.1.2-1.21.1-NeoForge.jar",
+      "file": "VisualWorkbench-v21.1.2-1.21.1-NeoForge.jar",
+      "size": 76670,
+      "sha512": "3737a436143acc1c6f80d0633371dafb4e24026d585bf5afa80421e1d1d6bbd2243d040c43a70d6796377227c0762d058c27c2b16a3fb20d0c2602bd04ae2038",
+      "environment": {
+        "client": "required",
+        "server": "required"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "5WeWGLoJ",
+          "file_name": null,
+          "dependency_type": "optional"
+        },
+        {
+          "version_id": null,
+          "project_id": "QAGBst4M",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "visualworkbench"
+      ],
+      "jar_dependencies": {
+        "visualworkbench": [
+          {
+            "modId": "neoforge",
+            "mandatory": true,
+            "type": "required",
+            "versionRange": "[21.1.21,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "mandatory": true,
+            "type": "required",
+            "versionRange": "[1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "puzzleslib",
+            "mandatory": true,
+            "type": "required",
+            "versionRange": "[21.1.48,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "visualworkbench.common.mixins.json"
+        },
+        {
+          "config": "visualworkbench.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "weather-glass",
+      "title": "Weather Glass",
+      "version": "Weather Glass 0.6.2 for 1.21.1 (NeoForge)",
+      "source": "curseforge",
+      "project_id": 1757481,
+      "file_id": 9613334,
+      "url": "https://edge.forgecdn.net/files/9613/334/weatherglass-0.6.2-1.21.1-neoforge.jar",
+      "file": "weatherglass-0.6.2-1.21.1-neoforge.jar",
+      "size": 616874,
+      "category": "atmosphere",
+      "hash_provenance": "locally computed SHA512; official CDN, declared CurseForge file size; no published SHA512",
+      "sha512": "5c95620c73512355103743625636d5f912aecd95619f4453fd501f6d2141b1067b6d46905e4c77707aadabc1ad39d229761973d44ff280ff36cde16eeb9e8c01",
+      "modids": [
+        "weatherglass"
+      ],
+      "jar_dependencies": {
+        "weatherglass": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.1.0,)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21.1, 1.21.2)",
+            "ordering": "NONE",
+            "side": "CLIENT"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "weatherglass.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "xaeros-minimap",
+      "title": "Xaero's Minimap",
+      "version": "neoforge-1.21.1-26.6.0",
+      "source": "modrinth",
+      "project_id": "1bokaNcj",
+      "version_id": "irjR7dHk",
+      "url": "https://cdn.modrinth.com/data/1bokaNcj/versions/irjR7dHk/xaerominimap-neoforge-1.21.1-26.6.0.jar",
+      "file": "xaerominimap-neoforge-1.21.1-26.6.0.jar",
+      "size": 2186351,
+      "sha512": "d56b93ddb921285624b491d6a85aba23748bec9974867399c881c257eb25a746df92a735473adf3a6875e0928a56ff78245d5238eb9207b0e45c3fec20c896dc",
+      "environment": {
+        "client": "required",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "gF3BGWvG",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "xaerominimap",
+        "xaerolib"
+      ],
+      "jar_dependencies": {
+        "xaerominimap": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.110-beta,21.2.0)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "1.21.1",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "openpartiesandclaims",
+            "type": "optional",
+            "versionRange": "[0.32.4,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "xaeroworldmap",
+            "type": "optional",
+            "versionRange": "[1.44.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "xaerobetterpvp": [
+          {
+            "modId": "xaerolib",
+            "type": "required",
+            "versionRange": "[1.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "xaerolib": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.110-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21, 1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "xaerohud.mixins.json"
+        },
+        {
+          "config": "xaerohud.neoforge.mixins.json"
+        },
+        {
+          "config": "xaerominimap.mixins.json"
+        },
+        {
+          "config": "xaerominimap.neoforge.mixins.json"
+        },
+        {
+          "config": "xaerolib.mixins.json"
+        },
+        {
+          "config": "xaerolib.neoforge.mixins.json"
+        }
+      ]
+    },
+    {
+      "id": "xaeros-world-map",
+      "title": "Xaero's World Map",
+      "version": "neoforge-1.21.1-1.47.0",
+      "source": "modrinth",
+      "project_id": "NcUtCpym",
+      "version_id": "SnQ4SoDe",
+      "url": "https://cdn.modrinth.com/data/NcUtCpym/versions/SnQ4SoDe/xaeroworldmap-neoforge-1.21.1-1.47.0.jar",
+      "file": "xaeroworldmap-neoforge-1.21.1-1.47.0.jar",
+      "size": 1427078,
+      "sha512": "4d2d78bc85afa002f682ef344b7284cf1baa4903cc5a11cd1d7bd260ac63952580ae717bab47079540ead633cdd5d8e4fdf230dc99a68bcb7a269500e7dada13",
+      "environment": {
+        "client": "required",
+        "server": "optional"
+      },
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "gF3BGWvG",
+          "file_name": null,
+          "dependency_type": "optional"
+        }
+      ],
+      "category": "utility",
+      "modids": [
+        "xaeroworldmap",
+        "xaerolib"
+      ],
+      "jar_dependencies": {
+        "xaeroworldmap": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.110-beta, 21.2.0)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21, 1.21.2)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "openpartiesandclaims",
+            "type": "optional",
+            "versionRange": "[0.32.4,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "xaerominimap",
+            "type": "optional",
+            "versionRange": "[26.4.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "xaerobetterpvp",
+            "type": "optional",
+            "versionRange": "[26.4.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "xaerolib",
+            "type": "required",
+            "versionRange": "[1.0,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ],
+        "xaerolib": [
+          {
+            "modId": "neoforge",
+            "type": "required",
+            "versionRange": "[21.0.110-beta,)",
+            "ordering": "NONE",
+            "side": "BOTH"
+          },
+          {
+            "modId": "minecraft",
+            "type": "required",
+            "versionRange": "[1.21, 1.21.1]",
+            "ordering": "NONE",
+            "side": "BOTH"
+          }
+        ]
+      },
+      "mixins": [
+        {
+          "config": "xaeroworldmap.mixins.json"
+        },
+        {
+          "config": "xaeroworldmap.neoforge.mixins.json"
+        },
+        {
+          "config": "xaerolib.mixins.json"
+        },
+        {
+          "config": "xaerolib.neoforge.mixins.json"
+        }
+      ]
+    }
+  ],
+  "warning": "Pinned downloads, not proof of runtime compatibility. Main manifest/profile unchanged."
+}

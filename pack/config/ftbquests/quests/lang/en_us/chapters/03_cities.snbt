@@ -1,14 +1,70 @@
 {
 	quest.FE0E1AC931F4DE25.title: "Find a Village"
-	quest.FE0E1AC931F4DE25.quest_desc: ["Find a village (ChoiceTheorem's Overhauled Village, Towns and Towers, MineColonies)."]
+	quest.FE0E1AC931F4DE25.quest_desc: [
+		"III. Cities & Colonies — villages, trade and an optional MineColonies settlement of your own. Town building is additional gameplay, not a retelling of the anime."
+		""
+		"In every settlement, the road briefly feels like home."
+		"Goal: find an inhabited village, remember your route back and choose a safe rest stop."
+		"Vanilla villages and CTOV/Towns and Towers variants qualify. MineColonies is a separate system for your own colony, not a name for every generated settlement."
+		"Check entrances and lighting without dismantling villagers' homes or workstations. This task has no automatic structure detection: mark it after visiting, not merely seeing a map label."
+		""
+		"Before starting: no earlier quests required."
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 30 experience points (not levels). Claim it in the quest card."
+	]
 	quest.50F41194F9A957F9.title: "Supply Camp"
-	quest.50F41194F9A957F9.quest_desc: ["Craft and place a supply camp — it starts your colony."]
-	quest.95BF90E6AA1AF40B.title: "Town Hall & Builder"
-	quest.95BF90E6AA1AF40B.quest_desc: ["Build a town hall, hire a builder and give them a build order from the clipboard."]
-	quest.2F40B59412F3D8AE.title: "Resource Scanner"
-	quest.2F40B59412F3D8AE.quest_desc: ["Craft a scan analyzer — it highlights ore deposits around the colony."]
+	quest.50F41194F9A957F9.quest_desc: [
+		"A colony begins with somewhere you are willing to care for."
+		"Goal: obtain a MineColonies supply camp. Let the inventory task detect it before placing it."
+		"Choose a clear, level area away from another colony and inspect the placement preview and MineColonies requirements. Check the crafting book or an available recipe viewer; recipes can depend on settings."
+		"The camp provides starting materials but does not build a functioning town. Town hall, builder and work orders come next; colonies are optional for magic and travel."
+		""
+		"Before starting: Find a Village"
+		"Automatic: hold 1 × minecolonies:supplycampdeployer in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 50 experience points (not levels). Claim it in the quest card."
+	]
+	quest.95BF90E6AA1AF40B.title: "Town Hall & Work Orders"
+	quest.95BF90E6AA1AF40B.quest_desc: [
+		"A blueprint needs people and real work behind it."
+		"Automatic goal: obtain a MineColonies clipboard. It helps review work orders and requests; it does not instantly construct buildings."
+		"Suggested next steps: place a town hall according to MineColonies rules, establish your colony, place a builder's hut and assign an available citizen. Request construction through the relevant building interface and provide supplies."
+		"Owning the clipboard does not verify a completed town hall or hired builder. Check work-order status in the colony interface and mark the later town milestone only after construction finishes."
+		""
+		"Before starting: Supply Camp"
+		"Automatic: hold 1 × minecolonies:clipboard in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 60 experience points (not levels). Claim it in the quest card."
+	]
+	quest.2F40B59412F3D8AE.title: "Schematic Analyzer"
+	quest.2F40B59412F3D8AE.quest_desc: [
+		"Preserving a good building is more useful than rebuilding it from memory."
+		"Goal: obtain the MineColonies Scan Analyzer and read its tooltip."
+		"It concerns building schematics, not ore detection, and is not required to found a town. Only use schematic actions supported by your game mode and server permissions."
+		"The task detects the item, not a valid new schematic. If access or its recipe is restricted by the server, leave this optional branch for later; do not change game mode for a checkmark."
+		""
+		"Before starting: Town Hall & Work Orders"
+		"Automatic: hold 1 × minecolonies:scan_analyzer in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 60 experience points (not levels). Claim it in the quest card."
+	]
 	quest.868D7B447B0FF84F.title: "Mayor"
-	quest.868D7B447B0FF84F.quest_desc: ["Grow the colony to 10 citizens and 5 buildings. (Future: automatic check via colony stats.)"]
-	quest.B85CA317C9BA0E0E.title: "Trade & Bounties"
-	quest.B85CA317C9BA0E0E.quest_desc: ["Trade with villagers (VillagersTradingPlus) and complete your first bounty."]
+	quest.868D7B447B0FF84F.quest_desc: [
+		"A town lives through its people, not the number of blueprints."
+		"Goal: grow your own colony to 10 resident citizens and 5 completed functional buildings."
+		"Check population and buildings in the colony interface. Do not count unfinished orders or decorative copies; provide food, housing and safe roads."
+		"This is manual: there is no MineColonies statistics integration. It concerns your colony, not a random vanilla village, and does not require founding another town."
+		""
+		"Before starting: Town Hall & Work Orders"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 150 experience points (not levels). Claim it in the quest card."
+	]
+	quest.B85CA317C9BA0E0E.title: "Travel Supplies"
+	quest.B85CA317C9BA0E0E.quest_desc: [
+		"Sometimes a traveller needs an honest trade and a warm meal."
+		"Goal: complete at least one normal villager trade and prepare travel food."
+		"Open trading, choose an available offer and finish the exchange. Do not spend your last supplies on something useless just for a quest."
+		"Mark manually after trading. No bounty board, tokens or job-board mod are needed; this task does not assume that mechanic. A colony is not required."
+		""
+		"Before starting: Find a Village"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 40 experience points (not levels). Claim it in the quest card."
+	]
 }

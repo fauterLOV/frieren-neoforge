@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Провожающая в последний путь Фрирен — мод для Minecraft 1.21.1 (NeoForge)</title>
-  <meta name="description" content="Провожающая в последний путь Фрирен — фанатский мод для Minecraft 1.21.1 на NeoForge: Фрирен путешествует рядом с игроком, сезонные наряды, цветочное поле, посох, полёт, Зольтраак и защитная магия. Бесплатно скачать 1.5.0-beta.17.">
+  <meta name="description" content="Провожающая в последний путь Фрирен — фанатский мод для Minecraft 1.21.1 на NeoForge: Фрирен путешествует рядом с игроком, сезонные наряды, цветочное поле, Микхайт, Сорганель, посох, полёт, Зольтраак и защитная магия. Бесплатно скачать 1.5.0-beta.18.">
   <meta name="author" content="FauterLOV1, Y_U_S_M_A_N">
   <meta name="theme-color" content="#c8dff3">
   <meta name="color-scheme" content="light">
@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/site.css">
   <script>document.documentElement.classList.add('js');</script>
+  <noscript><style>.spell-panel[hidden],.cmdbook__panel[hidden]{display:block!important}.spell-tabs,.cmdbook__tabs,.copy-btn{display:none!important}</style></noscript>
 </head>
 <body>
 
@@ -152,7 +153,7 @@
         <div class="hero__cta" data-reveal style="--d:.2s">
           <a class="btn btn--primary btn--lg" href="#download">
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Скачать 1.5.0-beta.17
+            Скачать 1.5.0-beta.18
           </a>
           <a class="btn btn--ghost btn--lg" href="#features">
             Что умеет Фрирен
@@ -334,6 +335,32 @@
           <div class="fact-tile"><strong>8–16<small>секунд</small></strong><span>перезарядка с начала каста</span></div>
           <div class="fact-tile"><strong>25–90<small>маны</small></strong><span>в выживании с Iron’s Spells</span></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Микхайт и Сорганель -->
+  <section class="section" id="new-spells" aria-labelledby="new-spells-title">
+    <div class="wrap">
+      <header class="sec-head sec-head--center" data-reveal>
+        <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Новые заклинания</p>
+        <h2 id="new-spells-title">Микхайт <em>и Сорганель</em></h2>
+        <p class="sec-lead">Два заклинания из аниме, которые работают и как свиток в руке, и как слот посоха. Оба лежат в разделе мода рядом со свитками Iron’s Spells.</p>
+      </header>
+      <div class="bento">
+        <article class="card card--wide" data-reveal>
+          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-chest"/></svg></span>
+          <h3>Микхайт — анализ сундуков</h3>
+          <p>ПКМ по сундуку или замаскированному мимику в пределах 5 блоков — над целью появляется метка «Сундук» с числом предметов или «Мимик!», а вердикт дублируется в чате. Точность 99%: одно показание из ста путает сундук и мимика. Сундук при чтении не опустошается: показанное совпадает с тем, что вы найдёте при открытии. Мана 15, перезарядка 3 секунды.</p>
+          <p>Спутница кастует Микхайт сама перед осмотром — и всё равно открывает мимика: «Мимик. Но ведь остаётся один процент...»</p>
+          <a class="card__link" href="#commands">Команда /frieren staff mikheit <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </article>
+        <article class="card card--wide" data-reveal style="--d:.08s">
+          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
+          <h3>Сорганель — связывание взглядом</h3>
+          <p>ПКМ по существу, которое целиком помещается в кадр (до 12 блоков), — цель застывает и не может колдовать: касты Iron’s прерываются, свои заклинания посоха тоже отказывают. Вокруг неё кружат три бело-золотые ленты-петли, как в аниме. Хват держится до 6 секунд, пока цель в поле зрения; отвёл взгляд, стена или цель вышла из кадра — чары спадают. Мана 45, перезарядка 12 секунд, после спада цель 8 секунд сопротивляется.</p>
+          <a class="card__link" href="#commands">Команда /frieren staff sorganeil <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </article>
       </div>
     </div>
   </section>
@@ -639,6 +666,8 @@
           <div class="cmdbook__panel" role="tabpanel" id="cmd-staff" aria-labelledby="cmd-tab-staff" hidden>
             <ul class="cmd-list">
               <li><button class="cmd" type="button" data-copy="/frieren staff flowers" aria-label="Скопировать /frieren staff flowers"><code>/frieren staff flowers</code><span>Цветочное поле: выбрать и нажать ПКМ посохом по поляне</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
+              <li><button class="cmd" type="button" data-copy="/frieren staff mikheit" aria-label="Скопировать /frieren staff mikheit"><code>/frieren staff mikheit</code><span>Микхайт: анализ сундука или мимика в пределах 5 блоков</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
+              <li><button class="cmd" type="button" data-copy="/frieren staff sorganeil" aria-label="Скопировать /frieren staff sorganeil"><code>/frieren staff sorganeil</code><span>Сорганель: сковать цель, пока она целиком в поле зрения</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff" aria-label="Скопировать /frieren staff"><code>/frieren staff</code><span>Список заклинаний и текущий выбор</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff select 1" aria-label="Скопировать /frieren staff select 1"><code>/frieren staff select 1</code><span>Слот 1 — Зольтраак</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff select 2" aria-label="Скопировать /frieren staff select 2"><code>/frieren staff select 2</code><span>Слот 2 — Полёт Фрирен</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
@@ -710,30 +739,31 @@
         </div>
         <div class="download-card__main">
           <p class="sec-eyebrow"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg> Актуальный релиз</p>
-          <h2 id="install-title">Скачать <em>1.5.0-beta.17</em></h2>
-          <p>Предварительный релиз: «Цветочное поле» стало предметом-свитком с тремя уровнями — от поляны в 6 блоков до целого луга в 32 блока. Один JAR подходит и клиенту, и серверу.</p>
-          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.17">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Свиток «Цветочное поле» I–III</strong> — 6, 18 и 32 блока радиуса, волна 2, 5 и 7 секунд, 25, 50 и 90 маны.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Уровни и у посоха</strong> — команда /frieren staff flowers 2 задаёт уровень слота, а свиток улучшается крафтом.</span></li>
+          <h2 id="install-title">Скачать <em>1.5.0-beta.18</em></h2>
+          <p>Предварительный релиз: два новых заклинания из аниме — «Микхайт» (анализ сундуков, эп. 23) и «Сорганель» (связывание взглядом, эп. 20). Оба работают как свиток и как слот посоха, лежат в разделе мода и проверены в игре. Один JAR подходит и клиенту, и серверу.</p>
+          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.18">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>«Микхайт»</strong> — метка «Сундук» или «Мимик!» над целью, содержимое в чате, точность 99%, мана 15, КД 3 с; спутница кастует сама и всё равно лезет в мимика.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>«Сорганель»</strong> — цель в полном кадре не двигается и не колдует, пока вы держите её взглядом; три бело-золотые ленты-петли, мана 45, КД 12 с.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Визуал на ассетах Iron’s</strong> — петли Сорганеля собраны на переделанной ленте Iron’s Spells, иконки свитков — в стиле Iron’s, оба свитка лежат в разделе мода.</span></li>
           </ul>
           <div class="download-card__chips">
             <span>Minecraft Java 1.21.1</span>
             <span>NeoForge 21.1.268</span>
             <span>Java 21</span>
-            <span>JAR · 458 КБ</span>
+            <span>JAR · 493 КБ</span>
           </div>
           <p class="download-card__authors">Авторы мода: <strong>FauterLOV1</strong> и <strong>Y_U_S_M_A_N</strong></p>
           <div class="download-card__actions">
-            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.17/frieren-1.5.0-beta.17.jar">
+            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.18/frieren-1.5.0-beta.18.jar">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-              Скачать frieren-1.5.0-beta.17.jar
+              Скачать frieren-1.5.0-beta.18.jar
             </a>
             <a class="btn btn--ghost-light btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases">
               Все релизы
               <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
             </a>
           </div>
-          <p class="fineprint">SHA-256 <code>19d02b2e1a9e28bfc13141190fd6b2a556f58333493469f8c09bffd089eeee73</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.17" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
+          <p class="fineprint">SHA-256 <code>f1ee31f22e059f4b73a5b70d63efb341d6a5dc6f1a5c5ff866965e9f457f0c80</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.18" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
         </div>
       </div>
 
@@ -750,7 +780,7 @@
             <span class="steps__n" aria-hidden="true">02</span>
             <div>
               <h3>Положите JAR в mods</h3>
-              <p>Скачайте <code>frieren-1.5.0-beta.17.jar</code> из релиза выше или выберите стабильную версию. В папке <code>mods</code> этого профиля должен остаться только один JAR Фрирен — уберите предыдущую версию.</p>
+              <p>Перед обновлением сделайте резервную копию мира и папки <code>config</code>. Скачайте <code>frieren-1.5.0-beta.18.jar</code> из релиза выше или выберите стабильную версию. В папке <code>mods</code> этого профиля должен остаться только один JAR нашего мода — предыдущую версию перенесите за пределы <code>mods</code>, сохранив копию.</p>
             </div>
           </li>
           <li data-reveal style="--d:.12s">
@@ -821,6 +851,20 @@
         </header>
 
         <details class="faq__item" data-reveal>
+          <summary>Это отдельный мод или целая сборка?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq__body">
+            <p>Кнопка «Скачать» выше загружает только мод Фрирен. Города, новые биомы, подземелья и квестовые главы входят в отдельную экспериментальную фэнтези-сборку для NeoForge 1.21.1.</p>
+            <p><a href="https://github.com/fauterLOV/frieren-neoforge/tree/main/pack" target="_blank" rel="noopener">Состав сборки и установщик</a>. Для неё лучше создать отдельный профиль Prism и новый мир: генерация уже исследованных чанков не изменится. Установщик не создаёт профиль и требует базовые моды, отмеченные в манифесте.</p>
+          </div>
+        </details>
+        <details class="faq__item" data-reveal>
+          <summary>Можно играть с шейдерами и Where Winds Blow?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="faq__body">
+            <p>В фэнтези-сборке есть Iris и Distant Horizons, но шейдеры по умолчанию выключены. Where Winds Blow предупреждает об ограниченной совместимости с Iris: часть эффектов ветра с шейдерами может не работать.</p>
+            <p>Начните без шейдеров, затем проверяйте один шейдерпак за раз. Для самого мода Фрирен Iris и Distant Horizons не обязательны; прирост FPS и совместимость конкретного шейдера не гарантируются.</p>
+          </div>
+        </details>
+        <details class="faq__item" data-reveal>
           <summary>Фрирен не появилась в мире — что делать?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
           <div class="faq__body">
             <p>По умолчанию спутница появляется при первом входе в мир. Если её нет, используйте гримуар <code>frieren:grimoire</code>, а проверить число спутниц можно командой <code>/frieren count</code>.</p>
@@ -859,7 +903,7 @@
           <summary>Как собрать мод из исходников?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
           <div class="faq__body">
             <p>Нужен JDK 21. Gradle Wrapper и тесты входят в проект: выполните <code>.\gradlew.bat build</code> в Windows или <code>./gradlew build</code> в Linux и macOS. Первый запуск требует доступа к репозиториям зависимостей.</p>
-            <p>Результат — <code>build/libs/frieren-1.5.0-beta.17.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
+            <p>Результат — <code>build/libs/frieren-1.5.0-beta.18.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
           </div>
         </details>
       </div>
@@ -882,7 +926,7 @@
         </a>
         <p>Неофициальный фанатский мод по мотивам аниме «Провожающая в последний путь Фрирен». Minecraft Java 1.21.1 на NeoForge: Фрирен путешествует рядом, помнит приключения и бережёт в бою.</p>
         <div class="footer__meta">
-          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.17 · 15.12.2026</span>
+          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.18 · 19.12.2026</span>
         </div>
         <div class="footer__authors">
           <span class="footer__authors-label">Авторы</span>
@@ -898,6 +942,7 @@
           <li><a href="#features">Возможности</a></li>
           <li><a href="#seasons">Наряды и лепестки</a></li>
           <li><a href="#field">Цветочное поле</a></li>
+          <li><a href="#new-spells">Микхайт и Сорганель</a></li>
           <li><a href="#magic">Магия посоха</a></li>
           <li><a href="#model">3D-модель</a></li>
           <li><a href="#chests">Сундуки и мимики</a></li>
@@ -918,7 +963,7 @@
       <nav class="footer__col" aria-label="Материалы">
         <h4>Материалы</h4>
         <ul>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.17" target="_blank" rel="noopener">Скачать beta.17 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.18" target="_blank" rel="noopener">Скачать beta.18 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
           <li><a href="models/Frieren-3D.html" target="_blank" rel="noopener">3D-просмотрщик <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
           <li><a href="models/viewer.html" target="_blank" rel="noopener">3D-вьюер на сайте <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
           <li><a href="https://github.com/fauterLOV/frieren-neoforge/tree/main/docs/models" target="_blank" rel="noopener">Модели для Blender <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>

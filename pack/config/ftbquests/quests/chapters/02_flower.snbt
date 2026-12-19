@@ -1,21 +1,24 @@
 {
+	autofocus_id: "6FBB89E0D5CF5B16"
 	default_hide_dependency_lines: false
 	default_quest_shape: ""
 	filename: "02_flower"
 	group: "6ACFBE1FC70CD696"
 	icon: {
 		id: "frieren:flower_field"
-	}	id: "44A4765864B80DDA"
-	images: [
-		{
-			height: 4.0d
-			image: "frieren_pack:textures/quest/bg_01_flower_field.png"
-			rotation: 0.0d
-			width: 7.111d
-			x: 3.0d
-			y: -4.75d
-		}
-	]
+	}
+	id: "44A4765864B80DDA"
+	images: [{
+		height: 6.000d
+		id: "6FBB89E0D5CF5B16"
+		image: "frieren_pack:textures/quest/journal/02_flower.png"
+		order: -100
+		position_locked: true
+		rotation: 0.0d
+		width: 8.400d
+		x: 3.000d
+		y: 0.600d
+	}]
 	order_index: 1
 	progression_mode: "flexible"
 	quest_links: [ ]
@@ -30,54 +33,51 @@
 				type: "xp"
 				xp: 50
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
-				id: "838C8373E17E73F0"
+				id: "038C8373E17E73F0"
 				item: { count: 1, id: "frieren:flower_field" }
 				type: "item"
 			}]
-			x: 0.0d
-			y: 0.0d
+			x: 0.000d
+			y: 0.000d
 		},
 		{
 			dependencies: ["3CAF52988D88F801"]
-			icon: {
-				id: "frieren:flower_field"
-			}
-			id: "C959119266EF256E"
+			icon: { id: "frieren:flower_field", components: { "frieren:flower_field_level": 2 } }
+			id: "4959119266EF256E"
 			rewards: [{
 				id: "7834A800384A5655"
 				type: "xp"
 				xp: 100
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
-				id: "DB9FB42915723437"
+				id: "5B9FB42915723437"
 				item: {
 					components: { "frieren:flower_field_level": 2 }
 					count: 1
 					id: "frieren:flower_field"
 				}
+				match_components: "fuzzy"
 				type: "item"
 			}]
-			x: 2.5d
-			y: 0.0d
+			x: 1.800d
+			y: 0.000d
 		},
 		{
-			dependencies: ["C959119266EF256E"]
-			icon: {
-				id: "frieren:flower_field"
-			}
-			id: "E92BD2FBF6E1F6FC"
+			dependencies: ["4959119266EF256E"]
+			icon: { id: "frieren:flower_field", components: { "frieren:flower_field_level": 3 } }
+			id: "692BD2FBF6E1F6FC"
 			rewards: [{
-				id: "874123CCABCAB316"
+				id: "074123CCABCAB316"
 				type: "xp"
 				xp: 200
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
 				id: "5A695F58F43AFEC5"
 				item: {
@@ -85,54 +85,55 @@
 					count: 1
 					id: "frieren:flower_field"
 				}
+				match_components: "fuzzy"
 				type: "item"
 			}]
-			x: 5.0d
-			y: 0.0d
+			x: 3.600d
+			y: 0.000d
 		},
 		{
-			dependencies: ["E92BD2FBF6E1F6FC"]
+			dependencies: ["692BD2FBF6E1F6FC"]
 			icon: {
-				id: "frieren:staff"
+				id: "minecraft:flowering_azalea"
 			}
-			id: "FD80EB43D53C24E2"
+			id: "7D80EB43D53C24E2"
 			rewards: [{
 				id: "640D32C603CCF604"
 				type: "xp"
 				xp: 150
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "hexagon"
+			size: 0.92d
 			tasks: [{
 				id: "16BB350299FDCB62"
 				type: "checkmark"
 			}]
-			x: 7.5d
-			y: 0.0d
+			x: 5.400d
+			y: 0.000d
 		},
 		{
 			icon: {
 				id: "frieren:suitcase"
 			}
-			id: "8DB1648F208C0A06"
+			id: "0DB1648F208C0A06"
 			rewards: [{
 				id: "7F94C8BEB8459A71"
 				type: "xp"
 				xp: 80
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
 				id: "0C903ABA411A1F1F"
 				item: { count: 1, id: "frieren:suitcase" }
 				type: "item"
 			}]
-			x: 0.0d
-			y: 2.0d
+			x: 0.000d
+			y: 1.800d
 		},
 		{
 			icon: {
-				id: "frieren:coffer_mimic_spawn_egg"
+				id: "minecraft:chest"
 			}
 			id: "4FA1A78EC7651CDC"
 			rewards: [{
@@ -140,21 +141,20 @@
 				type: "xp"
 				xp: 60
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "circle"
+			size: 0.80d
 			tasks: [{
 				entity: "frieren:coffer_mimic"
 				id: "6DD7B27C310AEAAD"
 				type: "kill"
 				value: 1L
 			}]
-			x: 2.5d
-			y: 2.0d
+			x: 2.700d
+			y: 1.800d
 		},
 		{
-			dependencies: ["4FA1A78EC7651CDC"]
 			icon: {
-				id: "frieren:frieren_spawn_egg"
+				id: "frieren:grimoire"
 			}
 			id: "6F3052055050BAF6"
 			rewards: [{
@@ -162,14 +162,14 @@
 				type: "xp"
 				xp: 80
 			}]
-			shape: "rsquare"
-			size: 1.00d
+			shape: "hexagon"
+			size: 0.92d
 			tasks: [{
 				id: "04F966D2A5C8AE28"
 				type: "checkmark"
 			}]
-			x: 5.0d
-			y: 2.0d
+			x: 5.400d
+			y: 1.800d
 		}
 	]
 }

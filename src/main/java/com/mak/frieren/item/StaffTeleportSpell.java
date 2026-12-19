@@ -41,6 +41,10 @@ public final class StaffTeleportSpell {
     }
 
     public static void toggle(ServerPlayer player) {
+        if (Sorganeil.isBound(player)) {
+            player.displayClientMessage(Component.translatable("frieren.sorganeil.bound"), true);
+            return;
+        }
         if (ACTIVE.containsKey(player) || !available(player)) return;
         if (player.isUsingItem()) {
             hint(player, "busy");

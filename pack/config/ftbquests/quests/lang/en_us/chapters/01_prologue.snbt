@@ -1,12 +1,69 @@
 {
-	quest.1588217AE1C82D64.title: "Awakening"
-	quest.1588217AE1C82D64.quest_desc: ["Look around the new world. Open the quest book and begin your journey."]
+	quest.1588217AE1C82D64.title: "The Traveller's Journal"
+	quest.1588217AE1C82D64.quest_desc: [
+		"I. The Journey Begins — using the journal, the grimoire, the staff and your first magic lessons. Start here; quests do not lock access to the world."
+		""
+		"A long journey is made of small discoveries. This book guides you through the pack rather than forcing you to reenact the heroes' story."
+		"Goal: prepare a safe first rest stop with food, light, a bed and a landmark for finding your way back. Read the contents below."
+		"Map key: circle — regular goal; hexagon — milestone; diamond — side adventure. Lines suggest an order; some tasks require a preceding checkmark. Find the FTB Quests opening key in Controls."
+		"Item tasks detect inventory contents without consuming them; kill tasks count the specified entity; actions without integration use manual checkmarks. Claim rewards by clicking, not automatically. Team progress may be shared."
+		"Arboria changes trees in newly generated chunks; Arboria Saplings changes supported sapling growth. Old forests are not rebuilt, and modded biomes may retain their own trees."
+		"The book includes gameplay adaptations of magic and optional non-canon content. Do not kill neutral creatures or other players' pets for checkmarks."
+		""
+		"CONTENTS"
+		"I. The Journey Begins — using the journal, the grimoire, the staff and your first magic lessons. Start here; quests do not lock access to the world."
+		"II. Flower Field Magic — three tiers of peaceful magic, travel luggage and your companion. The mimic is a separate dangerous encounter, not a price for meeting Frieren."
+		"III. Cities & Colonies — villages, trade and an optional MineColonies settlement of your own. Town building is additional gameplay, not a retelling of the anime."
+		"IV. Dungeons & Dragons — preparing expeditions, careful observation and optional challenges. DMR, Cataclysm, Aquamirae and Twilight Forest do not recreate exact canonical events."
+		"V. Forge & Combat — choosing weapons, defence and Better Combat practice. Weapon branches can be studied in parallel; owning a weapon does not verify combat mastery."
+		""
+		"Before starting: no earlier quests required."
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 10 experience points (not levels). Claim it in the quest card."
+	]
 	quest.46B2CB651184EBCD.title: "The Grimoire"
-	quest.46B2CB651184EBCD.quest_desc: ["Craft the starter grimoire — it unlocks the staff and spells."]
+	quest.46B2CB651184EBCD.quest_desc: [
+		"Meeting someone matters more than finding another object. The grimoire invites Frieren to travel with you."
+		"Goal: obtain one grimoire. After detection, right-click a solid block with clear space above it to summon your companion."
+		"Crafting rows: gold / book / gold; amethyst / book / amethyst; gold / book / gold. Total: 4 gold ingots, 3 books, 2 amethyst shards."
+		"A second summon is blocked if Frieren already exists in the world. The grimoire does not grant a staff or unlock spells; those are separate items. This task detects the book; meeting her is a chapter II checkmark."
+		""
+		"Before starting: The Traveller's Journal"
+		"Automatic: hold 1 × frieren:grimoire in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 20 experience points (not levels). Claim it in the quest card."
+	]
 	quest.8B262852497ACE2A.title: "The Staff"
-	quest.8B262852497ACE2A.quest_desc: ["Craft the staff. Right-click casts the selected spell; switch slots with /frieren staff."]
+	quest.8B262852497ACE2A.quest_desc: [
+		"A staff is a mage's tool, not an excuse to test spells on passers-by."
+		"Goal: craft and hold one staff. This pack adds its recipe through the Frieren Pack fixes datapack."
+		"Crafting rows: empty / gold / amethyst; empty / stick / gold; stick / empty / empty. Total: 2 sticks, 2 gold ingots, 1 amethyst shard."
+		"Right-click casts the selected spell. /frieren staff lists slots; /frieren staff select <number> selects one and /frieren staff next cycles them. Available spells and costs depend on server settings."
+		"If the recipe is missing, check that the pack's fixes datapack is enabled. Taking your companion's staff is not required."
+		""
+		"Before starting: The Grimoire"
+		"Automatic: hold 1 × frieren:staff in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 30 experience points (not levels). Claim it in the quest card."
+	]
 	quest.29A81A6EE49F2440.title: "First Zoltraak"
-	quest.29A81A6EE49F2440.quest_desc: ["Cast any staff spell. Later this quest will be checked automatically when you cast."]
+	quest.29A81A6EE49F2440.quest_desc: [
+		"The first lesson in combat magic is knowing what lies beyond your target."
+		"Goal: select Zoltraak in the staff list and successfully cast at a safe practice target, away from villagers, pets and wooden buildings."
+		"Check your selected slot with /frieren staff and wait for mana and cooldown recovery. If the slot is missing, inspect the server spell list; another spell does not replace this lesson."
+		"Mark the task after a visibly successful cast, not merely selecting the slot. This is a gameplay adaptation, not a reconstruction of the fight with Qual; the pack determines mana cost and damage."
+		""
+		"Before starting: The Staff"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 50 experience points (not levels). Claim it in the quest card."
+	]
 	quest.F5EA010C59A83B88.title: "Flight Scroll"
-	quest.F5EA010C59A83B88.quest_desc: ["Craft the flight scroll — a short controlled flight."]
+	quest.F5EA010C59A83B88.quest_desc: [
+		"Find somewhere to land before taking to the air."
+		"Goal: obtain a flight scroll and allow the item task to detect it before use."
+		"Shapeless recipe: paper, feather and amethyst shard. Right-click teaches your personal flight spell; survival consumes the scroll on successful learning."
+		"Iron's Spells, included in the pack, is required. After learning, use flight through the staff as described by its tooltip. Start above level ground and watch your mana; owning the scroll does not verify a successful flight."
+		""
+		"Before starting: The Grimoire"
+		"Automatic: hold 1 × frieren:flight_scroll in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 40 experience points (not levels). Claim it in the quest card."
+	]
 }

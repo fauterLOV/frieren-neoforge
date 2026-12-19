@@ -1,16 +1,81 @@
 {
 	quest.3CAF52988D88F801.title: "Flower Field I"
-	quest.3CAF52988D88F801.quest_desc: ["Flower Field scroll, level I: radius 6, 25 mana, 8 s cooldown."]
+	quest.3CAF52988D88F801.quest_desc: [
+		"II. Flower Field Magic — three tiers of peaceful magic, travel luggage and your companion. The mimic is a separate dangerous encounter, not a price for meeting Frieren."
+		""
+		"Sometimes the most precious spell leaves flowers rather than a defeated enemy."
+		"Goal: obtain a Flower Field scroll. Combine paper, bone meal, oxeye daisy, dandelion, pink tulip and azure bluet in a shapeless recipe."
+		"Tier I: 6-block radius, 25 mana and an 8-second recovery at default settings. Right-click the reusable scroll to grow flowers on nearby clear soil."
+		"Wait for detection before upgrading: tiers II and III check the item's level component. This adapts the theme of peaceful magic rather than reproducing a particular anime scene."
+		""
+		"Before starting: no earlier quests required."
+		"Automatic: hold 1 × frieren:flower_field in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 50 experience points (not levels). Claim it in the quest card."
+	]
 	quest.C959119266EF256E.title: "Flower Field II"
-	quest.C959119266EF256E.quest_desc: ["Upgrade the scroll: flower field + 2 amethyst shards + glowstone dust + gold ingot. Radius 18, 50 mana, 12 s."]
+	quest.C959119266EF256E.quest_desc: [
+		"A small clearing gradually becomes a garden."
+		"Goal: obtain a scroll carrying the tier II component. Shapeless recipe: a Flower Field scroll, 2 amethyst shards, glowstone dust and a gold ingot."
+		"Tier II: 18-block radius, 50 mana and a 12-second recovery. Crafting consumes the previous scroll; finish tier I detection first."
+		"A plain tier I scroll does not count as tier II. Check the name and tooltip, then wait for task detection before upgrading again."
+		""
+		"Before starting: Flower Field I"
+		"Automatic: hold 1 × frieren:flower_field in your inventory; it is not consumed. Allow a few seconds for detection. Required level component: 2."
+		"Reward: 100 experience points (not levels). Claim it in the quest card."
+	]
 	quest.E92BD2FBF6E1F6FC.title: "Flower Field III"
-	quest.E92BD2FBF6E1F6FC.quest_desc: ["Max level: flower field + 2 diamonds + block of emerald + block of amethyst + glowstone. Radius 32, 90 mana, 16 s."]
+	quest.E92BD2FBF6E1F6FC.quest_desc: [
+		"A large flower field needs room and a reserve of strength."
+		"Goal: obtain a scroll carrying the tier III component. Shapeless recipe: a Flower Field scroll, 2 diamonds, an emerald block, an amethyst block and a glowstone block."
+		"Tier III: 32-block radius, 90 mana and a 16-second recovery. Use a glowstone block, not the dust used in the previous recipe."
+		"Ensure tier II has already been detected. The task checks the exact item component, not whether you created a field; that is the next manual milestone."
+		""
+		"Before starting: Flower Field II"
+		"Automatic: hold 1 × frieren:flower_field in your inventory; it is not consumed. Allow a few seconds for detection. Required level component: 3."
+		"Reward: 200 experience points (not levels). Claim it in the quest card."
+	]
 	quest.FD80EB43D53C24E2.title: "Blooming Meadow"
-	quest.FD80EB43D53C24E2.quest_desc: ["Cast a level III flower field with the staff or scroll (needs grass/dirt and 90 mana)."]
+	quest.FD80EB43D53C24E2.quest_desc: [
+		"Leave somewhere beside the road that is worth returning to."
+		"Goal: successfully create a tier III flower field and watch the flowers spread."
+		"The simplest method is right-clicking a tier III scroll. For the staff use /frieren staff flowers 3. You need clear nearby dirt/grass, permission to modify blocks and 90 mana in survival with Iron's Spells."
+		"Stay nearby during the wave. No suitable soil, insufficient mana or an active cooldown means the attempt is not complete. Mark only after flowers appear; terrain and occupied blocks limit coverage."
+		""
+		"Before starting: Flower Field III"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 150 experience points (not levels). Claim it in the quest card."
+	]
 	quest.8DB1648F208C0A06.title: "The Suitcase"
-	quest.8DB1648F208C0A06.quest_desc: ["Craft the suitcase. Shift+Right-click picks it up with its contents, right-click places it back."]
-	quest.4FA1A78EC7651CDC.title: "Mimic"
-	quest.4FA1A78EC7651CDC.quest_desc: ["Defeat a coffer mimic. In dungeons mimics hide in chests — don't open everything!"]
+	quest.8DB1648F208C0A06.quest_desc: [
+		"Pack what you need rather than everything you find."
+		"Goal: craft and obtain a suitcase. Check its crafting-book recipe; detection does not hand it in or consume it."
+		"Try your luggage: store supplies, place it on the ground, open it, then pick it up with Shift+Right-click and confirm the contents remain. Right-click in the air opens the held suitcase."
+		"Do not nest it inside another container to bypass restrictions. Testing luggage persistence is recommended practice; the automatic task only detects the item."
+		""
+		"Before starting: no earlier quests required."
+		"Automatic: hold 1 × frieren:suitcase in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 80 experience points (not levels). Claim it in the quest card."
+	]
+	quest.4FA1A78EC7651CDC.title: "A Suspicious Coffer"
+	quest.4FA1A78EC7651CDC.quest_desc: [
+		"The promise of treasure is not proof of safety."
+		"Goal: defeat one coffer mimic specifically from the Frieren mod. Similar creatures from other mods do not count."
+		"Keep an escape route and clear space before approaching a suspicious chest. Delay this optional encounter if your equipment is weak."
+		"Finding a chest does not guarantee a mimic. Meeting Frieren and learning peaceful magic do not depend on defeating one. The game counts the kill once this task is available; this is not a manual checkmark."
+		""
+		"Before starting: no earlier quests required."
+		"Automatic: defeat 1 × frieren:coffer_mimic after unlocking the task; lookalike creatures do not count."
+		"Reward: 60 experience points (not levels). Claim it in the quest card."
+	]
 	quest.6F3052055050BAF6.title: "Frieren the Companion"
-	quest.6F3052055050BAF6.quest_desc: ["Meet Frieren in the world or summon her with a spawn egg and travel together."]
+	quest.6F3052055050BAF6.quest_desc: [
+		"A good companion is more than another inventory reward."
+		"Goal: meet Frieren, approach without a combat spell and walk a short stretch of road together."
+		"If she is absent, use the chapter I grimoire. Try normal interaction and /frieren topics; /frieren talk <topic> starts a listed topic."
+		"No external AI service is required for this quest. Neither mimics nor kills are prerequisites; mark the actual meeting manually. Do not make another grimoire if she is already present."
+		""
+		"Before starting: The Grimoire"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 80 experience points (not levels). Claim it in the quest card."
+	]
 }

@@ -69,7 +69,9 @@ public class StaffItem extends SwordItem {
         }
         CHANNELS.remove(server);
         StaffSpellConfig.Slot slot = StaffSpellConfig.current(server);
-        if (!StaffSpellConfig.enabled()) {
+        if (Sorganeil.isBound(server)) {
+            player.displayClientMessage(Component.translatable("frieren.sorganeil.bound"), true);
+        } else if (!StaffSpellConfig.enabled()) {
             player.displayClientMessage(Component.literal("Заклинания посоха отключены в конфигурации."), true);
         } else if (player.isShiftKeyDown()) {
             var next = StaffSpellConfig.cycle(server);
@@ -81,6 +83,10 @@ public class StaffItem extends SwordItem {
             StaffFlightSpell.toggle(server);
         } else if (StaffSpellConfig.FLOWERS.equals(slot.id())) {
             FlowerField.cast(server, slot.level());
+        } else if (StaffSpellConfig.MIKHEIT.equals(slot.id())) {
+            Mikheit.cast(server, hand);
+        } else if (StaffSpellConfig.SORGANEIL.equals(slot.id())) {
+            Sorganeil.cast(server, hand);
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

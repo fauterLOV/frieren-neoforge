@@ -27,6 +27,8 @@ public final class StaffSpellConfig {
     public static final String ZOLTRAAK = "frierenvoid:zoltraak";
     public static final String DEFENSE = "frierenvoid:defense";
     public static final String FLOWERS = "frieren:flower_field";
+    public static final String MIKHEIT = "frieren:mikheit";
+    public static final String SORGANEIL = "frieren:sorganeil";
 
     public record Slot(String id, int level, String name) {
         public String label() {
@@ -84,6 +86,12 @@ public final class StaffSpellConfig {
             }
             if (config.spells.stream().noneMatch(slot -> FLOWERS.equals(slot.id()))) {
                 config.spells.add(flowerSlot());
+            }
+            if (config.spells.stream().noneMatch(slot -> MIKHEIT.equals(slot.id()))) {
+                config.spells.add(mikheitSlot());
+            }
+            if (config.spells.stream().noneMatch(slot -> SORGANEIL.equals(slot.id()))) {
+                config.spells.add(sorganeilSlot());
             }
 
         } catch (Exception e) {
@@ -165,6 +173,10 @@ public final class StaffSpellConfig {
 
     private static Slot flowerSlot() { return new Slot(FLOWERS, 1, "Цветочное поле"); }
 
+    private static Slot mikheitSlot() { return new Slot(MIKHEIT, 1, "Микхайт"); }
+
+    private static Slot sorganeilSlot() { return new Slot(SORGANEIL, 1, "Сорганель"); }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -186,6 +198,8 @@ public final class StaffSpellConfig {
         c.spells.add(new Slot("irons_spellbooks:magic_missile", 1, "Магическая стрела"));
         c.spells.add(new Slot("irons_spellbooks:heal", 1, "Лечение"));
         c.spells.add(flowerSlot());
+        c.spells.add(mikheitSlot());
+        c.spells.add(sorganeilSlot());
         return c;
     }
 

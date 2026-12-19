@@ -1,24 +1,125 @@
 {
 	quest.3AE9FE47B5B19612.title: "The Forge"
-	quest.3AE9FE47B5B19612.quest_desc: ["Craft an anvil, a hammer and start forging weapons."]
+	quest.3AE9FE47B5B19612.quest_desc: [
+		"V. Forge & Combat — choosing weapons, defence and Better Combat practice. Weapon branches can be studied in parallel; owning a weapon does not verify combat mastery."
+		""
+		"Good weapons begin with careful work and an informed choice."
+		"Goal: set up a crafting table and anvil, prepare iron and inspect the available weapon recipes."
+		"The anvil handles repairs and item work; most blades here use their mods' crafting recipes, not a nonexistent universal forging hammer."
+		"Build the workspace somewhere safe and lit. This is manual: the book does not detect the placed blocks. Continue with one weapon branch or explore several."
+		""
+		"Before starting: no earlier quests required."
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 20 experience points (not levels). Claim it in the quest card."
+	]
 	quest.EEBCD3B821B978BC.title: "Simply Swords"
-	quest.EEBCD3B821B978BC.quest_desc: ["Forge an iron longsword from Simply Swords."]
+	quest.EEBCD3B821B978BC.quest_desc: [
+		"A comfortable blade is more useful than a rare one you cannot handle."
+		"Goal: obtain the Simply Swords iron longsword, specifically iron_longsword rather than another mod's similar sword."
+		"Check the installed version's recipe and craft it. After detection, practise single attacks and Better Combat spacing in a safe area."
+		"You keep the item. This task does not require a boss kill; movement and reach depend on weapon attributes and pack settings."
+		""
+		"Before starting: The Forge"
+		"Automatic: hold 1 × simplyswords:iron_longsword in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 50 experience points (not levels). Claim it in the quest card."
+	]
 	quest.A9880F767FFC69DE.title: "Katana"
-	quest.A9880F767FFC69DE.quest_desc: ["Forge a katana — a fast blade with wide swings."]
+	quest.A9880F767FFC69DE.quest_desc: [
+		"Precision begins with control rather than endless swinging."
+		"Goal: obtain a Simply Swords iron katana. Check the item name and mod in its tooltip."
+		"Inspect the recipe, craft the blade and, after detection, try its attack sequence in a clear practice area. Keep allies outside your attack zone."
+		"The task verifies ownership, not hits or attack speed. It is neither a test of Japanese swordsmanship nor a claim about the Frieren characters' canonical weapons."
+		""
+		"Before starting: Simply Swords"
+		"Automatic: hold 1 × simplyswords:iron_katana in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 70 experience points (not levels). Claim it in the quest card."
+	]
 	quest.793F6D6A2B74AFD5.title: "Scythe"
-	quest.793F6D6A2B74AFD5.quest_desc: ["Forge a scythe for sweeping circular attacks."]
-	quest.B0B2A67E4515C90F.title: "Runic Table"
-	quest.B0B2A67E4515C90F.quest_desc: ["Craft a runic tablet and unlock runic weapons."]
+	quest.793F6D6A2B74AFD5.quest_desc: [
+		"A broad weapon needs space and care for those nearby."
+		"Goal: obtain the Simply Swords iron scythe using the installed version's recipe."
+		"Test attack paths and spacing in an empty area, not among villagers or tamed creatures."
+		"This is a separate item branch, not a mandatory katana replacement. Detection checks the scythe in your inventory, not attack area or victories."
+		""
+		"Before starting: Simply Swords"
+		"Automatic: hold 1 × simplyswords:iron_scythe in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 70 experience points (not levels). Claim it in the quest card."
+	]
+	quest.B0B2A67E4515C90F.title: "Runic Tablet"
+	quest.B0B2A67E4515C90F.quest_desc: [
+		"A rare discovery begins research rather than granting mastery."
+		"Goal: obtain the Simply Swords runic tablet. It is the runic_tablet item, not a runic crafting table."
+		"Check acquisition and uses in the installed version's guide or recipe viewer. A normal crafting recipe is not promised; loot or other mod mechanics may provide it."
+		"Wait for detection before spending the tablet. This quest verifies the material, not a completed runic weapon."
+		""
+		"Before starting: Katana"
+		"Automatic: hold 1 × simplyswords:runic_tablet in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 150 experience points (not levels). Claim it in the quest card."
+	]
 	quest.E4259B35BC752B50.title: "Epic Knights"
-	quest.E4259B35BC752B50.quest_desc: ["Forge an iron kite shield from Epic Knights."]
+	quest.E4259B35BC752B50.quest_desc: [
+		"Defence matters as much as a sharp blade."
+		"Goal: obtain the Epic Knights iron kite shield, iron_kiteshield."
+		"Check its recipe and compatibility with your chosen weapon. After detection, try blocking in a controlled situation and compare mobility."
+		"The task does not measure blocked damage or promise every shield works with every two-handed weapon. Keep an escape route."
+		""
+		"Before starting: The Forge"
+		"Automatic: hold 1 × magistuarmory:iron_kiteshield in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 60 experience points (not levels). Claim it in the quest card."
+	]
 	quest.F727C7044CCCFEA1.title: "Claymore"
-	quest.F727C7044CCCFEA1.quest_desc: ["Forge a two-handed claymore."]
+	quest.F727C7044CCCFEA1.quest_desc: [
+		"A long blade takes time to learn."
+		"Goal: obtain the Epic Knights iron claymore, iron_claymore."
+		"Check its recipe, free the offhand if necessary and practise spacing until you understand the attack cycle. Attributes and behaviour depend on weapon configuration."
+		"Detection checks the item, not a two-handed stance or victory. Prepare balanced equipment for the next challenge rather than damage alone."
+		""
+		"Before starting: Epic Knights"
+		"Automatic: hold 1 × magistuarmory:iron_claymore in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 80 experience points (not levels). Claim it in the quest card."
+	]
 	quest.4624A4628304D1BE.title: "Spartan Weaponry"
-	quest.4624A4628304D1BE.quest_desc: ["Forge an iron saber from Spartan Weaponry Reborn."]
+	quest.4624A4628304D1BE.quest_desc: [
+		"Different weapon traditions encourage different habits."
+		"Goal: obtain the Spartan Weaponry Reborn iron saber, iron_saber."
+		"Check the mod tooltip and use its own recipe; a similarly named item from another mod does not count. Compare its rhythm with a familiar blade."
+		"This branch is optional for magic and colonies. The task detects the item rather than a completed attack sequence."
+		""
+		"Before starting: The Forge"
+		"Automatic: hold 1 × spartanweaponry:iron_saber in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 60 experience points (not levels). Claim it in the quest card."
+	]
 	quest.D0CCE0F7E84A6F8F.title: "Spear"
-	quest.D0CCE0F7E84A6F8F.quest_desc: ["Forge an iron spear with extended reach."]
+	quest.D0CCE0F7E84A6F8F.quest_desc: [
+		"Distance can be defence if you remember the space behind you."
+		"Goal: obtain the Spartan Weaponry Reborn iron spear, iron_spear."
+		"Inspect the recipe and attribute tooltip. Try its effective distance in a clear area; not every modded spear has the same reach."
+		"The item task does not measure hit distance. Hunting neutral animals or dragons is not required."
+		""
+		"Before starting: Spartan Weaponry"
+		"Automatic: hold 1 × spartanweaponry:iron_spear in your inventory; it is not consumed. Allow a few seconds for detection."
+		"Reward: 70 experience points (not levels). Claim it in the quest card."
+	]
 	quest.2B92413DA86EAB26.title: "Combat Stance"
-	quest.2B92413DA86EAB26.quest_desc: ["Defeat a boss in melee with Better Combat (two-handed grip, combos)."]
+	quest.2B92413DA86EAB26.quest_desc: [
+		"Knowing when to retreat is part of a fighting stance."
+		"Goal: defeat one chosen modded boss mainly in melee using a Better Combat-compatible weapon."
+		"Practise combos and spacing first. Healing, armour and retreat are allowed; the fight should not sacrifice allies or damage the team's arena."
+		"This is manual: the game does not verify combat style, two-handed grip or damage share. It is an optional challenge; an ordinary mob is not a boss substitute."
+		""
+		"Before starting: Claymore"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 150 experience points (not levels). Claim it in the quest card."
+	]
 	quest.3CAE85521AF6FF52.title: "Blade Master"
-	quest.3CAE85521AF6FF52.quest_desc: ["Win 25 fights with a saber or katana. (Future: kill counter by weapon type.)"]
+	quest.3CAE85521AF6FF52.quest_desc: [
+		"Mastery grows through repetition and learning from mistakes."
+		"Goal: after beginning this practice, win 25 fights against hostile creatures with a saber or katana, keeping your own tally."
+		"Ordinary dangerous encounters count; bosses are optional. Do not count neutral animals, villagers, allies, pets or trapped defenceless creatures."
+		"There is no weapon-specific counter: mark manually after 25 wins, not from your lifetime total kills. The reward is experience, not a hidden attribute upgrade."
+		""
+		"Before starting: Katana"
+		"Manual checkmark: the game does not verify this action. Click the task icon yourself after completing it."
+		"Reward: 150 experience points (not levels). Claim it in the quest card."
+	]
 }

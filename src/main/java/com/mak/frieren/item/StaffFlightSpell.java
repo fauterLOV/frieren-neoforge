@@ -57,6 +57,10 @@ public final class StaffFlightSpell {
     }
 
     static void toggle(ServerPlayer player) {
+        if (Sorganeil.isBound(player)) {
+            player.displayClientMessage(Component.translatable("frieren.sorganeil.bound"), true);
+            return;
+        }
         if (active(player)) {
             stop(player);
             player.displayClientMessage(Component.translatable("frieren.flight.disabled"), true);

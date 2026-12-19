@@ -1,5 +1,6 @@
 {
- "pack": "Frieren NeoForge 1.21.1 — fantasy pack",
+ "pack": "Frieren The Last Journey",
+ "pack_name_ru": "Провожающая в последний путь Фрирен",
  "minecraft": "1.21.1",
  "neoforge": "21.1.268",
  "generated": "2026-12-15",
@@ -179,7 +180,8 @@
    "url": "https://cdn.modrinth.com/data/1kcHy4de/versions/ttcWWp3r/born_in_chaos_%5BNeoforge%5D_1.21.1_1.7.6.jar",
    "file": "born_in_chaos_[Neoforge]_1.21.1_1.7.6.jar",
    "size": 11842184,
-   "sha512": "69310fffb1d60f27c75ece2bf2f6feb06f9b364cd772917544fad06cacf24b195f838c6fc3807ca8d5ae84675fb08db59179ced4d18de71b9b7d8ddabe4b0fe7"
+   "sha512": "69310fffb1d60f27c75ece2bf2f6feb06f9b364cd772917544fad06cacf24b195f838c6fc3807ca8d5ae84675fb08db59179ced4d18de71b9b7d8ddabe4b0fe7",
+   "patched_sha512": "5c571b20d704d64b716a5dd4755eb6d129b31bc57fac279a4f873d1a9402bbaab958dca1c0efc57b1dab41cd0e2e3e6c31d0bd6e049772d503672c0224a46a51"
   },
   {
    "id": "ct-overhaul-village",
@@ -334,7 +336,8 @@
    "url": "https://cdn.modrinth.com/data/DUx05jFK/versions/k5zQJ1Hr/Dragon%20Mounts%20Remastered-1.21.1-1.9.2.jar",
    "file": "Dragon Mounts Remastered-1.21.1-1.9.2.jar",
    "size": 1308509,
-   "sha512": "90bd999d0378d24312a13bc0f44c45f9d756c5637684ddde688f0ba5ee5724f654eca11c19098c0b61b83374b88f9804283d10a3a38a5e36bfc91540f6b5c079"
+   "sha512": "90bd999d0378d24312a13bc0f44c45f9d756c5637684ddde688f0ba5ee5724f654eca11c19098c0b61b83374b88f9804283d10a3a38a5e36bfc91540f6b5c079",
+   "patched_sha512": "73c2fc3008b3b0c0bdc7ade300d5758396166abfb9055fd58ba526ed7a323a9340cd82a7e49736abdc4c9654828dd90c452c4ae4c471245d18ce98043e213255"
   },
   {
    "id": "dynamic-fps",
@@ -987,7 +990,8 @@
    "url": "https://cdn.modrinth.com/data/BFbX9xcm/versions/xgAXTl17/mowziesmobs-1.21.1-1.8.2.jar",
    "file": "mowziesmobs-1.21.1-1.8.2.jar",
    "size": 36042925,
-   "sha512": "ab10d2f759df613d5094bac26c5a8bbe144786699018f7e4ae027fc4a86632aa7f96206f2c8be9970338eadef42539614a19b41d0d70b6216c3ed1c4c4421f0a"
+   "sha512": "ab10d2f759df613d5094bac26c5a8bbe144786699018f7e4ae027fc4a86632aa7f96206f2c8be9970338eadef42539614a19b41d0d70b6216c3ed1c4c4421f0a",
+   "patched_sha512": "552013b002b3ae4b8f0bc2e78c0df95ec2b5443941e8446c9cfc5333613465c439b59fb6b923d8d8b57acc6c3d8df4f35ae634123240054a778d24ebba301ae4"
   },
   {
    "id": "moogs-voyager-structures",

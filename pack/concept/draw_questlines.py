@@ -329,7 +329,7 @@ def q3():
 
 
 if __name__ == "__main__":
-    for fn, img in [("questline_frieren.png", q1()), ("questline_world.png", q2()), ("questline_forge.png", q3())]:
-        p = os.path.join(OUT, fn)
-        img.save(p, optimize=True)
-        print("saved", p, img.size)
+    # Current previews must use the same graph/layout as the installed SNBT.
+    # Legacy diagram helpers above are retained, but no longer generate the published preview.
+    import runpy
+    runpy.run_path(os.path.join(HERE, "..", "tools", "build_quest_journal.py"), run_name="__main__")

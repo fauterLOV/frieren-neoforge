@@ -95,6 +95,10 @@ public final class FlowerField {
     static void cast(ServerPlayer player, int level) {
         int lv = FlowerFieldItem.clampLevel(level);
         if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || FrierenEvents.isDowned(player.getUUID())) return;
+        if (Sorganeil.isBound(player)) {
+            player.displayClientMessage(Component.translatable("frieren.sorganeil.bound"), true);
+            return;
+        }
         if (ACTIVE.containsKey(player)) {
             player.displayClientMessage(Component.literal("Цветочное поле ещё восстанавливается"),true);
             return;

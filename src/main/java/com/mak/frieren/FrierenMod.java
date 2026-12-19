@@ -27,6 +27,8 @@ public class FrierenMod {
         FrierenItems.ITEMS.register(modBus);
         FrierenItems.TABS.register(modBus);
         com.mak.frieren.item.FrierenComponents.COMPONENTS.register(modBus);
+        com.mak.frieren.effect.FrierenEffects.EFFECTS.register(modBus);
+        com.mak.frieren.compat.Compat.registerIronHooks();
         modBus.addListener(com.mak.frieren.network.StaffShotPayload::register);
         modBus.addListener(com.mak.frieren.network.StaffTeleportPayload::register);
 

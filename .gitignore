@@ -19,6 +19,8 @@
 *.out
 *.log
 *.class
+__pycache__/
+*.pyc
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 *.zip
