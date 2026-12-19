@@ -32,6 +32,7 @@
   "frieren.mikheit.cooldown": "Микхайт ещё не готов: %s с",
   "item.frieren.sorganeil": "Сорганель",
   "item.frieren.sorganeil.tooltip.use": "ПКМ по существу, пока оно целиком в поле зрения — сковать; повторное нажатие отпускает",
+  "item.frieren.sorganeil.tooltip.staff": "Работает и без свитка: /frieren staff sorganeil, затем ПКМ посохом",
   "item.frieren.sorganeil.tooltip.view": "Дальность: %s блоков · держит до %s с, пока цель целиком в кадре",
   "item.frieren.sorganeil.tooltip.mana": "В выживании с Iron's Spells: %s маны",
   "item.frieren.sorganeil.tooltip.cooldown": "Перезарядка: %s с",

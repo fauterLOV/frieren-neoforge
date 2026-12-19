@@ -31,6 +31,7 @@ public class FrierenMod {
         com.mak.frieren.compat.Compat.registerIronHooks();
         modBus.addListener(com.mak.frieren.network.StaffShotPayload::register);
         modBus.addListener(com.mak.frieren.network.StaffTeleportPayload::register);
+        modBus.addListener(com.mak.frieren.network.SorganeilSyncPayload::register);
 
         container.registerConfig(ModConfig.Type.COMMON, FrierenConfig.SPEC);
 

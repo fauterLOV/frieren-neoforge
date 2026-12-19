@@ -70,7 +70,9 @@ public final class StaffSpellConfig {
                     || ResourceLocation.tryParse(slot.id()) == null || slot.level() < 1 || slot.level() > 100);
             if (config.spells.isEmpty()) config.spells = defaults().spells;
             if (config.selected < 0 || config.selected >= config.spells.size()) config.selected = 0;
-            // Supply the built-in slot to older packs without rewriting their JSON on use.
+            boolean migrated = false;
+            // Supply the built-in slot to older packs; the migrated list is written
+            // back below, so the staff's JSON shows the same slots the game uses.
             if (config.spells.stream().noneMatch(slot -> StaffFlightSpell.isSpell(slot.id()))) {
                 int insertAt = 1;
                 for (int i = 0; i < config.spells.size(); i++) {
@@ -78,21 +80,27 @@ public final class StaffSpellConfig {
                 }
                 config.spells.add(insertAt, flightSlot());
                 if (config.selected >= insertAt) config.selected++;
+                migrated = true;
             }
             // Old and customized spell lists may predate the barrier. Append it
             // without renumbering saved slots or replacing a custom spell level.
             if (config.spells.stream().noneMatch(slot -> DEFENSE.equals(slot.id()))) {
                 config.spells.add(defenseSlot());
+                migrated = true;
             }
             if (config.spells.stream().noneMatch(slot -> FLOWERS.equals(slot.id()))) {
                 config.spells.add(flowerSlot());
+                migrated = true;
             }
             if (config.spells.stream().noneMatch(slot -> MIKHEIT.equals(slot.id()))) {
                 config.spells.add(mikheitSlot());
+                migrated = true;
             }
             if (config.spells.stream().noneMatch(slot -> SORGANEIL.equals(slot.id()))) {
                 config.spells.add(sorganeilSlot());
+                migrated = true;
             }
+            if (migrated) save();
 
         } catch (Exception e) {
             FrierenMod.LOG.warn("Could not read staff spells, using defaults", e);

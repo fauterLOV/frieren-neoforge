@@ -4,6 +4,7 @@ import com.mak.frieren.FrierenMod;
 import com.mak.frieren.compat.Compat;
 import com.mak.frieren.effect.FrierenEffects;
 import com.mak.frieren.event.FrierenEvents;
+import com.mak.frieren.network.SorganeilSyncPayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -135,6 +136,9 @@ public final class Sorganeil {
         BY_CASTER.put(bind.caster, bind);
         BY_TARGET.put(bind.target, bind);
         hold(level, target, bind);
+        // Mob effects are not synced to clients in 1.21, so the loops are driven by this marker.
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
+                new SorganeilSyncPayload(target.getId(), true));
         startEffects(level, target);
         caster.displayClientMessage(Component.translatable("frieren.sorganeil.bound_target",
                 target.getDisplayName()), true);
@@ -287,6 +291,8 @@ public final class Sorganeil {
         IMMUNE_UNTIL.put(bind.target, level.getGameTime() + IMMUNITY_TICKS);
         Entity entity = level.getEntity(bind.target);
         if (entity instanceof LivingEntity living) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(living,
+                    new SorganeilSyncPayload(living.getId(), false));
             if (living.getEffect(FrierenEffects.SORGANEIL) != null) living.removeEffect(FrierenEffects.SORGANEIL);
             level.playSound(null, living.getX(), living.getY() + living.getBbHeight() * 0.5, living.getZ(),
                     SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.55F, 1.35F);

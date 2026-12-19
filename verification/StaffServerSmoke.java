@@ -513,7 +513,68 @@ public final class StaffServerSmoke {
             check(!com.mak.frieren.item.Sorganeil.isBound(t7) && c7Magic.getMana() == 100F, "target outside the view cone is ignored");
             c7.discard(); t7.discard();
 
-            FrierenMod.LOG.info("SORGANEIL_PASS: bind, hold, movement lock, cast interrupt, 4 break rules, immunity, cooldown and duration");
+            // --- 7. the staff slot casts Sorganeil without any scroll in hand
+            var c8 = probe(world, "sorg-c8"); casters.add(c8);
+            var t8 = probe(world, "sorg-t8"); targets.add(t8);
+            place(c8, casterSpot, targetSpot);
+            place(t8, targetSpot, null);
+            c8.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            // An old five-spell config (the shipped instance) must migrate to include Sorganeil.
+            try {
+                java.nio.file.Files.writeString(com.mak.frieren.config.StaffSpellConfig.path(),
+                        "{\"enabled\":true,\"selected\":0,\"spells\":["
+                                + "{\"id\":\"frierenvoid:zoltraak\",\"level\":1,\"name\":\"Z\"},"
+                                + "{\"id\":\"frierenvoid:defense\",\"level\":1,\"name\":\"D\"},"
+                                + "{\"id\":\"irons_spellbooks:fireball\",\"level\":1,\"name\":\"F\"},"
+                                + "{\"id\":\"irons_spellbooks:magic_missile\",\"level\":1,\"name\":\"M\"},"
+                                + "{\"id\":\"irons_spellbooks:heal\",\"level\":1,\"name\":\"H\"}]}");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            com.mak.frieren.config.StaffSpellConfig.reload();
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 9,
+                    "old config migrates to 9 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            try {
+                check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
+                        "migrated staff list is written back to disk");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var slots = StaffSpellConfig.spells();
+            int sorganeilSlot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.SORGANEIL.equals(slots.get(i).id())) sorganeilSlot = i;
+            check(sorganeilSlot >= 0, "sorganeil slot in the staff list");
+            var cmdSource = server.createCommandSourceStack().withEntity(c8).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff sorganeil");
+            check(StaffSpellConfig.current(c8) != null && StaffSpellConfig.SORGANEIL.equals(StaffSpellConfig.current(c8).id()),
+                    "current staff slot is sorganeil after the command: " + StaffSpellConfig.current(c8));
+            MagicData.getPlayerMagicData(c8).setMana(100F);
+            c8.getMainHandItem().use(world, c8, InteractionHand.MAIN_HAND);
+            c8.stopUsingItem();
+            check(com.mak.frieren.item.Sorganeil.isBound(t8), "staff right-click casts Sorganeil");
+            check(MagicData.getPlayerMagicData(c8).getMana() == 55F, "staff cast spends 45 mana");
+            c8.discard(); t8.discard();
+
+            // --- 8. a mob target is bound and carries the effect (the visual reads it server-side)
+            var c9 = probe(world, "sorg-c9"); casters.add(c9);
+            place(c9, casterSpot, targetSpot);
+            var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+            zombie.setPos(targetSpot.x, targetSpot.y, targetSpot.z);
+            zombie.setNoAi(true);
+            check(world.addFreshEntity(zombie), "zombie placed");
+            MagicData.getPlayerMagicData(c9).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(c9, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(zombie) && zombie.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL),
+                    "mob target bound with the effect");
+            com.mak.frieren.item.Sorganeil.tick(server);
+            check(com.mak.frieren.item.Sorganeil.isBound(zombie) && zombie.getDeltaMovement().lengthSqr() < 1.0E-8,
+                    "mob stays bound and still");
+            com.mak.frieren.item.Sorganeil.cast(c9, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(zombie), "mob released on second press");
+            zombie.discard();
+            c9.discard();
+
+            FrierenMod.LOG.info("SORGANEIL_PASS: bind, hold, movement lock, cast interrupt, 4 break rules, immunity, cooldown, duration, staff cast and mob target");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("SORGANEIL_FAIL", failure);
             throw failure;

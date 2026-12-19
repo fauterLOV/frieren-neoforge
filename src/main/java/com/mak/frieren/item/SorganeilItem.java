@@ -34,6 +34,7 @@ public final class SorganeilItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.use"));
+        tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.view", Sorganeil.RANGE, Sorganeil.MAX_TICKS / 20));
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.mana", (int) Sorganeil.MANA));
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.cooldown", Sorganeil.COOLDOWN_TICKS / 20));

@@ -32,6 +32,7 @@
   "frieren.mikheit.cooldown": "Mikheit is not ready yet: %s s",
   "item.frieren.sorganeil": "Sorganeil",
   "item.frieren.sorganeil.tooltip.use": "Right-click a creature whose whole body is in view to bind it; press again to release",
+  "item.frieren.sorganeil.tooltip.staff": "Works without the scroll too: /frieren staff sorganeil, then right-click with the staff",
   "item.frieren.sorganeil.tooltip.view": "Range: %s blocks · held up to %s s while the target stays in full view",
   "item.frieren.sorganeil.tooltip.mana": "In survival with Iron's Spells: %s mana",
   "item.frieren.sorganeil.tooltip.cooldown": "Cooldown: %s s",

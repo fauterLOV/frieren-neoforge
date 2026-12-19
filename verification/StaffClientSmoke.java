@@ -148,8 +148,11 @@ public final class StaffClientSmoke {
     private static float reachX, reachZ;
     private static float playerAxisError;
     private static int groundViews, flightViews;
-    private static boolean sorganeilProbe;
-    private static int sorganeilFrames;
+    private static int sorganeilStaffStage;
+    private static int sorganeilStaffWait;
+    private static volatile boolean sorganeilStaffBound;
+    private static volatile int sorganeilMobId = -1;
+    private static volatile String sorganeilStaffInfo = "";
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -809,19 +812,6 @@ public final class StaffClientSmoke {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (RUN != null && !finished && sorganeilProbe && ++sorganeilFrames > 12) {
-            // Sorganeil loops: the effect is applied client-side to the companion in scrolls(),
-            // so the ribbon pass has a target without touching server state.
-            if (com.mak.frieren.client.SorganeilVisuals.ringsDrawn > 0) {
-                FrierenMod.LOG.info("SORGANEIL_VISUAL_PASS: {} ribbon loops on {} bound target(s)",
-                        com.mak.frieren.client.SorganeilVisuals.ringsDrawn,
-                        com.mak.frieren.client.SorganeilVisuals.targetsDrawn);
-                sorganeilProbe = false;
-            } else if (sorganeilFrames > 240) {
-                FrierenMod.LOG.error("SORGANEIL_VISUAL_FAIL: ribbons never rendered");
-                sorganeilProbe = false;
-            }
-        }
         if (RUN == null || finished || pending != null || extraFrame != null) return;
         Minecraft mc = Minecraft.getInstance();
         try {
@@ -1158,6 +1148,10 @@ public final class StaffClientSmoke {
                     var uuid = mc.player.getUUID();
                     server.execute(() -> server.getPlayerList().getPlayer(uuid).setGameMode(GameType.CREATIVE));
                 } else if (mc.player.isCreative()) {
+                    if (sorganeilStaffStage < 5) {
+                        sorganeilStaffProbe(mc);
+                        return;
+                    }
                     scrolls(mc);
                     pending = "scrolls";
                 }
@@ -1256,6 +1250,83 @@ public final class StaffClientSmoke {
         } catch (Throwable t) { fail(mc, t); }
     }
 
+    /**
+     * Real client input path for a staff slot spell: the server selects the Sorganeil
+     * slot on the real player and hands them a staff, the client aims at the companion
+     * and calls the same useItem() the right-click calls, which sends ServerboundUseItemPacket.
+     */
+    private static void sorganeilStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (sorganeilStaffStage) {
+            case 0 -> {
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 2.5, 0, flat.z * 2.5);
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.SORGANEIL.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        var pos = net.minecraft.core.BlockPos.containing(at.x, spot.y, at.z);
+                        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+                        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        zombie.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                        zombie.setNoAi(true);
+                        level.addFreshEntity(zombie);
+                        sorganeilMobId = zombie.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                sorganeilStaffStage = 1;
+            }
+            case 1 -> sorganeilStaffStage = 2; // one tick for the hand and slot to reach the client
+            case 2 -> {
+                if (mc.level.getEntity(sorganeilMobId) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                sorganeilStaffStage = 3;
+            }
+            case 3 -> {
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = server.overworld().getEntity(sorganeilMobId);
+                        sorganeilStaffBound = mob != null && com.mak.frieren.item.Sorganeil.isBound(mob);
+                        sorganeilStaffInfo = "mob=" + (mob != null) + " dist=" + (mob == null ? -1 : sp.distanceTo(mob))
+                                + " fullView=" + (mob instanceof net.minecraft.world.entity.LivingEntity le
+                                        && com.mak.frieren.item.Sorganeil.fullView(sp, le, server.overworld()))
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " hand=" + sp.getMainHandItem().getItem();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                sorganeilStaffStage = 4;
+                sorganeilStaffWait = 0;
+            }
+            case 4 -> {
+                if (++sorganeilStaffWait < 8) return;
+                boolean marked = sorganeilMobId >= 0 && com.mak.frieren.client.SorganeilVisuals.isMarked(sorganeilMobId);
+                FrierenMod.LOG.info("SORGANEIL_STAFF_PASS: staff slot cast bound={} mob visual marked={} rings={} {}",
+                        sorganeilStaffBound, marked, com.mak.frieren.client.SorganeilVisuals.ringsDrawn, sorganeilStaffInfo);
+                if (!sorganeilStaffBound) throw new AssertionError("staff right-click did not bind the mob: " + sorganeilStaffInfo);
+                if (!marked) throw new AssertionError("bound mob has no Sorganeil visual marker: " + sorganeilStaffInfo);
+                sorganeilStaffStage = 5;
+            }
+            default -> { }
+        }
+    }
+
     private static void scrolls(Minecraft mc) throws ReflectiveOperationException {
         var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
                 mc.level.enabledFeatures(), false);
@@ -1301,12 +1372,6 @@ public final class StaffClientSmoke {
             scrolls++;
         }
         if (scrolls < 1 || own < 1) throw new AssertionError("missing scrolls or own spell icons: " + row);
-        if (!sorganeilProbe && mc.level != null && mc.level.getEntity(actorId) instanceof FrierenEntity mage) {
-            mage.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    com.mak.frieren.effect.FrierenEffects.SORGANEIL, 140, 0, false, false, true));
-            sorganeilProbe = true;
-            sorganeilFrames = 0;
-        }
         FrierenMod.LOG.info("SCROLLS_PASS: {} addon scrolls with Ender school model, {} own spell icons baked", scrolls, own);
     }
 

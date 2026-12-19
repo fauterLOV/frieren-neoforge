@@ -46,7 +46,37 @@ public final class SorganeilVisuals {
     public static int ringsDrawn;
     public static int targetsDrawn;
 
+    /**
+     * Entities the server told us are bound, with an expiry tick as a safety net.
+     * Mob effects never reach the client in 1.21 (only players get the effect
+     * packet), so the packet from Sorganeil is what makes mobs show the loops.
+     */
+    private static final java.util.Map<Integer, Long> MARKED = new java.util.HashMap<>();
+    private static final long MARK_TTL = 160L;
+
     private SorganeilVisuals() {}
+
+    public static void setBound(int entityId, boolean bound) {
+        if (!bound) {
+            MARKED.remove(entityId);
+            return;
+        }
+        var level = Minecraft.getInstance().level;
+        long now = level == null ? 0L : level.getGameTime();
+        MARKED.put(entityId, now + MARK_TTL);
+    }
+
+    public static boolean isMarked(int entityId) {
+        Long until = MARKED.get(entityId);
+        if (until == null) return false;
+        var level = Minecraft.getInstance().level;
+        long now = level == null ? 0L : level.getGameTime();
+        if (until < now) {
+            MARKED.remove(entityId);
+            return false;
+        }
+        return true;
+    }
 
     @SubscribeEvent
     public static void onStage(RenderLevelStageEvent event) {
@@ -54,9 +84,13 @@ public final class SorganeilVisuals {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
+        long now = mc.level.getGameTime();
+        if (!MARKED.isEmpty()) MARKED.values().removeIf(until -> until < now);
+
         List<LivingEntity> bound = null;
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (entity instanceof LivingEntity living && living.hasEffect(FrierenEffects.SORGANEIL)) {
+            if (entity instanceof LivingEntity living
+                    && (MARKED.containsKey(entity.getId()) || living.hasEffect(FrierenEffects.SORGANEIL))) {
                 if (bound == null) bound = new ArrayList<>();
                 bound.add(living);
             }
