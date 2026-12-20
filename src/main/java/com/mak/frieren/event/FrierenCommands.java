@@ -83,6 +83,8 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectSharpWire(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.SharpWire.MAX_LEVEL))
                                         .executes(ctx -> selectSharpWire(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("identify_poison")
+                                .executes(FrierenCommands::selectIdentifyPoison))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -234,6 +236,22 @@ public final class FrierenCommands {
                         + " · подвешивание " + com.mak.frieren.item.SharpWire.durationSeconds(lv) + " с"
                         + " · подъём " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.SharpWire.lift(lv)) + " бл."
                         + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.totalDamage(lv))
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectIdentifyPoison(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.IDENTIFY_POISON.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                ctx.getSource().sendSuccess(() -> Component.literal("Определение яда · мана "
+                        + (int) com.mak.frieren.item.IdentifyPoison.MANA
+                        + " · КД " + com.mak.frieren.item.IdentifyPoison.COOLDOWN_TICKS / 20 + " с"
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.IdentifyPoison.RANGE) + " бл."
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

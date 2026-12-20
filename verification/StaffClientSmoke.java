@@ -211,6 +211,14 @@ public final class StaffClientSmoke {
     private static int sharpWireWiresBefore;
     private static int sharpWireCoilsBefore;
     private static int sharpWireGlintsBefore;
+    private static int identifyPoisonStage;
+    private static int identifyPoisonWait;
+    private static volatile int identifyPoisonMob = -1;
+    private static volatile boolean identifyPoisonLabeled;
+    private static volatile String identifyPoisonInfo = "";
+    private static int identifyPoisonGlowsBefore;
+    private static int identifyPoisonRingsBefore;
+    private static int identifyPoisonSparksBefore;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1269,6 +1277,10 @@ public final class StaffClientSmoke {
                         sharpWireStaffProbe(mc);
                         return;
                     }
+                    if (identifyPoisonStage < 6) {
+                        identifyPoisonStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -1957,6 +1969,110 @@ public final class StaffClientSmoke {
         }
     }
 
+    /** Staff slot casts Identify Poison on a poisoned zombie four blocks ahead; the client must draw the cyan reading glow. */
+    private static void identifyPoisonStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (identifyPoisonStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 4.0, 0, flat.z * 4.0);
+                identifyPoisonGlowsBefore = com.mak.frieren.client.IdentifyPoisonVisuals.glowsDrawn;
+                identifyPoisonRingsBefore = com.mak.frieren.client.IdentifyPoisonVisuals.ringsDrawn;
+                identifyPoisonSparksBefore = com.mak.frieren.client.IdentifyPoisonVisuals.sparksDrawn;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.IDENTIFY_POISON.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        // Clear earlier reading labels so the frame shows only this cast's label.
+                        level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                sp.getBoundingBox().inflate(12),
+                                e -> e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG))
+                                .forEach(net.minecraft.world.entity.Entity::discard);
+                        // A creeper rather than a zombie: the undead cannot be poisoned.
+                        var mob = net.minecraft.world.entity.EntityType.CREEPER.create(level);
+                        mob.setPos(at.x, spot.y, at.z);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true); // stays on the aim line even on uneven spawn terrain
+                        level.addFreshEntity(mob);
+                        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.POISON, 400, 1));
+                        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.WEAKNESS, 600, 0));
+                        identifyPoisonMob = mob.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                identifyPoisonStage = 1;
+            }
+            case 1 -> identifyPoisonStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(identifyPoisonMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                identifyPoisonStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                identifyPoisonStage = 4;
+            }
+            case 4 -> {
+                if (++identifyPoisonWait < 4) return; // let the use packet reach the server
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = level.getEntity(identifyPoisonMob);
+                        if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                            int labels = level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                    le.getBoundingBox().inflate(3.0D),
+                                    e -> e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG)).size();
+                            identifyPoisonLabeled = labels > 0;
+                            identifyPoisonInfo = "mob=" + le.getType().toShortString()
+                                    + " labels=" + labels
+                                    + " poison=" + le.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                                    + " weakness=" + le.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)
+                                    + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                identifyPoisonStage = 5;
+                identifyPoisonWait = 0;
+            }
+            case 5 -> {
+                if (++identifyPoisonWait < 14) {
+                    if (identifyPoisonWait == 4) extraFrame = "identify-poison";
+                    return;
+                }
+                int glows = com.mak.frieren.client.IdentifyPoisonVisuals.glowsDrawn - identifyPoisonGlowsBefore;
+                int rings = com.mak.frieren.client.IdentifyPoisonVisuals.ringsDrawn - identifyPoisonRingsBefore;
+                int sparks = com.mak.frieren.client.IdentifyPoisonVisuals.sparksDrawn - identifyPoisonSparksBefore;
+                boolean fx = glows > 0 && rings > 0 && sparks > 0 && com.mak.frieren.client.IdentifyPoisonVisuals.lastPoisoned;
+                FrierenMod.LOG.info("IDENTIFY_POISON_STAFF_PASS: staff slot reading labeled={} fx={} glows={} rings={} sparks={} lastPoisoned={} {}",
+                        identifyPoisonLabeled, fx, glows, rings, sparks,
+                        com.mak.frieren.client.IdentifyPoisonVisuals.lastPoisoned, identifyPoisonInfo);
+                if (!identifyPoisonLabeled) throw new AssertionError("identify poison label did not appear above the patient: " + identifyPoisonInfo);
+                if (!fx) throw new AssertionError("Identify Poison glow was not drawn as a venom reading: " + identifyPoisonInfo);
+                identifyPoisonStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** Staff slot casts Sharp Wire on a zombie four blocks ahead; the client must draw the wire the server hung. */
     private static void sharpWireStaffProbe(Minecraft mc) {
         var server = mc.getSingleplayerServer();
@@ -2237,6 +2353,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.SHARP_WIRE.get())) {
                 if (!sprite.toString().equals("frieren:item/sharp_wire"))
                     throw new AssertionError("sharp wire icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.IDENTIFY_POISON.get())) {
+                if (!sprite.toString().equals("frieren:item/identify_poison"))
+                    throw new AssertionError("identify poison icon not baked: " + sprite);
                 own++;
                 continue;
             }

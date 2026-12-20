@@ -43,6 +43,12 @@ inside the installed jar (never copied as-is):
     crisp lavender-white core with magenta-violet edges and a faint halo.
   * sharp_wire_glint.png - a small radial lavender-white four-point glint for
     the moment the wire tightens around its victim, from the same profile.
+  * identify_glow.png / identify_ring.png / identify_spark.png - the pale
+    cyan-blue diagnostic light of the poison-identification scene (episode 13):
+    a soft halo, a thin ripple ring and a small light droplet, all built from
+    the ``ray/ribbon_glow.png`` falloff.
+  * item/identify_poison.png - Iron's ``scroll.png`` with its rune lines
+    cleared to parchment and a cyan droplet stamped in the middle.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -68,13 +74,19 @@ except ImportError:  # pragma: no cover - dev helper
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEFAULT_OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "frieren", "textures", "entity")
+ITEM_OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "frieren", "textures", "item")
 DEFAULT_JAR = (r"E:\Frieren\04_Prism\PrismLauncher\instances\Frieren NeoForge 1.21.1"
                r"\.minecraft\mods\irons_spellbooks-1.21.1-3.16.4.jar")
 PREFIX = "assets/irons_spellbooks/textures/entity/"
+ITEM_PREFIX = "assets/irons_spellbooks/textures/item/"
 
 
 def load_iron(archive: zipfile.ZipFile, name: str) -> Image.Image:
     return Image.open(io.BytesIO(archive.read(PREFIX + name))).convert("RGBA")
+
+
+def load_iron_item(archive: zipfile.ZipFile, name: str) -> Image.Image:
+    return Image.open(io.BytesIO(archive.read(ITEM_PREFIX + name))).convert("RGBA")
 
 
 def glow_profile(ribbon: Image.Image) -> list[float]:
@@ -546,6 +558,112 @@ def make_sharp_wire_glint(profile, size=32):
     return img
 
 
+# Pale cyan-blue diagnostic light of the poison-identification scene (episode
+# 13): Frieren's outstretched hand glows soft blue around Stark's bitten arm.
+IDENTIFY_STOPS = [(0.0, (22, 92, 148)), (0.30, (52, 158, 226)), (0.58, (118, 208, 255)),
+                  (0.82, (196, 240, 255)), (1.0, (240, 252, 255))]
+
+
+def make_identify_glow(profile, size=64):
+    """Soft cyan halo from the ribbon_glow falloff (the blue hand-glow of ep 13)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            if a <= 0.004:
+                continue
+            col = mix((52, 158, 226), (118, 208, 255), min(1.0, a * 1.7))
+            col = mix(col, (236, 250, 255), max(0.0, (a - 0.55) / 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.15))))
+    return img
+
+
+def make_identify_ring(profile, size=64, radius=0.68, halfw=0.13):
+    """Thin cyan ripple ring: concentric ring_alpha falloff from ribbon_glow."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = ring_alpha(profile, r, radius, halfw)
+            if a <= 0.004:
+                continue
+            col = sample_stops(IDENTIFY_STOPS, a)
+            px[i, j] = (*col, int(round(255 * min(1.0, a))))
+    return img
+
+
+def make_identify_spark(profile, size=32):
+    """Small cyan-white droplet of light: round core from the ribbon_glow
+    falloff with a short vertical drip, echoing the pale droplets drifting in
+    the episode 13 glow."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            drop = max(0.0, 1.0 - abs(x) * 5.5) * max(0.0, 1.0 - abs(y + 0.18) * 1.05)
+            a = max(a * 0.95, 0.92 * drop)
+            if a <= 0.004:
+                continue
+            col = mix((66, 176, 238), (186, 236, 255), min(1.0, a * 1.6))
+            col = mix(col, (248, 254, 255), max(0.0, (a - 0.6) / 0.4))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.1))))
+    return img
+
+
+# Spell icons: Iron's scroll.png with its rune lines cleared to parchment and a
+# small emblem stamped in the middle, so every own scroll shares one silhouette.
+SCROLL_RUNE = {(0x42, 0x3c, 0x2d), (0x52, 0x4b, 0x39), (0x39, 0x33, 0x25)}
+
+
+def make_scroll_icon(scroll, emblem, palette, x0, y0):
+    """Iron's 16x16 scroll.png with rune pixels cleared to parchment and the
+    emblem rows stamped at (x0, y0). Palette maps each character to an RGB."""
+    img = scroll.copy()
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a > 0 and (r, g, b) in SCROLL_RUNE:
+                px[x, y] = (0xda, 0xd2, 0xbc, 255)
+    for row_i, row in enumerate(emblem):
+        for col_i, ch in enumerate(row):
+            if ch in palette:
+                px[x0 + col_i, y0 + row_i] = (*palette[ch], 255)
+    return img
+
+
+# Cyan droplet for Identify Poison (episode 13).
+IDENTIFY_ICON_PALETTE = {
+    "o": (0x1e, 0x4a, 0x70),
+    "c": (0x4c, 0xc8, 0xff),
+    "h": (0xd8, 0xf4, 0xff),
+}
+IDENTIFY_ICON_EMBLEM = [
+    "   o   ",
+    "  oco  ",
+    " ochco ",
+    " occco ",
+    " occco ",
+    "  ooo  ",
+]
+
+
+def make_identify_poison_icon(scroll):
+    return make_scroll_icon(scroll, IDENTIFY_ICON_EMBLEM, IDENTIFY_ICON_PALETTE, 5, 6)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -560,6 +678,7 @@ def main():
         riptide = load_iron(archive, "fire_riptide.png")
         acid_swirl = load_iron(archive, "acid_orb/acid_orb.png")
         swirls = [load_iron(archive, f"acid_orb/swirl_{k}.png") for k in range(11)]
+        scroll = load_iron_item(archive, "scroll.png")
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -578,11 +697,22 @@ def main():
         "diagnosis_glow.png": make_diagnosis_glow(profile),
         "sharp_wire_thread.png": make_sharp_wire_thread(profile),
         "sharp_wire_glint.png": make_sharp_wire_glint(profile),
+        "identify_glow.png": make_identify_glow(profile),
+        "identify_ring.png": make_identify_ring(profile),
+        "identify_spark.png": make_identify_spark(profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)
         image.save(path)
         print(f"{name}: {image.size[0]}x{image.size[1]} {os.path.getsize(path)} bytes")
+    os.makedirs(ITEM_OUT, exist_ok=True)
+    icons = {
+        "identify_poison.png": make_identify_poison_icon(scroll),
+    }
+    for name, image in icons.items():
+        path = os.path.join(ITEM_OUT, name)
+        image.save(path)
+        print(f"item/{name}: {image.size[0]}x{image.size[1]} {os.path.getsize(path)} bytes")
 
 
 if __name__ == "__main__":

@@ -59,6 +59,7 @@ public final class StaffServerSmoke {
             verifyDetox(event);
             verifyDiagnosis(event);
             verifySharpWire(event);
+            verifyIdentifyPoison(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -555,8 +556,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 15,
-                    "old config migrates to 15 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 16,
+                    "old config migrates to 16 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -1896,6 +1897,257 @@ public final class StaffServerSmoke {
 
     private static String labelText(net.minecraft.world.entity.Entity label) {
         return label.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getString("text");
+    }
+
+    /** Ids of the Mikheit-style labels already in the world, so a test can pick out the one its cast added. */
+    private static java.util.Set<Integer> labelIds(net.minecraft.server.level.ServerLevel world) {
+        var ids = new java.util.HashSet<Integer>();
+        for (var e : mikheitLabels(world)) ids.add(e.getId());
+        return ids;
+    }
+
+    /** Text of a freshly added label floating near the given spot, or an empty string. */
+    private static String newLabel(net.minecraft.server.level.ServerLevel world, java.util.Set<Integer> before, Vec3 pos) {
+        for (var e : mikheitLabels(world)) {
+            if (!before.contains(e.getId()) && e.distanceToSqr(pos) < 9.0) return labelText(e);
+        }
+        return "";
+    }
+
+    private static void verifyIdentifyPoison(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(164);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        var poison = net.minecraft.world.effect.MobEffects.POISON;
+        var wither = net.minecraft.world.effect.MobEffects.WITHER;
+        var weakness = net.minecraft.world.effect.MobEffects.WEAKNESS;
+        var regen = net.minecraft.world.effect.MobEffects.REGENERATION;
+        try {
+            var stack = new ItemStack(FrierenItems.IDENTIFY_POISON.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.identify_poison"), "identify poison item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.UNCOMMON, "identify poison rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.IDENTIFY_POISON.equals(s.id())), "identify poison staff slot");
+            check(com.mak.frieren.item.IdentifyPoison.MANA == 12F && com.mak.frieren.item.IdentifyPoison.COOLDOWN_TICKS == 40
+                    && com.mak.frieren.item.IdentifyPoison.RANGE == 12.0D && com.mak.frieren.item.IdentifyPoison.LABEL_TICKS == 100
+                    && com.mak.frieren.item.IdentifyPoison.FX_TICKS == 26, "identify poison constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "identify_poison")).isPresent(),
+                    "identify poison recipe registered");
+
+            for (int dx = -4; dx <= 12; dx++) for (int dz = -16; dz <= 4; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. scroll cast: names the toxins of the zombie in sight, lists other harmful effects apart, changes nothing
+            // A creeper rather than a zombie: the undead cannot be poisoned.
+            var patient = creeper(world, targetSpot); targets.add(patient);
+            var hp = patient.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            hp.setBaseValue(30.0); patient.setHealth(24.0F);
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 400, 1));
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(wither, 200, 0));
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 1200, 0));
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(regen, 200, 0));
+            var c1 = probe(world, "poi-c1"); casters.add(c1);
+            place(c1, casterSpot, targetSpot);
+            int before1 = mikheitLabels(world).size();
+            var ids1 = labelIds(world);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 88F) < 0.001F, "identify poison spends 12 mana, left " + c1Magic.getMana());
+            var labels1 = mikheitLabels(world);
+            check(labels1.size() == before1 + 1, "one identify poison label appears above the patient");
+            var text1 = newLabel(world, ids1, patient.position());
+            check(!text1.isEmpty(), "label sits above the patient");
+            check(text1.contains("frieren.identify_poison.label.poisoned"), "label carries the venom verdict: " + text1);
+            check(text1.contains("frieren.identify_poison.label.health"), "label carries the health line");
+            var report = com.mak.frieren.item.IdentifyPoison.identify(patient);
+            check(report.poisoned() && report.toxins().size() == 2 && report.other().size() == 1,
+                    "report: 2 toxins, 1 non-venom harmful effect, got " + report.toxins().size() + "/" + report.other().size());
+            check(report.toxins().get(0).getAmplifier() == 1 && report.toxins().get(0).getEffect().is(poison)
+                    && report.toxins().get(1).getEffect().is(wither), "toxins sorted by strength: Poison II, Wither");
+            check(report.other().get(0).getEffect().is(weakness), "weakness is listed as not venom");
+            check(report.health() == 24.0F && report.maxHealth() == 30.0F, "report carries health");
+            check(com.mak.frieren.item.Diagnosis.shortNames(report.toxins()).contains("II"), "short names carry the amplifier");
+            check(com.mak.frieren.item.Diagnosis.detailed(report.toxins()).contains("0:20"),
+                    "detailed list carries remaining time: " + com.mak.frieren.item.Diagnosis.detailed(report.toxins()));
+            var chat1 = com.mak.frieren.item.IdentifyPoison.chatText(report).getString();
+            check(chat1.contains(patient.getName().getString()), "chat text names the patient");
+            check(chat1.contains("Detoxification") || chat1.contains("Детоксикацией"),
+                    "chat text hints at Detoxification: " + chat1);
+            check(patient.hasEffect(poison) && patient.hasEffect(wither) && patient.hasEffect(weakness) && patient.hasEffect(regen),
+                    "identify poison changes nothing on the target");
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 88F && mikheitLabels(world).size() == labels1.size(),
+                    "cooldown refuses a second reading for free");
+            c1.discard(); patient.discard();
+
+            // --- 2. a creature with only a curse reads as clean, the curse listed apart
+            var cursed = zombie(world, targetSpot); targets.add(cursed);
+            cursed.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 600, 0));
+            var c2 = probe(world, "poi-c2"); casters.add(c2);
+            place(c2, casterSpot, targetSpot);
+            MagicData.getPlayerMagicData(c2).setMana(100F);
+            int before2 = mikheitLabels(world).size();
+            var ids2 = labelIds(world);
+            com.mak.frieren.item.IdentifyPoison.cast(c2, InteractionHand.MAIN_HAND);
+            var labels2 = mikheitLabels(world);
+            var text2 = newLabel(world, ids2, cursed.position());
+            check(labels2.size() == before2 + 1 && text2.contains("frieren.identify_poison.label.clean"),
+                    "non-toxic target gets the clean verdict: " + text2);
+            var r2 = com.mak.frieren.item.IdentifyPoison.identify(cursed);
+            check(!r2.poisoned() && r2.toxins().isEmpty() && r2.other().size() == 1, "clean report keeps the curse apart");
+            var chat2 = com.mak.frieren.item.IdentifyPoison.chatText(r2).getString();
+            check(chat2.contains("none") || chat2.contains("нет"), "clean chat text says there are no toxins: " + chat2);
+            c2.discard(); cursed.discard();
+
+            // --- 3. nobody in sight: the caster reads themselves
+            var c3 = probe(world, "poi-c3"); casters.add(c3);
+            place(c3, casterSpot, null);
+            aimHorizontal(c3);
+            c3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            int before3 = mikheitLabels(world).size();
+            var ids3 = labelIds(world);
+            com.mak.frieren.item.IdentifyPoison.cast(c3, InteractionHand.MAIN_HAND);
+            var labels3 = mikheitLabels(world);
+            check(labels3.size() == before3 + 1, "self reading adds one label");
+            var text3 = newLabel(world, ids3, c3.position());
+            check(!text3.isEmpty(), "self label sits above the caster");
+            check(text3.contains("frieren.identify_poison.label.poisoned"), "self reading reports the venom");
+            check(c3.hasEffect(poison) && Math.abs(c3Magic.getMana() - 88F) < 0.001F,
+                    "self reading costs 12 mana and does not cure");
+            c3.discard();
+
+            // --- 4. a wall or distance hides the patient: the caster reads themselves instead
+            var hidden = zombie(world, targetSpot); targets.add(hidden);
+            hidden.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            var c4 = probe(world, "poi-c4"); casters.add(c4);
+            place(c4, casterSpot, targetSpot);
+            MagicData.getPlayerMagicData(c4).setMana(100F);
+            check(com.mak.frieren.item.Diagnosis.lookedAt(c4, world) == null, "a wall hides the patient from the gaze");
+            var ids4 = labelIds(world);
+            com.mak.frieren.item.IdentifyPoison.cast(c4, InteractionHand.MAIN_HAND);
+            var text4 = newLabel(world, ids4, c4.position());
+            check(text4.contains("frieren.identify_poison.label.clean"),
+                    "the caster reads themselves when the patient is behind a wall");
+            for (var b : wall) world.removeBlock(b, false);
+            c4.discard(); hidden.discard();
+            var farSpot = casterSpot.add(0, 0, -14.0);
+            var far = zombie(world, farSpot); targets.add(far);
+            far.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c5 = probe(world, "poi-c5"); casters.add(c5);
+            place(c5, casterSpot, farSpot);
+            MagicData.getPlayerMagicData(c5).setMana(100F);
+            check(com.mak.frieren.item.Diagnosis.lookedAt(c5, world) == null, "a patient 14 blocks away is beyond the 12-block range");
+            var ids5 = labelIds(world);
+            com.mak.frieren.item.IdentifyPoison.cast(c5, InteractionHand.MAIN_HAND);
+            var text5 = newLabel(world, ids5, c5.position());
+            check(text5.contains("frieren.identify_poison.label.clean"),
+                    "out-of-range patient is not read");
+            c5.discard(); far.discard();
+
+            // --- 5. the staff slot reads without any scroll in hand
+            var z6 = zombie(world, targetSpot); targets.add(z6);
+            z6.addEffect(new net.minecraft.world.effect.MobEffectInstance(wither, 200, 0));
+            var c6 = probe(world, "poi-c6"); casters.add(c6);
+            place(c6, casterSpot, targetSpot);
+            c6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.IDENTIFY_POISON.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "identify poison slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:identify_poison"),
+                        "migrated staff list on disk contains identify_poison");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c6).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff identify_poison");
+            check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.IDENTIFY_POISON.equals(StaffSpellConfig.current(c6).id()),
+                    "current staff slot is identify_poison after the command: " + StaffSpellConfig.current(c6));
+            var c6Magic = MagicData.getPlayerMagicData(c6);
+            c6Magic.setMana(100F);
+            int before6 = mikheitLabels(world).size();
+            var ids6 = labelIds(world);
+            c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
+            c6.stopUsingItem();
+            check(Math.abs(c6Magic.getMana() - 88F) < 0.001F, "staff cast spends 12 mana, left " + c6Magic.getMana());
+            check(mikheitLabels(world).size() == before6 + 1
+                    && newLabel(world, ids6, z6.position()).contains("frieren.identify_poison.label.poisoned"),
+                    "staff right-click reads the toxins of the zombie in sight");
+            check(z6.hasEffect(wither), "staff reading changes nothing on the zombie");
+            c6.discard(); z6.discard();
+
+            // --- 6. a hung caster and a Sorganeil-bound caster cannot read
+            var c7 = probeAt(world, "poi-c7", casterSpot); casters.add(c7);
+            var t7 = probeAt(world, "poi-t7", targetSpot); casters.add(t7);
+            place(c7, casterSpot, targetSpot);
+            MagicData.getPlayerMagicData(c7).setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c7, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.SharpWire.isHung(t7), "a probe is hung on Sharp Wire for the refusal check");
+            var z7 = zombie(world, targetSpot.add(0, 0, -2.0)); targets.add(z7);
+            z7.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            t7.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z7.position().add(0, 0.9, 0));
+            var t7Magic = MagicData.getPlayerMagicData(t7);
+            t7Magic.setMana(100F);
+            int before7 = mikheitLabels(world).size();
+            com.mak.frieren.item.IdentifyPoison.cast(t7, InteractionHand.MAIN_HAND);
+            check(t7Magic.getMana() == 100F && mikheitLabels(world).size() == before7,
+                    "a hung caster cannot cast identify poison");
+            int guard = 0;
+            while (com.mak.frieren.item.SharpWire.isHung(t7) && guard++ < 200) com.mak.frieren.item.SharpWire.tick(server);
+            check(!com.mak.frieren.item.SharpWire.isHung(t7), "the hung probe is freed");
+            c7.discard(); t7.discard(); z7.discard();
+
+            var boundFar = targetSpot.add(0, 0, -6.0);
+            var c8 = probeAt(world, "poi-c8", targetSpot); casters.add(c8);
+            place(c8, targetSpot, boundFar);
+            var z8 = zombie(world, boundFar); targets.add(z8);
+            z8.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var binder = probeAt(world, "poi-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
+            place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
+            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(c8), "binder holds the probe with Sorganeil: "
+                    + "c8=" + c8.position() + " binder=" + binder.position()
+                    + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c8, world));
+            var c8Magic = MagicData.getPlayerMagicData(c8);
+            c8Magic.setMana(100F);
+            int before8 = mikheitLabels(world).size();
+            com.mak.frieren.item.IdentifyPoison.cast(c8, InteractionHand.MAIN_HAND);
+            check(c8Magic.getMana() == 100F && mikheitLabels(world).size() == before8,
+                    "a Sorganeil-bound caster cannot cast identify poison");
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(c8), "binder releases");
+            c8.discard(); binder.discard(); z8.discard();
+
+            FrierenMod.LOG.info("IDENTIFY_POISON_PASS: item, recipe, 12 mana, reads 2 toxins + 1 curse apart with amplifier and time, target untouched, clean verdict, self reading when nobody in sight, wall and 14-block distance fall back to self, cooldown, staff slot, hung and Sorganeil-bound casters refused");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("IDENTIFY_POISON_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : mikheitLabels(world)) e.discard();
+            for (var c : casters) c.discard();
+            for (var t : targets) t.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
     }
 
     private static void verifySuitcase(ServerStartedEvent event) {

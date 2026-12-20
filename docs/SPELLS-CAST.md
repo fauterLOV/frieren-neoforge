@@ -249,7 +249,7 @@
 
 - **Кто кастует:** Frieren
 - **Сцена:** Фрирен определяет яд по реакции (Frieren attempts to assess what the type of venom the snake that bit Stark in the Alt Woods had.)
-- **В моде:** ❌
+- **В моде:** ✅ `frieren:identify_poison` — предмет и слот посоха: голубой свет называет токсины в крови существа в прицеле (до 12 бл.) или себя с уровнем и временем, прочие вредные эффекты — отдельно; цель не меняется; мана 12, КД 2 с ([ТЗ](spells/IDENTIFY_POISON.md))
 - **Iron's Spells / аддоны:** — — нет
 
 ## Вытащить из трясины — Spell to pull someone out of a bottomless swamp · эп. 13
