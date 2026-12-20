@@ -79,6 +79,10 @@ public final class FrierenCommands {
                                         .executes(ctx -> selectDetox(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("diagnosis")
                                 .executes(FrierenCommands::selectDiagnosis))
+                        .then(Commands.literal("sharp_wire")
+                                .executes(ctx -> selectSharpWire(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.SharpWire.MAX_LEVEL))
+                                        .executes(ctx -> selectSharpWire(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -211,6 +215,25 @@ public final class FrierenCommands {
                         + (int) com.mak.frieren.item.Diagnosis.MANA
                         + " · КД " + com.mak.frieren.item.Diagnosis.COOLDOWN_TICKS / 20 + " с"
                         + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Diagnosis.RANGE) + " бл."
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectSharpWire(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.SHARP_WIRE, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.SHARP_WIRE.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.SharpWire.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal("Острая проволока · уровень " + lv
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.reach(lv)) + " бл."
+                        + " · подвешивание " + com.mak.frieren.item.SharpWire.durationSeconds(lv) + " с"
+                        + " · подъём " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.SharpWire.lift(lv)) + " бл."
+                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.totalDamage(lv))
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

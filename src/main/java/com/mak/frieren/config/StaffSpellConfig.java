@@ -34,6 +34,7 @@ public final class StaffSpellConfig {
     public static final String VOLLZANBEL = "frieren:vollzanbel";
     public static final String DETOX = "frieren:detox";
     public static final String DIAGNOSIS = "frieren:diagnosis";
+    public static final String SHARP_WIRE = "frieren:sharp_wire";
 
     public record Slot(String id, int level, String name) {
         public String label() {
@@ -123,6 +124,10 @@ public final class StaffSpellConfig {
             }
             if (config.spells.stream().noneMatch(slot -> DIAGNOSIS.equals(slot.id()))) {
                 config.spells.add(diagnosisSlot());
+                migrated = true;
+            }
+            if (config.spells.stream().noneMatch(slot -> SHARP_WIRE.equals(slot.id()))) {
+                config.spells.add(sharpWireSlot());
                 migrated = true;
             }
             if (migrated) save();
@@ -220,6 +225,8 @@ public final class StaffSpellConfig {
 
     private static Slot diagnosisSlot() { return new Slot(DIAGNOSIS, 1, "Определение болезни"); }
 
+    private static Slot sharpWireSlot() { return new Slot(SHARP_WIRE, 1, "Острая проволока"); }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -248,6 +255,7 @@ public final class StaffSpellConfig {
         c.spells.add(vollzanbelSlot());
         c.spells.add(detoxSlot());
         c.spells.add(diagnosisSlot());
+        c.spells.add(sharpWireSlot());
         return c;
     }
 

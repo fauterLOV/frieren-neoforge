@@ -15,5 +15,9 @@ public final class FrierenEffects {
     public static final DeferredHolder<MobEffect, MobEffect> SORGANEIL =
             EFFECTS.register("sorganeil", SorganeilEffect::new);
 
+    /** Sharp Wire's hang: the victim dangles on the wire, speed and jump zeroed. */
+    public static final DeferredHolder<MobEffect, MobEffect> SHARP_WIRE =
+            EFFECTS.register("sharp_wire", SharpWireEffect::new);
+
     private FrierenEffects() {}
 }

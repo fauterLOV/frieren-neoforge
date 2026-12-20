@@ -92,6 +92,9 @@ public final class FrierenItems {
     /** Diagnosis as a spell item: reads the illness and effects of a creature in sight. */
     public static final DeferredItem<DiagnosisItem> DIAGNOSIS = ITEMS.register("diagnosis", DiagnosisItem::new);
 
+    /** Sharp Wire as a spell item: hangs a creature in sight on a razor wire. */
+    public static final DeferredItem<SharpWireItem> SHARP_WIRE = ITEMS.register("sharp_wire", SharpWireItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -125,6 +128,7 @@ public final class FrierenItems {
                         output.accept(VOLLZANBEL.get());
                         output.accept(DETOX.get());
                         output.accept(DIAGNOSIS.get());
+                        output.accept(SHARP_WIRE.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

@@ -58,6 +58,7 @@ public final class StaffServerSmoke {
             verifyVollzanbel(event);
             verifyDetox(event);
             verifyDiagnosis(event);
+            verifySharpWire(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -355,6 +356,14 @@ public final class StaffServerSmoke {
         return player;
     }
 
+    /** A probe that is already at its spot when it enters the world, so entity lookups find it. */
+    private static net.minecraft.server.level.ServerPlayer probeAt(net.minecraft.server.level.ServerLevel world, String name, Vec3 at) {
+        var player = FakePlayerFactory.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+        player.setPos(at.x, at.y, at.z);
+        world.addFreshEntity(player);
+        return player;
+    }
+
     private static void place(net.minecraft.server.level.ServerPlayer player, Vec3 at, Vec3 lookAt) {
         player.setPos(at.x, at.y, at.z);
         if (lookAt != null) {
@@ -546,8 +555,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 14,
-                    "old config migrates to 14 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 15,
+                    "old config migrates to 15 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -1594,6 +1603,247 @@ public final class StaffServerSmoke {
             throw failure;
         } finally {
             for (var e : mikheitLabels(world)) e.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    private static void verifySharpWire(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(128);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        try {
+            var stack = new ItemStack(FrierenItems.SHARP_WIRE.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.sharp_wire"), "sharp wire item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.RARE, "sharp wire rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.SHARP_WIRE.equals(s.id())), "sharp wire staff slot");
+            check(com.mak.frieren.item.SharpWire.mana(1) == 35F && com.mak.frieren.item.SharpWire.mana(3) == 55F
+                    && com.mak.frieren.item.SharpWire.cooldownTicks(1) == 240 && com.mak.frieren.item.SharpWire.cooldownTicks(3) == 320
+                    && com.mak.frieren.item.SharpWire.reach(1) == 10.0 && com.mak.frieren.item.SharpWire.reach(3) == 14.0
+                    && com.mak.frieren.item.SharpWire.durationTicks(1) == 60 && com.mak.frieren.item.SharpWire.durationTicks(3) == 100
+                    && com.mak.frieren.item.SharpWire.lift(1) == 1.0 && Math.abs(com.mak.frieren.item.SharpWire.lift(3) - 1.4) < 1.0E-9
+                    && com.mak.frieren.item.SharpWire.pulses(1) == 6 && com.mak.frieren.item.SharpWire.pulses(3) == 10
+                    && com.mak.frieren.item.SharpWire.totalDamage(1) == 12F && com.mak.frieren.item.SharpWire.totalDamage(3) == 20F
+                    && com.mak.frieren.item.SharpWire.scale(1) == 1.0F && Math.abs(com.mak.frieren.item.SharpWire.scale(3) - 1.3F) < 1.0E-6F
+                    && com.mak.frieren.item.SharpWire.IMMUNITY_TICKS == 30, "sharp wire balance constants");
+            check(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE.get().getCategory()
+                    == net.minecraft.world.effect.MobEffectCategory.HARMFUL, "sharp wire effect registered");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "sharp_wire")).isPresent(),
+                    "sharp wire recipe registered");
+
+            for (int dx = -4; dx <= 8; dx++) for (int dz = -14; dz <= 6; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. scroll cast: the zombie in sight is hoisted 1 block, pinned, cut every 10 ticks, then dropped after 3 s
+            var c1 = probe(world, "wire-c1"); casters.add(c1);
+            place(c1, casterSpot, targetSpot);
+            var z1 = zombie(world, targetSpot); z1.setNoAi(false);
+            var z1Max = z1.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            z1Max.setBaseValue(40.0); z1.setHealth(40.0F);
+            targets.add(z1);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            double z1StartY = z1.getY();
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 65F) < 0.001F, "sharp wire spends 35 mana, left " + c1Magic.getMana());
+            check(com.mak.frieren.item.SharpWire.isHung(z1) && com.mak.frieren.item.SharpWire.activeHangs() == 1,
+                    "sharp wire hangs the zombie in sight");
+            check(Math.abs(z1.getY() - (z1StartY + 1.0)) < 0.02, "level I lifts the victim 1 block, y=" + z1.getY());
+            check(z1.isNoAi() && z1.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE),
+                    "hung mob loses its AI and gets the wire effect");
+            check(z1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < 1.0E-6
+                    && z1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) < 1.0E-6,
+                    "hung target cannot walk or jump");
+            Vec3 hangPos = z1.position();
+            z1.setDeltaMovement(0.5, 0.3, 0.0);
+            z1.setPos(hangPos.x + 0.8, hangPos.y - 0.3, hangPos.z);
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(z1.getDeltaMovement().lengthSqr() < 1.0E-8 && z1.position().distanceToSqr(hangPos) < 0.001,
+                    "hung target is pinned at the hang point, moved " + z1.position().distanceTo(hangPos)
+                            + " velocity " + z1.getDeltaMovement());
+            check(Math.abs(z1.getHealth() - 38.0F) < 0.01F, "first tighten cuts 2 magic damage, hp=" + z1.getHealth());
+            for (int i = 0; i < 8; i++) com.mak.frieren.item.SharpWire.tick(server);
+            check(Math.abs(z1.getHealth() - 38.0F) < 0.01F, "no cut between tighten pulses, hp=" + z1.getHealth());
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(Math.abs(z1.getHealth() - 36.0F) < 0.01F, "second tighten cuts at 10 ticks, hp=" + z1.getHealth());
+            int guard1 = 0;
+            while (com.mak.frieren.item.SharpWire.isHung(z1) && guard1++ < 200) com.mak.frieren.item.SharpWire.tick(server);
+            check(!com.mak.frieren.item.SharpWire.isHung(z1) && com.mak.frieren.item.SharpWire.activeHangs() == 0,
+                    "the wire lets go after 60 ticks");
+            check(!z1.isNoAi() && !z1.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE),
+                    "AI restored and wire effect removed on release");
+            check(Math.abs(z1.getHealth() - 28.0F) < 0.01F, "six tighten pulses cut 12 in total, hp=" + z1.getHealth());
+
+            // --- 2. a just-freed target resists; the caster's cooldown refuses a second wire for free
+            var c2 = probe(world, "wire-c2"); casters.add(c2);
+            place(c2, casterSpot, z1.position());
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c2, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.SharpWire.isHung(z1) && c2Magic.getMana() == 100F,
+                    "a just-freed target resists the wire for 30 ticks");
+            var z2 = zombie(world, targetSpot); z2.setNoAi(false); targets.add(z2);
+            place(c1, casterSpot, targetSpot);
+            com.mak.frieren.item.SharpWire.cast(c1, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.SharpWire.isHung(z2) && c1Magic.getMana() == 65F,
+                    "cooldown refuses a second wire for free");
+            c2.discard(); c1.discard(); z1.discard(); z2.discard();
+
+            // --- 3. a wall hides the target; 12 blocks is beyond level I reach but inside level III reach
+            var c3 = probe(world, "wire-c3"); casters.add(c3);
+            place(c3, casterSpot, targetSpot);
+            var z3 = zombie(world, targetSpot); z3.setNoAi(false); targets.add(z3);
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 3; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -3);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            check(com.mak.frieren.item.SharpWire.findTarget(c3, world, com.mak.frieren.item.SharpWire.reach(1)) == null,
+                    "a wall hides the target from the wire");
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c3, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.SharpWire.isHung(z3) && c3Magic.getMana() == 100F, "no target in sight costs nothing");
+            for (var b : wall) world.removeBlock(b, false);
+            z3.discard();
+            var farSpot = casterSpot.add(0, 0, -12.0);
+            var z4 = zombie(world, farSpot); z4.setNoAi(false); targets.add(z4);
+            place(c3, casterSpot, farSpot);
+            check(com.mak.frieren.item.SharpWire.findTarget(c3, world, com.mak.frieren.item.SharpWire.reach(1)) == null,
+                    "12 blocks is beyond level I reach 10");
+            check(com.mak.frieren.item.SharpWire.findTarget(c3, world, com.mak.frieren.item.SharpWire.reach(3)) == z4,
+                    "level III reach 14 finds the target at 12 blocks");
+            c3.discard(); z4.discard();
+
+            // --- 4. staff slot at level III: 55 mana, 1.4 block lift, 100 tick hold, 20 damage
+            var c4 = probe(world, "wire-c4"); casters.add(c4);
+            place(c4, casterSpot, targetSpot);
+            var z5 = zombie(world, targetSpot); z5.setNoAi(false);
+            var z5Max = z5.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            z5Max.setBaseValue(60.0); z5.setHealth(60.0F);
+            targets.add(z5);
+            c4.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var cmdSource = server.createCommandSourceStack().withEntity(c4).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff sharp_wire 3");
+            var current = StaffSpellConfig.current(c4);
+            check(current != null && StaffSpellConfig.SHARP_WIRE.equals(current.id()) && current.level() == 3,
+                    "staff slot selected sharp_wire at level 3: " + current);
+            var c4Magic = MagicData.getPlayerMagicData(c4);
+            c4Magic.setMana(100F);
+            double z5StartY = z5.getY();
+            c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
+            c4.stopUsingItem();
+            check(Math.abs(c4Magic.getMana() - 45F) < 0.001F, "level III staff cast spends 55 mana, left " + c4Magic.getMana());
+            check(com.mak.frieren.item.SharpWire.isHung(z5), "staff casts the wire on the zombie in sight");
+            check(Math.abs(z5.getY() - (z5StartY + 1.4)) < 0.02, "level III lifts the victim 1.4 blocks, y=" + z5.getY());
+            int guard2 = 0;
+            while (com.mak.frieren.item.SharpWire.isHung(z5) && guard2++ < 400) com.mak.frieren.item.SharpWire.tick(server);
+            check(guard2 == 101, "level III holds for 100 ticks, took " + guard2);
+            check(Math.abs(z5.getHealth() - 40.0F) < 0.01F, "level III ten pulses cut 20 in total, hp=" + z5.getHealth());
+            c4.discard(); z5.discard();
+
+            // --- 5. a caster bound by Sorganeil cannot cast the wire
+            // Everything in this section stands in the far chunk lane (z = base - 5.5 ... base - 11.5),
+            // the same lane the zombies above were found in.
+            var boundSpot = targetSpot;
+            var boundFar = targetSpot.add(0, 0, -6.0);
+            var c5 = probeAt(world, "wire-c5", boundSpot); casters.add(c5);
+            place(c5, boundSpot, boundFar);
+            var z6 = zombie(world, boundFar); z6.setNoAi(false); targets.add(z6);
+            var binder = probeAt(world, "wire-binder", boundSpot.add(0, 0, 3.0)); casters.add(binder);
+            place(binder, boundSpot.add(0, 0, 3.0), boundSpot);
+            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(c5), "binder holds the wire caster with Sorganeil: "
+                    + "c5=" + c5.position() + " binder=" + binder.position()
+                    + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c5, world)
+                    + " binderMana=" + MagicData.getPlayerMagicData(binder).getMana());
+            var c5Magic = MagicData.getPlayerMagicData(c5);
+            c5Magic.setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c5, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.SharpWire.isHung(z6) && c5Magic.getMana() == 100F,
+                    "a Sorganeil-bound caster cannot cast the wire");
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(c5), "binder releases");
+            c5.discard(); binder.discard(); z6.discard();
+
+            // --- 6. a hung player cannot cast the wire; once freed they can hang the zombie
+            if (server.isPvpAllowed()) {
+                var c6 = probe(world, "wire-c6"); casters.add(c6);
+                var t6 = probeAt(world, "wire-t6", targetSpot); casters.add(t6);
+                place(c6, casterSpot, targetSpot);
+                place(t6, targetSpot, null);
+                MagicData.getPlayerMagicData(c6).setMana(100F);
+                com.mak.frieren.item.SharpWire.cast(c6, InteractionHand.MAIN_HAND);
+                check(com.mak.frieren.item.SharpWire.isHung(t6), "a player in PvP is hung on the wire");
+                check(Math.abs(t6.getY() - (targetSpot.y + 1.0)) < 0.02, "hung player is lifted 1 block, y=" + t6.getY());
+                var z6b = zombie(world, targetSpot); z6b.setNoAi(false); targets.add(z6b);
+                var t6Magic = MagicData.getPlayerMagicData(t6);
+                t6Magic.setMana(100F);
+                place(t6, t6.position(), targetSpot);
+                com.mak.frieren.item.SharpWire.cast(t6, InteractionHand.MAIN_HAND);
+                check(!com.mak.frieren.item.SharpWire.isHung(z6b) && t6Magic.getMana() == 100F,
+                        "a hung caster cannot cast the wire");
+                int guard3 = 0;
+                while (com.mak.frieren.item.SharpWire.isHung(t6) && guard3++ < 200) com.mak.frieren.item.SharpWire.tick(server);
+                check(!com.mak.frieren.item.SharpWire.isHung(t6), "the hung player is freed after 60 ticks");
+                place(t6, casterSpot, targetSpot);
+                t6Magic.setMana(100F);
+                com.mak.frieren.item.SharpWire.cast(t6, InteractionHand.MAIN_HAND);
+                check(com.mak.frieren.item.SharpWire.isHung(z6b) && Math.abs(t6Magic.getMana() - 65F) < 0.001F,
+                        "the freed player can hang the zombie, mana=" + t6Magic.getMana());
+                int guard4 = 0;
+                while (com.mak.frieren.item.SharpWire.isHung(z6b) && guard4++ < 200) com.mak.frieren.item.SharpWire.tick(server);
+                check(!com.mak.frieren.item.SharpWire.isHung(z6b), "second wire ends by duration");
+                c6.discard(); t6.discard(); z6b.discard();
+            }
+
+            // --- 7. moving farther than reach + 6 snaps the wire
+            var c7 = probe(world, "wire-c7"); casters.add(c7);
+            place(c7, casterSpot, targetSpot);
+            var z7 = zombie(world, targetSpot); z7.setNoAi(false); targets.add(z7);
+            MagicData.getPlayerMagicData(c7).setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c7, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.SharpWire.isHung(z7), "third caster hangs its zombie");
+            c7.setPos(casterSpot.x + 20, casterSpot.y, casterSpot.z);
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(!com.mak.frieren.item.SharpWire.isHung(z7) && !z7.isNoAi() && z7.getHealth() == 20.0F,
+                    "moving out of slack range snaps the wire before it cuts");
+            c7.discard(); z7.discard();
+
+            // --- 8. creative players are skipped; players need PvP
+            var c8 = probe(world, "wire-c8"); casters.add(c8);
+            var t8 = probeAt(world, "wire-t8", targetSpot); casters.add(t8);
+            place(c8, casterSpot, targetSpot);
+            place(t8, targetSpot, null);
+            t8.setGameMode(GameType.CREATIVE);
+            check(com.mak.frieren.item.SharpWire.findTarget(c8, world, com.mak.frieren.item.SharpWire.reach(1)) == null,
+                    "a creative player is never hung");
+            t8.setGameMode(GameType.SURVIVAL);
+            var found8 = com.mak.frieren.item.SharpWire.findTarget(c8, world, com.mak.frieren.item.SharpWire.reach(1));
+            check(server.isPvpAllowed() ? found8 == t8 : found8 == null, "players are hung only when PvP is allowed");
+            c8.discard(); t8.discard();
+
+            FrierenMod.LOG.info("SHARP_WIRE_PASS: item, recipe, staff slot, 35 mana, level I lifts 1 block and pins, 6 pulses cut 12 in 60 ticks, immunity 30 ticks, cooldown, wall/range/reach, level III 55 mana lifts 1.4 for 100 ticks for 20 damage, Sorganeil-bound and hung casters refused, slack snap, creative/PvP filter");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("SHARP_WIRE_FAIL", failure);
+            throw failure;
+        } finally {
+            for (int i = 0; i < 200 && com.mak.frieren.item.SharpWire.activeHangs() > 0; i++) {
+                com.mak.frieren.item.SharpWire.tick(event.getServer());
+            }
+            for (var t : targets) t.discard();
             for (var c : casters) c.discard();
             for (var b : floor) world.removeBlock(b, false);
         }

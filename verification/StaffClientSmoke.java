@@ -202,6 +202,15 @@ public final class StaffClientSmoke {
     private static volatile String diagnosisInfo = "";
     private static int diagnosisOrbsBefore;
     private static int diagnosisGlowsBefore;
+    private static int sharpWireStage;
+    private static int sharpWireWait;
+    private static volatile int sharpWireMob = -1;
+    private static volatile double sharpWireSpotY = Double.NaN;
+    private static volatile boolean sharpWireHung;
+    private static volatile String sharpWireInfo = "";
+    private static int sharpWireWiresBefore;
+    private static int sharpWireCoilsBefore;
+    private static int sharpWireGlintsBefore;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1256,6 +1265,10 @@ public final class StaffClientSmoke {
                         diagnosisStaffProbe(mc);
                         return;
                     }
+                    if (sharpWireStage < 6) {
+                        sharpWireStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -1944,6 +1957,120 @@ public final class StaffClientSmoke {
         }
     }
 
+    /** Staff slot casts Sharp Wire on a zombie four blocks ahead; the client must draw the wire the server hung. */
+    private static void sharpWireStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (sharpWireStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 4.0, 0, flat.z * 4.0);
+                sharpWireWiresBefore = com.mak.frieren.client.SharpWireVisuals.wiresDrawn;
+                sharpWireCoilsBefore = com.mak.frieren.client.SharpWireVisuals.coilsDrawn;
+                sharpWireGlintsBefore = com.mak.frieren.client.SharpWireVisuals.glintsDrawn;
+                sharpWireSpotY = spot.y;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        StaffSpellConfig.setLevel(StaffSpellConfig.SHARP_WIRE, 1);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.SHARP_WIRE.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                                sp.getBoundingBox().inflate(12), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(12), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        mob.setPos(at.x, spot.y, at.z);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true);
+                        var attr = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                        if (attr != null) attr.setBaseValue(40.0);
+                        mob.setHealth(40.0F);
+                        level.addFreshEntity(mob);
+                        sharpWireMob = mob.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                sharpWireStage = 1;
+            }
+            case 1 -> sharpWireStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(sharpWireMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                sharpWireStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                sharpWireStage = 4;
+            }
+            case 4 -> {
+                if (++sharpWireWait < 4) return; // let the use packet reach the server
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var mob = level.getEntity(sharpWireMob);
+                        if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                            sharpWireHung = com.mak.frieren.item.SharpWire.isHung(le);
+                            sharpWireInfo = "mob=" + le.getType().toShortString() + " hung=" + sharpWireHung
+                                    + " dy=" + String.format(java.util.Locale.ROOT, "%.3f", le.getY() - sharpWireSpotY)
+                                    + " effect=" + le.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE);
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                sharpWireStage = 5;
+                sharpWireWait = 0;
+            }
+            case 5 -> {
+                if (++sharpWireWait < 16) {
+                    if (sharpWireWait == 4) extraFrame = "sharp-wire";
+                    if (sharpWireWait == 12) extraFrame = "sharp-wire-pulse";
+                    return;
+                }
+                int wires = com.mak.frieren.client.SharpWireVisuals.wiresDrawn - sharpWireWiresBefore;
+                int coils = com.mak.frieren.client.SharpWireVisuals.coilsDrawn - sharpWireCoilsBefore;
+                int glints = com.mak.frieren.client.SharpWireVisuals.glintsDrawn - sharpWireGlintsBefore;
+                boolean fx = wires > 0 && coils > 0 && glints > 0;
+                FrierenMod.LOG.info("SHARP_WIRE_STAFF_PASS: staff slot fx={} wires={} coils={} glints={} len={} lift={} scale={} level={} ticks={} feetY={} topY={} active={} {}",
+                        fx, wires, coils, glints, com.mak.frieren.client.SharpWireVisuals.lastLength,
+                        com.mak.frieren.client.SharpWireVisuals.lastLift, com.mak.frieren.client.SharpWireVisuals.lastScale,
+                        com.mak.frieren.client.SharpWireVisuals.lastLevel, com.mak.frieren.client.SharpWireVisuals.lastTicks,
+                        com.mak.frieren.client.SharpWireVisuals.lastFeetY, com.mak.frieren.client.SharpWireVisuals.lastTopY,
+                        com.mak.frieren.client.SharpWireVisuals.activeWires(), sharpWireInfo);
+                if (!sharpWireHung) throw new AssertionError("staff did not hang the zombie on the wire: " + sharpWireInfo);
+                if (!fx) throw new AssertionError("wire visuals were not drawn: wires=" + wires + " coils=" + coils + " glints=" + glints);
+                if (Math.abs(com.mak.frieren.client.SharpWireVisuals.lastLift - 1.0F) > 0.001F
+                        || Math.abs(com.mak.frieren.client.SharpWireVisuals.lastScale - 1.0F) > 0.001F
+                        || com.mak.frieren.client.SharpWireVisuals.lastLevel != 1
+                        || com.mak.frieren.client.SharpWireVisuals.lastTicks != 60
+                        || com.mak.frieren.client.SharpWireVisuals.lastLength < 3.0F)
+                    throw new AssertionError("wire geometry from server wrong: len=" + com.mak.frieren.client.SharpWireVisuals.lastLength
+                            + " lift=" + com.mak.frieren.client.SharpWireVisuals.lastLift
+                            + " scale=" + com.mak.frieren.client.SharpWireVisuals.lastScale
+                            + " level=" + com.mak.frieren.client.SharpWireVisuals.lastLevel
+                            + " ticks=" + com.mak.frieren.client.SharpWireVisuals.lastTicks);
+                double feet = com.mak.frieren.client.SharpWireVisuals.lastFeetY;
+                double top = com.mak.frieren.client.SharpWireVisuals.lastTopY;
+                if (!(feet > sharpWireSpotY + 0.9 && feet < sharpWireSpotY + 1.1))
+                    throw new AssertionError("client did not see the victim hanging one block up: feetY=" + feet
+                            + " spotY=" + sharpWireSpotY);
+                if (!(top - feet > 2.3 && top - feet < 3.3))
+                    throw new AssertionError("top anchor not above the victim: topY=" + top + " feetY=" + feet);
+                sharpWireStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** A zombie with 60 health so the level V torrent (20 damage) leaves a readable health value. */
     private static net.minecraft.world.entity.monster.Zombie toughZombie(net.minecraft.server.level.ServerLevel level, Vec3 at, double y) {
         var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
@@ -2104,6 +2231,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.DIAGNOSIS.get())) {
                 if (!sprite.toString().equals("frieren:item/diagnosis"))
                     throw new AssertionError("diagnosis icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.SHARP_WIRE.get())) {
+                if (!sprite.toString().equals("frieren:item/sharp_wire"))
+                    throw new AssertionError("sharp wire icon not baked: " + sprite);
                 own++;
                 continue;
             }

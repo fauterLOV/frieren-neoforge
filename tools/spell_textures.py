@@ -38,6 +38,11 @@ inside the installed jar (never copied as-is):
     diagnostic orb of the episode 17 scene.
   * diagnosis_glow.png - a radial lime-green halo built from the
     ``ray/ribbon_glow.png`` falloff profile behind that orb.
+  * sharp_wire_thread.png - the razor-thin violet wire of Draht's spell
+    (episode 8): the ``ray/ribbon_glow.png`` falloff across an 8-pixel strip,
+    crisp lavender-white core with magenta-violet edges and a faint halo.
+  * sharp_wire_glint.png - a small radial lavender-white four-point glint for
+    the moment the wire tightens around its victim, from the same profile.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -497,6 +502,50 @@ def make_diagnosis_glow(profile, size=64):
     return img
 
 
+# Razor wire of Draht's spell (episode 8): muted lavender-magenta in the dark
+# frame, brightened into an emissive thread so it stays readable in game.
+SHARP_WIRE_STOPS = [(0.0, (104, 54, 150)), (0.28, (150, 92, 214)), (0.55, (206, 164, 255)),
+                    (0.82, (244, 232, 255)), (1.0, (255, 250, 255))]
+
+
+def make_sharp_wire_thread(profile, width=16, height=8):
+    """Thin wire strip: ribbon_glow falloff across V, crisp core, violet fringe."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(height):
+        v = (j + 0.5) / height
+        a = sample_profile(profile, abs(v - 0.5) * 2.0)
+        if a <= 0.004:
+            continue
+        col = sample_stops(SHARP_WIRE_STOPS, a)
+        alpha = int(round(255 * min(1.0, a)))
+        for i in range(width):
+            px[i, j] = (*col, alpha)
+    return img
+
+
+def make_sharp_wire_glint(profile, size=32):
+    """Radial lavender-white glint with four thin rays from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            # crisp four-point star: two thin tapered bars through the centre
+            ray_h = max(0.0, 1.0 - abs(y) * 9.0) * max(0.0, 1.0 - abs(x) * 1.05)
+            ray_v = max(0.0, 1.0 - abs(x) * 9.0) * max(0.0, 1.0 - abs(y) * 1.05)
+            a = max(a * 0.92, 0.95 * max(ray_h, ray_v))
+            if a <= 0.004:
+                continue
+            col = mix((150, 92, 214), (226, 196, 255), min(1.0, a * 1.6))
+            col = mix(col, (255, 248, 255), max(0.0, (a - 0.62) / 0.38))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.1))))
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -527,6 +576,8 @@ def main():
         "detox_ring.png": make_detox_ring(profile),
         "diagnosis_swirl.png": make_diagnosis_swirl(swirls),
         "diagnosis_glow.png": make_diagnosis_glow(profile),
+        "sharp_wire_thread.png": make_sharp_wire_thread(profile),
+        "sharp_wire_glint.png": make_sharp_wire_glint(profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)

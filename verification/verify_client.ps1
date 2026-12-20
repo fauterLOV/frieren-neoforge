@@ -214,6 +214,9 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'DIAGNOSIS_STAFF_PASS:' -Quiet)) {
     throw 'The Diagnosis staff reading, label or orb check did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'SHARP_WIRE_STAFF_PASS:' -Quiet)) {
+    throw 'The Sharp Wire staff cast, thread or coil check did not run.'
+}
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'MIKHEIT_STAFF_PASS:' -Quiet)) {
     throw 'The Mikheit staff cast or seal visual check did not run.'
 }

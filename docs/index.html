@@ -154,7 +154,7 @@
         <div class="hero__cta" data-reveal style="--d:.2s">
           <a class="btn btn--primary btn--lg" href="#download">
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Скачать 1.5.0-beta.26
+            Скачать 1.5.0-beta.27
           </a>
           <a class="btn btn--ghost btn--lg" href="#features">
             Что умеет Фрирен
@@ -396,6 +396,13 @@
           <p>ПКМ — и над существом в прицеле (до 12 блоков, прямая видимость) или над тобой, если в прицеле никого нет, зависает салатово-зелёный шар. Над целью появляется метка «Болен(а): &lt;болезни&gt;» или «Здоров(а)» со строкой «Здоровье X/Y», а в чат приходит полная сводка: здоровье, все болезни и полезные эффекты с уровнем (I–V) и оставшимся временем. Заклинание только читает — цель не лечится и не теряет эффекты. Мана 15, перезарядка 3 секунды.</p>
           <p>Визуал — салатовый шар с мягким ореолом, шестью вращающимися завитками и «сканирующим» импульсом на переработанных ассетах Iron’s в родном разрешении (<code>acid_orb/swirl_0..10.png</code>, <code>ray/ribbon_glow.png</code>); ванильных партиклов нет.</p>
           <a class="card__link" href="#commands">Команда /frieren staff diagnosis <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </article>
+        <article class="card card--wide" data-reveal style="--d:.56s">
+          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
+          <h3>Острая проволока — нить Драхта</h3>
+          <p>ПКМ — и из поднятой правой руки выстреливает тонкая сиренево-белая нить: она хватает существо в прицеле (прямая видимость, без стен) и рывком подвешивает его над землёй. Жертва не может идти, прыгать и колдовать, а нить каждые 10 тиков стягивается и режет (2 магического урона, броня не спасает). Уровни I–III масштабируют дальность (10–14 блоков), удержание (3–5 с), подъём (1,0–1,4 блока), урон (12–20), ману (35–55), перезарядку (12–16 с) и толщину нити. Отойдёшь дальше дальности + 6 блоков — нить рвётся.</p>
+          <p>Визуал повторяет кадр 8-й серии: нить идёт от поднятой руки к точке над головой жертвы и падает вниз к шее, где обвивается двумя витками; каждый рывок — дрожь нити и блик на шее. Текстуры переделаны из ассетов Iron’s (<code>ray/ribbon_glow.png</code> → <code>sharp_wire_thread.png</code> и <code>sharp_wire_glint.png</code>), ванильных партиклов нет.</p>
+          <a class="card__link" href="#commands">Команда /frieren staff sharp_wire 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </article>
       </div>
     </div>
@@ -721,6 +728,7 @@
               <li><button class="cmd" type="button" data-copy="/frieren staff vollzanbel 5" aria-label="Скопировать /frieren staff vollzanbel 5"><code>/frieren staff vollzanbel 5</code><span>Фольцанбель: поток адского пламени по конусу взгляда (уровень 1–5)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff detox 3" aria-label="Скопировать /frieren staff detox 3"><code>/frieren staff detox 3</code><span>Детоксикация: снятие яда, иссушения, тошноты и голода (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff diagnosis" aria-label="Скопировать /frieren staff diagnosis"><code>/frieren staff diagnosis</code><span>Определение болезни: диагностика существа в прицеле или себя</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
+              <li><button class="cmd" type="button" data-copy="/frieren staff sharp_wire 3" aria-label="Скопировать /frieren staff sharp_wire 3"><code>/frieren staff sharp_wire 3</code><span>Острая проволока: подвесить существо в прицеле на режущей нити (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff" aria-label="Скопировать /frieren staff"><code>/frieren staff</code><span>Список заклинаний и текущий выбор</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff select 1" aria-label="Скопировать /frieren staff select 1"><code>/frieren staff select 1</code><span>Слот 1 — Зольтраак</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff select 2" aria-label="Скопировать /frieren staff select 2"><code>/frieren staff select 2</code><span>Слот 2 — Полёт Фрирен</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
@@ -792,32 +800,31 @@
         </div>
         <div class="download-card__main">
           <p class="sec-eyebrow"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg> Актуальный релиз</p>
-          <h2 id="install-title">Скачать <em>1.5.0-beta.26</em></h2>
-          <p>Предварительный релиз: новое заклинание «Определение болезни» — жреческая диагностика из 17-й серии. Салатовый шар зависает над существом в прицеле (или над тобой) и называет болезнь, здоровье и все эффекты с оставшимся временем. Плюс текстуры «Фольцанбеля» возвращены в родное разрешение Iron’s — чёткие пиксели без размытия. Один JAR подходит и клиенту, и серверу.</p>
-          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.26">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>«Определение болезни»</strong> — предмет <code>frieren:diagnosis</code> и слот посоха, команда <code>/frieren staff diagnosis</code>. Читает существо в прицеле (до 12 блоков) или себя: метка «Болен(а): …»/«Здоров(а)» и здоровье, в чате — болезни и эффекты с уровнем и оставшимся временем. Цель не меняется; мана 15, КД 3 с.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Визуал из аниме-кадра</strong> — салатовый шар с мягким ореолом и шестью вращающимися завитками парит над целью, расходится «сканирующий» импульс. Текстуры — переработанные ассеты Iron’s в родном разрешении (<code>acid_orb/swirl_0..10.png</code>, <code>ray/ribbon_glow.png</code>), без ванильных партиклов.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Текстуры «Фольцанбеля» в родном разрешении</strong> — <code>vollzanbel_tongue.png</code> (кадры 16×32) и <code>vollzanbel_puff.png</code> (кадры 48×24) без размывающего апскейла: чёткие пиксели, как у эффектов Iron’s.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Проверки только заклинаний</strong> — сервер <code>SPELLS_SERVER_PASS</code> (478 проверок заклинаний) и клиент <code>SPELLS_CLIENT_PASS</code> (только пробы заклинаний); <code>DIAGNOSIS_PASS</code> и <code>DIAGNOSIS_STAFF_PASS</code> (<code>labeled=true fx=true orbs=132 lastIll=true</code>).</span></li>
+          <h2 id="install-title">Скачать <em>1.5.0-beta.27</em></h2>
+          <p>Предварительный релиз: новое заклинание «Острая проволока» — нить Драхта из 8-й серии. Тонкая сиренево-белая нить вылетает из поднятой руки, подвешивает существо в прицеле над землёй и каждые 10 тиков стягивается, разрезая жертву. Уровни I–III увеличивают дальность, время удержания, подъём и урон. Один JAR подходит и клиенту, и серверу.</p>
+          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.27">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>«Острая проволока»</strong> — предмет <code>frieren:sharp_wire</code> и слот посоха, команда <code>/frieren staff sharp_wire 1–3</code>. Подвешивает цель в прицеле (10–14 блоков) на 3–5 с и режет её каждые 10 тиков (2 магического урона, всего 12–20); жертва не может двигаться и колдовать. Мана 35–55, КД 12–16 с.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Визуал из аниме-кадра</strong> — нить от поднятой правой руки к якорю над головой жертвы и вниз к шее, где обвивается двумя витками; каждый рывок — дрожь нити и блик на шее, при обрыве — вспышка. Текстуры — переработанные ассеты Iron’s (<code>ray/ribbon_glow.png</code>), без ванильных партиклов.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Проверки только заклинаний</strong> — сервер <code>SPELLS_SERVER_PASS</code> (521 проверка) и клиент <code>SPELLS_CLIENT_PASS</code>; <code>SHARP_WIRE_PASS</code> и <code>SHARP_WIRE_STAFF_PASS</code> (<code>fx=true wires=23 coils=46 glints=17 lift=1.0 dy=1.000</code>), кадры <code>sharp-wire.png</code> и <code>sharp-wire-pulse.png</code>.</span></li>
           </ul>
           <div class="download-card__chips">
             <span>Minecraft Java 1.21.1</span>
             <span>NeoForge 21.1.268</span>
             <span>Java 21</span>
-            <span>JAR · 677 КБ</span>
+            <span>JAR · 708 КБ</span>
           </div>
           <p class="download-card__authors">Авторы мода: <strong>FauterLOV1</strong> и <strong>Y_U_S_M_A_N</strong></p>
           <div class="download-card__actions">
-            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.26/frieren-1.5.0-beta.26.jar">
+            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.27/frieren-1.5.0-beta.27.jar">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-              Скачать frieren-1.5.0-beta.26.jar
+              Скачать frieren-1.5.0-beta.27.jar
             </a>
             <a class="btn btn--ghost-light btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases">
               Все релизы
               <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
             </a>
           </div>
-          <p class="fineprint">SHA-256 <code>dea8f65fd78ed22b449342c67b2169b99e3e9216a95eb9a45d1572693164d278</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.26" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
+          <p class="fineprint">SHA-256 <code>c81d46764e635e2e55457b1c683c0981d05baaf2959520fef50ef625630bd8b8</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.27" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
         </div>
       </div>
 
@@ -957,7 +964,7 @@
           <summary>Как собрать мод из исходников?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
           <div class="faq__body">
             <p>Нужен JDK 21. Gradle Wrapper и тесты входят в проект: выполните <code>.\gradlew.bat build</code> в Windows или <code>./gradlew build</code> в Linux и macOS. Первый запуск требует доступа к репозиториям зависимостей.</p>
-            <p>Результат — <code>build/libs/frieren-1.5.0-beta.26.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
+            <p>Результат — <code>build/libs/frieren-1.5.0-beta.27.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
           </div>
         </details>
       </div>
@@ -980,7 +987,7 @@
         </a>
         <p>Неофициальный фанатский мод по мотивам аниме «Провожающая в последний путь Фрирен». Minecraft Java 1.21.1 на NeoForge: Фрирен путешествует рядом, помнит приключения и бережёт в бою.</p>
         <div class="footer__meta">
-          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.26 · 20.12.2026</span>
+          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.27 · 20.12.2026</span>
         </div>
         <div class="footer__authors">
           <span class="footer__authors-label">Авторы</span>
@@ -1018,7 +1025,7 @@
       <nav class="footer__col" aria-label="Материалы">
         <h4>Материалы</h4>
         <ul>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.26" target="_blank" rel="noopener">Скачать beta.26 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.27" target="_blank" rel="noopener">Скачать beta.27 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
           <li><a href="models/Frieren-3D.html" target="_blank" rel="noopener">3D-просмотрщик <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
           <li><a href="models/viewer.html" target="_blank" rel="noopener">3D-вьюер на сайте <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
           <li><a href="https://github.com/fauterLOV/frieren-neoforge/tree/main/docs/models" target="_blank" rel="noopener">Модели для Blender <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
