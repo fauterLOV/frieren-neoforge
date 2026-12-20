@@ -83,6 +83,9 @@ public final class FrierenItems {
     /** Judradjim as a spell item: a fan of violet lightning in front of the caster. */
     public static final DeferredItem<JudradjimItem> JUDRAJIM = ITEMS.register("judradjim", JudradjimItem::new);
 
+    /** Vollzanbel as a spell item: a torrent of hellfire in the cone ahead. */
+    public static final DeferredItem<VollzanbelItem> VOLLZANBEL = ITEMS.register("vollzanbel", VollzanbelItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -113,6 +116,7 @@ public final class FrierenItems {
                         output.accept(SORGANEIL.get());
                         output.accept(REELSEIDEN.get());
                         output.accept(JUDRAJIM.get());
+                        output.accept(VOLLZANBEL.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

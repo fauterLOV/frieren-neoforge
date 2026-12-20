@@ -69,6 +69,10 @@ public final class FrierenCommands {
                                 .executes(FrierenCommands::selectReelseiden))
                         .then(Commands.literal("judradjim")
                                 .executes(FrierenCommands::selectJudradjim))
+                        .then(Commands.literal("vollzanbel")
+                                .executes(ctx -> selectVollzanbel(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Vollzanbel.MAX_LEVEL))
+                                        .executes(ctx -> selectVollzanbel(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -147,6 +151,25 @@ public final class FrierenCommands {
                 StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "Джудраджильм · ПКМ с посохом — веер молний по конусу взгляда"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectVollzanbel(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.VOLLZANBEL, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.VOLLZANBEL.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.Vollzanbel.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal("Фольцанбель · уровень " + lv
+                        + " · радиус " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Vollzanbel.spreadH(lv)) + " бл."
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Vollzanbel.reach(lv)) + " бл."
+                        + " · урон " + (int) com.mak.frieren.item.Vollzanbel.damage(lv)
+                        + " · горение " + com.mak.frieren.item.Vollzanbel.burnSeconds(lv) + " с"
+                        + " · ПКМ с посохом"), false);
                 return 1;
             }
         }

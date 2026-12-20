@@ -50,6 +50,7 @@ public final class StaffServerSmoke {
             verifySorganeil(event);
             verifyReelseiden(event);
             verifyJudradjim(event);
+            verifyVollzanbel(event);
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -534,8 +535,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 11,
-                    "old config migrates to 11 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 12,
+                    "old config migrates to 12 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -992,6 +993,220 @@ public final class StaffServerSmoke {
             for (var c : casters) c.discard();
             for (var b : floor) world.removeBlock(b, false);
         }
+    }
+
+    private static void verifyVollzanbel(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(52);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var spawned = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        try {
+            var stack = new ItemStack(FrierenItems.VOLLZANBEL.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.vollzanbel"), "vollzanbel item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.EPIC, "vollzanbel rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.VOLLZANBEL.equals(s.id())), "vollzanbel staff slot");
+            // Level table: I..V scale mana, reach, both cone half-angles, damage, burn and the FX scale together.
+            check(com.mak.frieren.item.Vollzanbel.mana(1) == 80F && com.mak.frieren.item.Vollzanbel.mana(5) == 120F
+                    && com.mak.frieren.item.Vollzanbel.COOLDOWN_TICKS == 440
+                    && com.mak.frieren.item.Vollzanbel.MAX_TARGETS == 10, "vollzanbel base constants");
+            near((float) com.mak.frieren.item.Vollzanbel.reach(1), 9.0F, "vollzanbel reach I");
+            near((float) com.mak.frieren.item.Vollzanbel.reach(5), 13.8F, "vollzanbel reach V");
+            near(com.mak.frieren.item.Vollzanbel.halfAngle(1), 30F, "vollzanbel half-angle I");
+            near(com.mak.frieren.item.Vollzanbel.halfAngle(5), 40F, "vollzanbel half-angle V");
+            near(com.mak.frieren.item.Vollzanbel.halfPitch(1), 22F, "vollzanbel half-pitch I");
+            near(com.mak.frieren.item.Vollzanbel.halfPitch(5), 30F, "vollzanbel half-pitch V");
+            near((float) com.mak.frieren.item.Vollzanbel.spreadH(1), 5.196F, "vollzanbel radius I");
+            near((float) com.mak.frieren.item.Vollzanbel.spreadH(5), 11.579F, "vollzanbel radius V");
+            near((float) com.mak.frieren.item.Vollzanbel.spreadV(1), 3.636F, "vollzanbel half-height I");
+            near(com.mak.frieren.item.Vollzanbel.damage(1), 12F, "vollzanbel damage I");
+            near(com.mak.frieren.item.Vollzanbel.damage(5), 20F, "vollzanbel damage V");
+            check(com.mak.frieren.item.Vollzanbel.burnSeconds(1) == 5 && com.mak.frieren.item.Vollzanbel.burnSeconds(5) == 9,
+                    "vollzanbel burn 5..9 s");
+            near(com.mak.frieren.item.Vollzanbel.scale(1), 1.0F, "vollzanbel scale I");
+            near(com.mak.frieren.item.Vollzanbel.scale(5), 1.5333F, "vollzanbel scale V");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "vollzanbel")).isPresent(),
+                    "vollzanbel recipe registered");
+
+            for (int dx = -6; dx <= 14; dx++) for (int dz = -17; dz <= 5; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. the scroll's cone scorches every creature in it at once, nothing behind or beyond reach
+            var c1 = probe(world, "voll-c1"); casters.add(c1);
+            place(c1, casterSpot, null);
+            aimHorizontal(c1);
+            var z1 = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(z1);
+            var z2 = zombie(world, casterSpot.add(0, 0, -5.0)); spawned.add(z2);
+            var z3 = zombie(world, casterSpot.add(2.0, 0, -4.0)); spawned.add(z3);
+            var behind = zombie(world, casterSpot.add(0, 0, 2.0)); spawned.add(behind);
+            var tooFar = zombie(world, casterSpot.add(0, 0, -10.0)); spawned.add(tooFar);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 20F) < 0.001F, "torrent spends 80 mana, left " + c1Magic.getMana());
+            check(Math.abs(z1.getHealth() - 8.0F) < 0.001F && Math.abs(z2.getHealth() - 8.0F) < 0.001F
+                    && Math.abs(z3.getHealth() - 8.0F) < 0.001F,
+                    "all three creatures in the cone are scorched for 12: " + z1.getHealth() + "/" + z2.getHealth() + "/" + z3.getHealth());
+            check(behind.getHealth() == 20.0F && tooFar.getHealth() == 20.0F, "behind and beyond 9 blocks are untouched");
+            check(z1.isOnFire() && z1.getRemainingFireTicks() >= 90, "level I sets targets on fire for 5 s: " + z1.getRemainingFireTicks());
+            float z1After = z1.getHealth();
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 20F && z1.getHealth() == z1After, "cooldown refuses a second torrent for free");
+            c1.discard(); for (var e : java.util.List.of(z1, z2, z3, behind, tooFar)) e.discard();
+
+            // --- 2. levels scale the footprint: a level I cone misses what a level V cone engulfs
+            var c2 = probe(world, "voll-c2"); casters.add(c2);
+            place(c2, casterSpot, null);
+            aimHorizontal(c2);
+            var near2 = toughZombie(world, casterSpot.add(0, 0, -3.0), 60.0); spawned.add(near2);
+            var far2 = toughZombie(world, casterSpot.add(0, 0, -10.0), 60.0); spawned.add(far2);
+            var side2 = toughZombie(world, casterSpot.add(4.5, 0, -7.0), 60.0); spawned.add(side2);
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            fillMana(c2, 200F);
+            com.mak.frieren.item.Vollzanbel.cast(c2, InteractionHand.MAIN_HAND, 1);
+            check(Math.abs(near2.getHealth() - 48.0F) < 0.001F, "level I scorches the near target for 12: " + near2.getHealth());
+            check(far2.getHealth() == 60.0F && side2.getHealth() == 60.0F,
+                    "level I cone (9 blocks, radius 5.2) misses the far and the side target: " + far2.getHealth() + "/" + side2.getHealth());
+            check(Math.abs(c2Magic.getMana() - 120F) < 0.001F, "level I costs 80 mana, left " + c2Magic.getMana());
+            for (var e : java.util.List.of(near2, far2, side2)) e.discard();
+            // Fresh targets for level V: a mob still in its hurt-immunity window would only take the difference.
+            var nearV = toughZombie(world, casterSpot.add(0, 0, -3.0), 60.0); spawned.add(nearV);
+            var farV = toughZombie(world, casterSpot.add(0, 0, -10.0), 60.0); spawned.add(farV);
+            var sideV = toughZombie(world, casterSpot.add(4.5, 0, -7.0), 60.0); spawned.add(sideV);
+            var c2b = probe(world, "voll-c2b"); casters.add(c2b);
+            place(c2b, casterSpot, null);
+            aimHorizontal(c2b);
+            var c2bMagic = MagicData.getPlayerMagicData(c2b);
+            fillMana(c2b, 200F);
+            com.mak.frieren.item.Vollzanbel.cast(c2b, InteractionHand.MAIN_HAND, 5);
+            check(Math.abs(c2bMagic.getMana() - 80F) < 0.001F, "level V costs 120 mana, left " + c2bMagic.getMana());
+            check(Math.abs(nearV.getHealth() - 40.0F) < 0.001F, "level V scorches the near target for 20: " + nearV.getHealth());
+            check(Math.abs(farV.getHealth() - 40.0F) < 0.001F, "level V reaches 10 blocks (13.8 reach): " + farV.getHealth());
+            check(Math.abs(sideV.getHealth() - 40.0F) < 0.001F, "level V widens the cone (radius 11.6): " + sideV.getHealth());
+            check(farV.isOnFire() && farV.getRemainingFireTicks() >= 170 && sideV.isOnFire() && sideV.getRemainingFireTicks() >= 170,
+                    "level V burns for 9 s: " + farV.getRemainingFireTicks() + "/" + sideV.getRemainingFireTicks());
+            c2.discard(); c2b.discard(); for (var e : java.util.List.of(nearV, farV, sideV)) e.discard();
+
+            // --- 3. walls block the torrent
+            var c3 = probe(world, "voll-c3"); casters.add(c3);
+            place(c3, casterSpot, null);
+            aimHorizontal(c3);
+            var hidden = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(hidden);
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            com.mak.frieren.item.Vollzanbel.cast(c3, InteractionHand.MAIN_HAND, 1);
+            check(hidden.getHealth() == 20.0F, "a wall blocks the torrent: " + hidden.getHealth());
+            check(Math.abs(c3Magic.getMana() - 20F) < 0.001F, "a blocked cast still costs 80 mana");
+            for (var b : wall) world.removeBlock(b, false);
+            c3.discard(); hidden.discard();
+
+            // --- 4. no targets: the torrent still roars down the cone; no mana means no cast
+            var c4 = probe(world, "voll-c4"); casters.add(c4);
+            place(c4, casterSpot, null);
+            aimHorizontal(c4);
+            var c4Magic = MagicData.getPlayerMagicData(c4);
+            c4Magic.setMana(100F);
+            com.mak.frieren.item.Vollzanbel.cast(c4, InteractionHand.MAIN_HAND, 1);
+            check(Math.abs(c4Magic.getMana() - 20F) < 0.001F, "an empty torrent still costs 80 mana");
+            c4.discard();
+            var c5 = probe(world, "voll-c5"); casters.add(c5);
+            place(c5, casterSpot, null);
+            aimHorizontal(c5);
+            var poorTarget = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(poorTarget);
+            var c5Magic = MagicData.getPlayerMagicData(c5);
+            c5Magic.setMana(10F);
+            com.mak.frieren.item.Vollzanbel.cast(c5, InteractionHand.MAIN_HAND, 1);
+            check(c5Magic.getMana() == 10F && poorTarget.getHealth() == 20.0F, "not enough mana: no torrent, no charge");
+            c5.discard(); poorTarget.discard();
+
+            // --- 5. the caster's companion is spared, the zombie behind her is not
+            var c6 = probe(world, "voll-c6"); casters.add(c6);
+            place(c6, casterSpot, null);
+            aimHorizontal(c6);
+            var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            mage.setPos(casterSpot.x, casterSpot.y, casterSpot.z - 2.5);
+            mage.setOwnerUuid(c6.getUUID());
+            mage.setNoAi(true);
+            check(world.addFreshEntity(mage), "companion placed in the cone");
+            spawned.add(mage);
+            var behindMage = zombie(world, casterSpot.add(0, 0, -4.0)); spawned.add(behindMage);
+            MagicData.getPlayerMagicData(c6).setMana(100F);
+            com.mak.frieren.item.Vollzanbel.cast(c6, InteractionHand.MAIN_HAND, 1);
+            check(mage.getHealth() == mage.getMaxHealth(), "caster's companion is not scorched: " + mage.getHealth());
+            check(Math.abs(behindMage.getHealth() - 8.0F) < 0.001F, "the torrent goes on past the companion: " + behindMage.getHealth());
+            c6.discard(); mage.discard(); behindMage.discard();
+
+            // --- 6. the staff slot casts Vollzanbel at the slot's level without any scroll in hand
+            var c7 = probe(world, "voll-c7"); casters.add(c7);
+            place(c7, casterSpot, null);
+            aimHorizontal(c7);
+            var z7 = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(z7);
+            c7.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.VOLLZANBEL.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "vollzanbel slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:vollzanbel"),
+                        "migrated staff list on disk contains vollzanbel");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c7).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff vollzanbel 3");
+            check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.VOLLZANBEL.equals(StaffSpellConfig.current(c7).id())
+                    && StaffSpellConfig.current(c7).level() == 3,
+                    "current staff slot is vollzanbel level 3 after the command: " + StaffSpellConfig.current(c7));
+            var c7Magic = MagicData.getPlayerMagicData(c7);
+            fillMana(c7, 200F);
+            c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
+            c7.stopUsingItem();
+            check(Math.abs(c7Magic.getMana() - 100F) < 0.001F, "staff cast at level III spends 100 mana, left " + c7Magic.getMana());
+            check(Math.abs(z7.getHealth() - 4.0F) < 0.001F, "staff right-click casts Vollzanbel level III for 16: " + z7.getHealth());
+            check(z7.isOnFire() && z7.getRemainingFireTicks() >= 130, "level III burns for 7 s: " + z7.getRemainingFireTicks());
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff vollzanbel 1");
+            check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.current(c7).level() == 1,
+                    "command resets the slot back to level 1");
+            c7.discard(); z7.discard();
+
+            FrierenMod.LOG.info("VOLLZANBEL_PASS: item, recipe, cone scorches three targets, behind/beyond untouched, burn 5 s, levels I vs V scale reach/radius/damage/burn, wall blocks, empty cast, mana, cooldown, companion spared, staff slot level III");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("VOLLZANBEL_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : spawned) e.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    /** Raises the fake player's mana cap when a level costs more than the stock 100, then fills it. */
+    private static void fillMana(net.minecraft.server.level.ServerPlayer player, float mana) {
+        var inst = player.getAttribute(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA);
+        if (inst != null) inst.setBaseValue(Math.max(100.0D, mana));
+        MagicData.getPlayerMagicData(player).setMana(mana);
+    }
+
+    /** A zombie with extra health so one hit does not kill it and the damage number stays readable. */
+    private static net.minecraft.world.entity.monster.Zombie toughZombie(net.minecraft.server.level.ServerLevel world, Vec3 at, double hp) {
+        var z = zombie(world, at);
+        var attr = z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (attr != null) attr.setBaseValue(hp);
+        z.setHealth((float) hp);
+        return z;
     }
 
     /** Looks straight ahead along -Z, so the cut ray stays at eye height. */

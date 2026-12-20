@@ -174,6 +174,16 @@ public final class StaffClientSmoke {
     private static volatile boolean judradjimHits;
     private static volatile String judradjimInfo = "";
     private static int judradjimBoltsBefore;
+    private static int vollzanbelStage;
+    private static int vollzanbelWait;
+    private static volatile int vollzanbelMobA = -1;
+    private static volatile int vollzanbelMobB = -1;
+    private static volatile boolean vollzanbelHits;
+    private static volatile String vollzanbelInfo = "";
+    private static int vollzanbelPuffsBefore;
+    private static int vollzanbelTonguesBefore;
+    private static int vollzanbelStreaksBefore;
+    private static int vollzanbelOrbsBefore;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1210,6 +1220,10 @@ public final class StaffClientSmoke {
                         judradjimStaffProbe(mc);
                         return;
                     }
+                    if (vollzanbelStage < 6) {
+                        vollzanbelStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -1602,6 +1616,135 @@ public final class StaffClientSmoke {
     }
 
     /**
+     * Real client input path for the Vollzanbel staff slot: the server selects the
+     * slot, sets it to level V (the widest cone) and hands the real player a staff,
+     * the client aims at two tough zombies in front and calls the same useItem()
+     * the right-click calls, then waits for the torrent packet and the level pass
+     * to draw the scaled cone. The packet must carry the level V footprint.
+     */
+    private static void vollzanbelStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (vollzanbelStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var atA = spot.add(flat.x * 3.4, 0, flat.z * 3.4);
+                var atB = spot.add(flat.x * 6.0, 0, flat.z * 6.0);
+                vollzanbelPuffsBefore = com.mak.frieren.client.VollzanbelVisuals.puffsDrawn;
+                vollzanbelTonguesBefore = com.mak.frieren.client.VollzanbelVisuals.tonguesDrawn;
+                vollzanbelStreaksBefore = com.mak.frieren.client.VollzanbelVisuals.streaksDrawn;
+                vollzanbelOrbsBefore = com.mak.frieren.client.VollzanbelVisuals.orbsDrawn;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.VOLLZANBEL.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        StaffSpellConfig.setLevel(StaffSpellConfig.VOLLZANBEL, 5);
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        var za = toughZombie(level, atA, spot.y);
+                        var zb = toughZombie(level, atB, spot.y);
+                        vollzanbelMobA = za.getId();
+                        vollzanbelMobB = zb.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                vollzanbelStage = 1;
+            }
+            case 1 -> vollzanbelStage = 2; // hand, slot and level reach the client
+            case 2 -> {
+                if (mc.level.getEntity(vollzanbelMobA) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                vollzanbelStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                vollzanbelStage = 4;
+            }
+            case 4 -> {
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var level = server.overworld();
+                        var a = level.getEntity(vollzanbelMobA);
+                        var b = level.getEntity(vollzanbelMobB);
+                        float ha = a instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1F;
+                        float hb = b instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1F;
+                        vollzanbelHits = Math.abs(ha - 40.0F) < 0.01F && Math.abs(hb - 40.0F) < 0.01F;
+                        vollzanbelInfo = "a=" + ha + " b=" + hb
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " level=" + (StaffSpellConfig.current(sp) == null ? -1 : StaffSpellConfig.current(sp).level());
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                vollzanbelStage = 5;
+                vollzanbelWait = 0;
+            }
+            case 5 -> {
+                if (++vollzanbelWait < 18) {
+                    if (vollzanbelWait == 3) extraFrame = "vollzanbel-torrent";
+                    if (vollzanbelWait == 11) {
+                        // The packet is in world space, so turning the player shows the
+                        // whole cone in profile for the comparison frame.
+                        float yaw = mc.player.getYRot() + 70F;
+                        mc.player.setYRot(yaw);
+                        mc.player.setYHeadRot(yaw);
+                        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                        extraFrame = "vollzanbel-cone";
+                    }
+                    return;
+                }
+                int puffs = com.mak.frieren.client.VollzanbelVisuals.puffsDrawn - vollzanbelPuffsBefore;
+                int tongues = com.mak.frieren.client.VollzanbelVisuals.tonguesDrawn - vollzanbelTonguesBefore;
+                int streaks = com.mak.frieren.client.VollzanbelVisuals.streaksDrawn - vollzanbelStreaksBefore;
+                int orbs = com.mak.frieren.client.VollzanbelVisuals.orbsDrawn - vollzanbelOrbsBefore;
+                // The packet must carry the level V footprint: reach 13.8, tan(40°), tan(30°), scale 13.8/9.
+                boolean scaled = Math.abs(com.mak.frieren.client.VollzanbelVisuals.lastReach - 13.8F) < 0.01F
+                        && Math.abs(com.mak.frieren.client.VollzanbelVisuals.lastTanH - (float) Math.tan(Math.toRadians(40))) < 0.005F
+                        && Math.abs(com.mak.frieren.client.VollzanbelVisuals.lastTanV - (float) Math.tan(Math.toRadians(30))) < 0.005F
+                        && Math.abs(com.mak.frieren.client.VollzanbelVisuals.lastScale - 13.8F / 9.0F) < 0.005F
+                        && com.mak.frieren.client.VollzanbelVisuals.lastTargets == 2;
+                boolean drawn = puffs > 0 && tongues > 0 && streaks > 0 && orbs > 0;
+                FrierenMod.LOG.info("VOLLZANBEL_STAFF_PASS: staff slot cast hits={} fx={} scaled={} puffs={} tongues={} streaks={} orbs={} reach={} tanH={} tanV={} scale={} targets={} {}",
+                        vollzanbelHits, drawn, scaled, puffs, tongues, streaks, orbs,
+                        com.mak.frieren.client.VollzanbelVisuals.lastReach,
+                        com.mak.frieren.client.VollzanbelVisuals.lastTanH,
+                        com.mak.frieren.client.VollzanbelVisuals.lastTanV,
+                        com.mak.frieren.client.VollzanbelVisuals.lastScale,
+                        com.mak.frieren.client.VollzanbelVisuals.lastTargets, vollzanbelInfo);
+                if (!vollzanbelHits) throw new AssertionError("staff right-click did not scorch both zombies: " + vollzanbelInfo);
+                if (!drawn) throw new AssertionError("Vollzanbel torrent was not drawn: " + vollzanbelInfo);
+                if (!scaled) throw new AssertionError("Vollzanbel FX did not use the level V footprint: " + vollzanbelInfo);
+                vollzanbelStage = 6;
+            }
+            default -> { }
+        }
+    }
+
+    /** A zombie with 60 health so the level V torrent (20 damage) leaves a readable health value. */
+    private static net.minecraft.world.entity.monster.Zombie toughZombie(net.minecraft.server.level.ServerLevel level, Vec3 at, double y) {
+        var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        z.setPos(at.x, y, at.z);
+        z.setNoAi(true);
+        var attr = z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (attr != null) attr.setBaseValue(60.0D);
+        z.setHealth(60.0F);
+        level.addFreshEntity(z);
+        return z;
+    }
+
+    /**
      * Real client input path for the Mikheit staff slot: the server selects the
      * slot, hands the player a staff and puts a filled chest within reach. The
      * client aims at the chest, calls the same useItem() the right-click calls,
@@ -1731,6 +1874,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.JUDRAJIM.get())) {
                 if (!sprite.toString().equals("frieren:item/judradjim"))
                     throw new AssertionError("judradjim icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.VOLLZANBEL.get())) {
+                if (!sprite.toString().equals("frieren:item/vollzanbel"))
+                    throw new AssertionError("vollzanbel icon not baked: " + sprite);
                 own++;
                 continue;
             }

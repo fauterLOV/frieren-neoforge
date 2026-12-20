@@ -13,6 +13,20 @@ inside the installed jar (never copied as-is):
     falloff across U and a bright core in the middle.
   * flower_petal.png - a 64x64 petal reshaped from the crescent alpha of
     ``blood_slash/slash.png`` with a white-to-pink gradient.
+  * vollzanbel_tongue.png - Iron's 4-frame ``flame.png`` recoloured into the
+    anime hellfire palette (crimson body, near-black indigo heart, pale
+    pink-lavender rims) and smoothly upscaled 4x to 64x128 frames so the
+    sprite is not a wall of giant pixels in world space.
+  * vollzanbel_puff.png - Iron's ``fireball/fire_4.png``..``fire_7.png``
+    clusters (4 frames of 96x48, side by side) recoloured in the same palette
+    (dark-heart frames 0/2, crimson frames 1/3) and smoothly upscaled 2x so
+    the sprite stays soft in world space instead of giant pixels. No new
+    artwork is drawn - only Iron's pixels are rearranged, reshaped and tinted.
+  * vollzanbel_streak.png - a white-pink slash strip: soft ribbon falloff
+    across U and the broken droplet profile sampled from ``fire_riptide.png``
+    along V.
+  * vollzanbel_orb.png - a radial white-pink core with a lavender halo built
+    from the ``ray/ribbon_glow.png`` falloff profile.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -26,6 +40,7 @@ import argparse
 import io
 import math
 import os
+import random
 import sys
 import zipfile
 
@@ -262,6 +277,125 @@ def make_petal(slash, profile):
     return img
 
 
+# Hellfire palettes for Vollzanbel: luminance stops sampled from Iron's flames.
+VOLLZ_FIRE = {
+    "crimson": [(0.0, (84, 10, 26)), (0.35, (150, 18, 36)), (0.55, (214, 30, 46)),
+                (0.72, (240, 62, 80)), (0.86, (255, 128, 158)), (0.95, (255, 190, 214)),
+                (1.0, (255, 236, 244))],
+    "dark": [(0.0, (255, 214, 236)), (0.40, (255, 150, 196)), (0.55, (214, 34, 54)),
+             (0.68, (160, 22, 48)), (0.80, (52, 18, 92)), (0.90, (22, 8, 46)),
+             (1.0, (12, 4, 28))],
+    "indigo": [(0.0, (255, 200, 230)), (0.38, (226, 170, 255)), (0.55, (120, 70, 210)),
+               (0.68, (62, 28, 120)), (0.80, (32, 14, 68)), (1.0, (12, 6, 30))],
+}
+
+
+def sample_stops(stops, t):
+    if t <= stops[0][0]:
+        return stops[0][1]
+    for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+        if t <= p1:
+            return mix(c0, c1, (t - p0) / (p1 - p0))
+    return stops[-1][1]
+
+
+def recolor_flame(img, style):
+    """Recolours one of Iron's fire textures into the Frieren hellfire palette."""
+    stops = VOLLZ_FIRE[style]
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    src = img.load()
+    dst = out.load()
+    for y in range(img.size[1]):
+        for x in range(img.size[0]):
+            r, g, b, a = src[x, y]
+            if a <= 0:
+                continue
+            lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            cr, cg, cb = sample_stops(stops, lum)
+            dst[x, y] = (cr, cg, cb, a)
+    return out
+
+
+def smooth_scale(img, size, resample=Image.LANCZOS):
+    """Resizes RGBA through premultiplied alpha so soft edges get no dark fringe."""
+    return img.convert("RGBa").resize(size, resample).convert("RGBA")
+
+
+def rotate_rgba(img, angle):
+    """Rotates around the centre through premultiplied alpha, keeping a tight box."""
+    return img.convert("RGBa").rotate(angle, resample=Image.BICUBIC, expand=True).convert("RGBA")
+
+
+def make_vollzanbel_tongue(flame, styles=("crimson", "dark", "indigo", "dark"), scale=4):
+    """Iron's flame.png frames recoloured and smoothly upscaled to 64x128 each."""
+    fw, fh = 16, 32
+    out = Image.new("RGBA", (fw * scale * len(styles), fh * scale), (0, 0, 0, 0))
+    for k, style in enumerate(styles):
+        frame = flame.crop((k * fw, 0, (k + 1) * fw, fh))
+        big = smooth_scale(frame, (fw * scale, fh * scale))
+        out.paste(recolor_flame(big, style), (k * fw * scale, 0))
+    return out
+
+
+def make_vollzanbel_puff(fires, styles=("dark", "crimson", "indigo", "crimson"), size=96):
+    """Iron's fire_4..7 clusters recoloured and smoothly upscaled 2x to 96x48 frames.
+
+    The sprite layout stays Iron's: each frame is one fireball cluster. The
+    upscale is done through premultiplied alpha (LANCZOS) so the edges stay
+    soft when a billboard is several blocks wide."""
+    out = Image.new("RGBA", (size * len(styles), size // 2), (0, 0, 0, 0))
+    for k, (fire, style) in enumerate(zip(fires, styles)):
+        w, h = fire.size
+        big = smooth_scale(fire, (size, int(round(size * h / w))))
+        out.paste(recolor_flame(big, style), (k * size, 0))
+    return out
+
+
+def make_vollzanbel_streak(profile, riptide, width=32, height=64):
+    """White-pink slash: ribbon_glow across U, fire_riptide droplet rows along V."""
+    rw, rh = riptide.size
+    rows = []
+    for y in range(rh):
+        total = sum(riptide.getpixel((x, y))[3] for x in range(rw)) / (255.0 * rw)
+        rows.append(total)
+    peak = max(rows) or 1.0
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(height):
+        v = (j + 0.5) / height
+        burst = 0.35 + 0.65 * rows[min(rh - 1, int(v * rh))] / peak
+        along = (math.sin(math.pi * v) ** 0.55) * burst
+        for i in range(width):
+            u = (i + 0.5) / width
+            a = sample_profile(profile, abs(u - 0.5) * 2.0) * along
+            if a <= 0.004:
+                continue
+            if a < 0.5:
+                col = mix((178, 128, 255), (255, 170, 208), a / 0.5)
+            else:
+                col = mix((255, 170, 208), (255, 246, 250), (a - 0.5) / 0.5)
+            px[i, j] = (*col, int(round(255 * min(1.0, a))))
+    return img
+
+
+def make_vollzanbel_orb(profile, size=64):
+    """Radial white-pink core with a lavender halo from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            if a <= 0.004:
+                continue
+            col = mix((196, 150, 255), (255, 190, 226), min(1.0, a * 1.6))
+            col = mix(col, (255, 250, 250), max(0.0, (a - 0.55) / 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.15))))
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -271,6 +405,9 @@ def main():
     with zipfile.ZipFile(args.irons) as archive:
         ribbon = load_iron(archive, "ray/ribbon_glow.png")
         slash = load_iron(archive, "blood_slash/slash.png")
+        flame = load_iron(archive, "flame.png")
+        fires = [load_iron(archive, f"fireball/fire_{k}.png") for k in (4, 5, 6, 7)]
+        riptide = load_iron(archive, "fire_riptide.png")
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -278,6 +415,10 @@ def main():
         "teleport_streak.png": make_streak(profile, pink=False, width=32, height=64),
         "flower_wave.png": make_ring(profile, width=128, height=8),
         "flower_petal.png": make_petal(slash, profile),
+        "vollzanbel_tongue.png": make_vollzanbel_tongue(flame),
+        "vollzanbel_puff.png": make_vollzanbel_puff(fires),
+        "vollzanbel_streak.png": make_vollzanbel_streak(profile, riptide),
+        "vollzanbel_orb.png": make_vollzanbel_orb(profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)

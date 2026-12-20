@@ -91,6 +91,8 @@ public class StaffItem extends SwordItem {
             Reelseiden.cast(server, hand);
         } else if (StaffSpellConfig.JUDRAJIM.equals(slot.id())) {
             Judradjim.cast(server, hand);
+        } else if (StaffSpellConfig.VOLLZANBEL.equals(slot.id())) {
+            Vollzanbel.cast(server, hand, slot.level());
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {
