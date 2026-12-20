@@ -4,6 +4,7 @@ import com.mak.frieren.FrierenMod;
 import com.mak.frieren.compat.Compat;
 import com.mak.frieren.entity.CofferMimic;
 import com.mak.frieren.event.FrierenEvents;
+import com.mak.frieren.network.MikheitFxPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -35,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -62,6 +64,9 @@ public final class Mikheit {
     public static final int RANGE = 5;
     public static final float ACCURACY = 0.99F;
     public static final int LABEL_TICKS = 100;
+    /** Lifetime of the analysis seal drawn on nearby clients. */
+    public static final int FX_TICKS = 30;
+    private static final double FX_RADIUS = 64.0;
     /** Entity tag on every floating reading, so tests and addons can find it. */
     public static final String LABEL_TAG = "frieren_mikheit_label";
 
@@ -292,11 +297,9 @@ public final class Mikheit {
     }
 
     private static void effects(ServerLevel level, Vec3 point, boolean mimic) {
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT,
-                point.x, point.y + 0.25, point.z, 24, 0.45, 0.3, 0.45, 0.35);
-        level.sendParticles(mimic ? net.minecraft.core.particles.ParticleTypes.CRIT
-                        : net.minecraft.core.particles.ParticleTypes.END_ROD,
-                point.x, point.y + 0.35, point.z, 10, 0.35, 0.3, 0.35, 0.04);
+        // Nearby clients draw the rotating analysis seal (gold for a chest, crimson/violet for a mimic).
+        PacketDistributor.sendToPlayersNear(level, null, point.x, point.y, point.z, FX_RADIUS,
+                new MikheitFxPayload(point.x, point.y, point.z, mimic, FX_TICKS));
         level.playSound(null, point.x, point.y, point.z, SoundEvents.ENCHANTMENT_TABLE_USE,
                 SoundSource.PLAYERS, 0.7F, 1.6F);
         if (mimic) {

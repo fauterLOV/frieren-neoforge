@@ -159,7 +159,7 @@ try {
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
         Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
-        Select-String 'JUMP_PASS|MOVEMENT_PASS|SHADER_PASS|SHIFT_FRAME|SHIFT_PASS|COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+        Select-String 'JUMP_PASS|MOVEMENT_PASS|SHADER_PASS|SHIFT_FRAME|SHIFT_PASS|COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|TELEPORT_CLIENT_PASS|FLOWERS_FX_PASS|MIKHEIT_STAFF_PASS|JUDRADJIM_STAFF_PASS|SORGANEIL_STAFF_PASS|REELSEIDEN_STAFF_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
@@ -201,6 +201,15 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 }
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'JUDRADJIM_STAFF_PASS:' -Quiet)) {
     throw 'The Judradjim staff cast or lightning visual check did not run.'
+}
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'MIKHEIT_STAFF_PASS:' -Quiet)) {
+    throw 'The Mikheit staff cast or seal visual check did not run.'
+}
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'FLOWERS_FX_PASS:' -Quiet)) {
+    throw 'The flower field wave and petal visual check did not run.'
+}
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'TELEPORT_CLIENT_PASS:' -Quiet)) {
+    throw 'The teleport seal visual check did not run.'
 }
 Write-Output "Client frames: $run\screenshots"
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest and rescue verification' }

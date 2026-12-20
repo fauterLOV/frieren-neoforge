@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Generates the spell-effect textures that are reworked from Iron's Spells art.
+
+Every texture here is derived from one of Iron's Spells 'n Spellbooks CC assets
+inside the installed jar (never copied as-is):
+
+  * teleport_seal.png / mikheit_seal.png - circular seals whose ring cross-section
+    uses the soft glow falloff sampled from ``ray/ribbon_glow.png`` and the warm
+    white-gold palette of the other Frieren spell textures.
+  * teleport_streak.png - a soft vertical light strip built from the same
+    ``ribbon_glow.png`` falloff profile (warm gold).
+  * flower_wave.png - a soft horizontal ring strip (pink-gold) with the glow
+    falloff across U and a bright core in the middle.
+  * flower_petal.png - a 64x64 petal reshaped from the crescent alpha of
+    ``blood_slash/slash.png`` with a white-to-pink gradient.
+
+Usage:
+    python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
+
+Dependencies: Pillow only. The default jar path matches the Prism instance used
+by the project verification scripts.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import math
+import os
+import sys
+import zipfile
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover - dev helper
+    sys.exit("Pillow is required: set PYTHONPATH to the frieren-verify-deps folder")
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DEFAULT_OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "frieren", "textures", "entity")
+DEFAULT_JAR = (r"E:\Frieren\04_Prism\PrismLauncher\instances\Frieren NeoForge 1.21.1"
+               r"\.minecraft\mods\irons_spellbooks-1.21.1-3.16.4.jar")
+PREFIX = "assets/irons_spellbooks/textures/entity/"
+
+
+def load_iron(archive: zipfile.ZipFile, name: str) -> Image.Image:
+    return Image.open(io.BytesIO(archive.read(PREFIX + name))).convert("RGBA")
+
+
+def glow_profile(ribbon: Image.Image) -> list[float]:
+    """Alpha falloff across Iron's ribbon: the outer half of its middle row."""
+    w, h = ribbon.size
+    row = [ribbon.getpixel((x, h // 2))[3] / 255.0 for x in range(w)]
+    peak = row.index(max(row))
+    half = row[peak:]
+    return half
+
+
+def sample_profile(profile: list[float], t: float) -> float:
+    """t in [0,1]: 0 at the ring core, 1 at the outer soft edge."""
+    if t < 0 or t >= 1:
+        return 0.0
+    x = t * (len(profile) - 1)
+    i = int(x)
+    f = x - i
+    a = profile[i]
+    b = profile[min(i + 1, len(profile) - 1)]
+    return a * (1 - f) + b * f
+
+
+def mix(c0, c1, t: float):
+    t = max(0.0, min(1.0, t))
+    return tuple(int(round(c0[i] * (1 - t) + c1[i] * t)) for i in range(3))
+
+
+WHITE = (255, 252, 240)
+GOLD = (255, 222, 140)
+AMBER = (255, 196, 96)
+
+
+def warm_color(level: float):
+    """level 0..1 -> amber..gold..white."""
+    if level < 0.55:
+        return mix(AMBER, GOLD, level / 0.55)
+    return mix(GOLD, WHITE, (level - 0.55) / 0.45)
+
+
+def seg_dist(px, py, ax, ay, bx, by):
+    vx, vy = bx - ax, by - ay
+    wx, wy = px - ax, py - ay
+    denom = vx * vx + vy * vy
+    t = 0.0 if denom == 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / denom))
+    dx, dy = px - (ax + vx * t), py - (ay + vy * t)
+    return math.hypot(dx, dy)
+
+
+def polygon_edges(points):
+    return [(points[i], points[(i + 1) % len(points)]) for i in range(len(points))]
+
+
+def ring_alpha(profile, r, r0, halfw):
+    return sample_profile(profile, abs(r - r0) / halfw)
+
+
+def make_seal(size, profile, kind):
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            ang = math.atan2(y, x)
+            alpha = 0.0
+            level = 0.0
+
+            def add(a, lv):
+                nonlocal alpha, level
+                if a > alpha:
+                    alpha = a
+                    level = lv
+                elif a > 0:
+                    level = max(level, lv * a)
+
+            if kind == "teleport":
+                add(ring_alpha(profile, r, 0.88, 0.085), 0.95)
+                add(ring_alpha(profile, r, 0.72, 0.045), 0.8)
+                add(ring_alpha(profile, r, 0.655, 0.026), 1.0)
+                # eight radial rune ticks between the double rings
+                for k in range(8):
+                    a0 = k * math.pi / 4 + math.pi / 8
+                    ca, sa = math.cos(a0), math.sin(a0)
+                    along = x * ca + y * sa
+                    across = -x * sa + y * ca
+                    if 0.63 < along < 0.80 and abs(across) < 0.020:
+                        add(0.85, 1.0)
+                # four cardinal diamonds
+                for ca, sa in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    along = x * ca + y * sa
+                    across = -x * sa + y * ca
+                    if abs(along - 0.80) + abs(across) * 1.15 < 0.062:
+                        add(0.95, 1.0)
+                # hexagram {6/2}: two interlocking triangles inscribed in r=0.56
+                for turn in (0.0, math.pi):
+                    pts = [(0.56 * math.cos(math.pi / 2 + turn + k * 2 * math.pi / 3),
+                            0.56 * math.sin(math.pi / 2 + turn + k * 2 * math.pi / 3))
+                           for k in range(3)]
+                    for (ax, ay), (bx, by) in polygon_edges(pts):
+                        d = seg_dist(x, y, ax, ay, bx, by)
+                        if d < 0.055:
+                            a = max(0.0, 1 - d / 0.055)
+                            add(a * a * 0.55 + (0.45 if d < 0.016 else 0.0), 0.9)
+                add(ring_alpha(profile, r, 0.44, 0.045), 0.85)
+                # centre star: small core plus four short rays
+                add(max(0.0, 1 - r / 0.085), 1.0)
+                if (abs(x) < 0.022 and abs(y) < 0.24) or (abs(y) < 0.022 and abs(x) < 0.24):
+                    add(0.75, 1.0)
+            else:  # mikheit: dashed outer ring, diamonds and an inner eye-like star
+                dash = 0.5 + 0.5 * math.cos(ang * 24)
+                if dash > 0.18:
+                    add(ring_alpha(profile, r, 0.86, 0.075) * min(1.0, (dash - 0.18) / 0.35), 0.9)
+                add(ring_alpha(profile, r, 0.66, 0.035), 1.0)
+                add(ring_alpha(profile, r, 0.60, 0.020), 0.75)
+                # diamond frame |x|+|y| = 0.48 and outer diamond = 0.74
+                for target, thick, strength in ((0.48, 0.024, 1.0), (0.74, 0.016, 0.65)):
+                    d = abs(abs(x) + abs(y) - target) / math.sqrt(2)
+                    if d < thick * 2.2:
+                        a = max(0.0, 1 - d / (thick * 2.2))
+                        add((a * a * 0.55 + (0.45 if d < thick * 0.55 else 0.0)) * strength, 0.95)
+                # four corner dots of the inner diamond
+                for cx, cy in ((0.34, 0.34), (-0.34, 0.34), (0.34, -0.34), (-0.34, -0.34)):
+                    d = math.hypot(x - cx, y - cy)
+                    if d < 0.075:
+                        add(max(0.0, 1 - d / 0.075) ** 0.8, 0.8)
+                # vertical eye: two arcs meeting at the top and bottom points
+                for side in (1, -1):
+                    # arc of a circle centred at (side*0.30, 0) radius 0.40 -> lens shape
+                    d = abs(math.hypot(x - side * 0.46, y) - 0.52)
+                    if d < 0.035 and abs(y) < 0.40:
+                        a = max(0.0, 1 - d / 0.035)
+                        add(a * a * 0.8 + (0.2 if d < 0.012 else 0.0), 0.9)
+                add(max(0.0, 1 - r / 0.14) ** 1.1, 1.0)
+                add(ring_alpha(profile, r, 0.20, 0.028), 0.7)
+
+            if alpha > 0.004:
+                lv = max(0.0, min(1.0, level))
+                cr, cg, cb = warm_color(lv)
+                a = int(round(255 * max(0.0, min(1.0, alpha))))
+                px[i, j] = (cr, cg, cb, a)
+    return img
+
+
+def make_streak(profile, pink=False, width=32, height=64):
+    """Vertical light strip: ribbon_glow falloff across (U), soft fade along (V)."""
+    w, h = width, height
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    white = (255, 248, 250) if pink else WHITE
+    edge = (255, 196, 220) if pink else GOLD
+    for j in range(h):
+        v = (j + 0.5) / h
+        along = math.sin(math.pi * v) ** 0.7
+        for i in range(w):
+            u = (i + 0.5) / w
+            a = sample_profile(profile, abs(u - 0.5) * 2.0) * along
+            if a <= 0.004:
+                continue
+            cr, cg, cb = mix(edge, white, min(1.0, a * 1.1))
+            px[i, j] = (cr, cg, cb, int(round(255 * min(1.0, a))))
+    return img
+
+
+def make_ring(profile, width=128, height=8):
+    """Horizontal ground-ring strip: bright core across the middle of U, soft at both edges."""
+    w, h = width, height
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    white = (255, 244, 248)
+    edge = (255, 186, 214)
+    for j in range(h):
+        for i in range(w):
+            u = (i + 0.5) / w
+            a = sample_profile(profile, abs(u - 0.5) * 2.0)
+            if a <= 0.004:
+                continue
+            cr, cg, cb = mix(edge, white, min(1.0, a * 1.15))
+            px[i, j] = (cr, cg, cb, int(round(255 * min(1.0, a))))
+    return img
+
+
+def make_petal(slash, profile):
+    """Petal reshaped from Iron's blood_slash crescent alpha, drawn at 64x64 for soft edges."""
+    size = 64
+    sw, sh = slash.size
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        # t=0 at the rounded base (bottom), t=1 at the pointed tip (top)
+        t = 1.0 - (j + 0.5) / size
+        half = 23.0 * (math.sin(math.pi * t) ** 0.72) * (0.62 + 0.38 * (1 - t))
+        bend = 3.2 * math.sin(math.pi * t)
+        for i in range(size):
+            x = (i + 0.5) - size / 2 - bend
+            u = abs(x) / max(half, 1e-3)
+            if u >= 1.0:
+                continue
+            # sample the crescent's alpha across its thickness (its soft edge)
+            sx = int(round((u * 0.5 + 0.5) * (sw - 1)))
+            sy = int(round(min(sh - 1, max(0, (0.10 + 0.34 * t) * (sh - 1)))))
+            a_edge = slash.getpixel((sx, sy))[3] / 255.0
+            soft = max(0.0, 1 - u * u)
+            alpha = (0.35 + 0.65 * a_edge) * (soft ** 0.55) * (0.82 + 0.18 * math.sin(math.pi * t))
+            # base rounded, tip pointed
+            if t < 0.06:
+                alpha *= t / 0.06
+            if alpha <= 0.01:
+                continue
+            # white heart near the base/middle, faint pink toward the tip and rim
+            pink = (255, 206, 228)
+            white = (255, 250, 248)
+            col = mix(pink, white, max(0.0, (1 - t) * 0.55 + (1 - u) * 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, alpha))))
+    return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--irons", default=DEFAULT_JAR)
+    ap.add_argument("--out", default=DEFAULT_OUT)
+    args = ap.parse_args()
+    os.makedirs(args.out, exist_ok=True)
+    with zipfile.ZipFile(args.irons) as archive:
+        ribbon = load_iron(archive, "ray/ribbon_glow.png")
+        slash = load_iron(archive, "blood_slash/slash.png")
+    profile = glow_profile(ribbon)
+    outputs = {
+        "teleport_seal.png": make_seal(64, profile, "teleport"),
+        "mikheit_seal.png": make_seal(64, profile, "mikheit"),
+        "teleport_streak.png": make_streak(profile, pink=False, width=32, height=64),
+        "flower_wave.png": make_ring(profile, width=128, height=8),
+        "flower_petal.png": make_petal(slash, profile),
+    }
+    for name, image in outputs.items():
+        path = os.path.join(args.out, name)
+        image.save(path)
+        print(f"{name}: {image.size[0]}x{image.size[1]} {os.path.getsize(path)} bytes")
+
+
+if __name__ == "__main__":
+    main()

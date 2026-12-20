@@ -3,10 +3,9 @@ package com.mak.frieren.item;
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.compat.Compat;
 import com.mak.frieren.event.FrierenEvents;
+import com.mak.frieren.network.FlowerFieldFxPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ItemParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +19,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -114,6 +114,10 @@ public final class FlowerField {
             return;
         }
         ACTIVE.put(player,wave);
+        double fxX = wave.center.getX() + 0.5, fxY = wave.center.getY() + 0.05, fxZ = wave.center.getZ() + 0.5;
+        // Nearby clients draw the rolling bloom wave and its petals on reworked Iron's light art.
+        PacketDistributor.sendToPlayersNear(player.serverLevel(), null, fxX, fxY, fxZ, wave.radius + 48.0,
+                new FlowerFieldFxPayload(fxX, fxY, fxZ, wave.radius, (float) wave.phase, wave.ticks));
         player.serverLevel().playSound(null,wave.center,SoundEvents.BONE_MEAL_USE,SoundSource.PLAYERS,.85F,1.2F);
         wave.bloom(player);
     }
@@ -168,9 +172,6 @@ public final class FlowerField {
                 continue;
             }
             level.updateNeighborsAt(p,flower.getBlock());
-            level.sendParticles(ParticleTypes.CHERRY_LEAVES,p.getX()+.5,p.getY()+.85,p.getZ()+.5,1,.15,.2,.15,.02);
-            var petals = new ItemParticleOption(ParticleTypes.ITEM, flower.getBlock().asItem().getDefaultInstance());
-            level.sendParticles(petals,p.getX()+.5,p.getY()+.65,p.getZ()+.5,2,.15,.1,.15,.04);
         }
         if (age%8==0 && age>0) level.playSound(null,center,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.7F,.7F+age*.025F);
     }

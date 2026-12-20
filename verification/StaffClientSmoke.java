@@ -174,6 +174,15 @@ public final class StaffClientSmoke {
     private static volatile boolean judradjimHits;
     private static volatile String judradjimInfo = "";
     private static int judradjimBoltsBefore;
+    private static int mikheitStage;
+    private static int mikheitWait;
+    private static int mikheitSealsBefore;
+    private static volatile int mikheitLabels;
+    private static volatile String mikheitInfo = "";
+    private static BlockPos mikheitChestPos;
+    private static int teleportSealsBefore = -1;
+    private static int flowersWavesBefore = -1;
+    private static int flowersPetalsBefore = -1;
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -794,6 +803,7 @@ public final class StaffClientSmoke {
                 throw new AssertionError("missing H key");
             original = stack.copy();
             if (original.getDamageValue() != 15) throw new AssertionError("wrong test staff");
+            teleportSealsBefore = StaffTeleportClient.sealsDrawn;
             binding.setDown(true);
             KeyMapping.click(binding.getKey());
         }
@@ -828,7 +838,9 @@ public final class StaffClientSmoke {
         if (phase == 13 && age >= 14) {
             if (!ItemStack.matches(stack, original) || mc.player.getInventory().countItem(FrierenItems.STAFF.get()) != 1)
                 throw new AssertionError("recall changed the item or the count");
-            FrierenMod.LOG.info("TELEPORT_CLIENT_PASS: held H, empty hand, hint, rebound key, recall and components");
+            int seals = StaffTeleportClient.sealsDrawn - teleportSealsBefore;
+            if (seals <= 0) throw new AssertionError("teleport seal visual was not drawn");
+            FrierenMod.LOG.info("TELEPORT_CLIENT_PASS: held H, empty hand, hint, rebound key, recall and components, seals={}", seals);
             pending = "teleport-finished";
         }
         if (age > 60) throw new AssertionError("teleport timeout " + phase);
@@ -914,8 +926,12 @@ public final class StaffClientSmoke {
                 mc.options.hideGui = true;
                 return;
             }
-            mc.player.setYRot(0);
-            mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
+            // The Mikheit probe aims by itself for a few ticks; do not snap the view back until it has cast.
+            boolean keepAim = stage - VIEWS.length == 14 && mikheitStage >= 2 && mikheitStage <= 4;
+            if (!keepAim) {
+                mc.player.setYRot(0);
+                mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
+            }
             mc.options.hideGui = true;
             if (stage < VIEWS.length) {
                 if (!(mc.level.getEntity(actorId) instanceof FrierenEntity f) || f.testPose() != VIEWS[stage].pose) return;
@@ -945,9 +961,19 @@ public final class StaffClientSmoke {
                     return;
                 }
                 if (action.equals("flowers")) {
-                    if (++age==15) extraFrame="flowers-mid";
+                    if (++age==1) {
+                        flowersWavesBefore=com.mak.frieren.client.FlowerFieldVisuals.wavesDrawn;
+                        flowersPetalsBefore=com.mak.frieren.client.FlowerFieldVisuals.petalsDrawn;
+                    }
+                    if (age==15) extraFrame="flowers-mid";
                     if (age<52) return;
                     if (!mc.level.getBlockState(mc.player.blockPosition().south(5)).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)) throw new AssertionError("field edge not synced");
+                    int waves=com.mak.frieren.client.FlowerFieldVisuals.wavesDrawn-flowersWavesBefore;
+                    int petals=com.mak.frieren.client.FlowerFieldVisuals.petalsDrawn-flowersPetalsBefore;
+                    if (waves<=0) throw new AssertionError("flower field wave ring was not drawn");
+                    if (petals<=0) throw new AssertionError("flower field petals were not drawn");
+                    FrierenMod.LOG.info("FLOWERS_FX_PASS: bloom wave rings={} petals={} active={}",
+                            waves, petals, com.mak.frieren.client.FlowerFieldVisuals.activeFields());
                     pending=action;
                     return;
                 }
@@ -1182,6 +1208,10 @@ public final class StaffClientSmoke {
                     }
                     if (judradjimStage < 6) {
                         judradjimStaffProbe(mc);
+                        return;
+                    }
+                    if (mikheitStage < 6) {
+                        mikheitStaffProbe(mc);
                         return;
                     }
                     scrolls(mc);
@@ -1566,6 +1596,93 @@ public final class StaffClientSmoke {
                 if (!judradjimHits) throw new AssertionError("staff right-click did not strike both zombies: " + judradjimInfo);
                 if (!fx) throw new AssertionError("Judradjim arcs were not drawn: " + judradjimInfo);
                 judradjimStage = 6;
+            }
+            default -> { }
+        }
+    }
+
+    /**
+     * Real client input path for the Mikheit staff slot: the server selects the
+     * slot, hands the player a staff and puts a filled chest within reach. The
+     * client aims at the chest, calls the same useItem() the right-click calls,
+     * then waits for the analysis packet, the floating label and the seal pass.
+     */
+    private static void mikheitStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (mikheitStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var target = BlockPos.containing(spot.x + flat.x * 2.7, spot.y, spot.z + flat.z * 2.7);
+                mikheitChestPos = target;
+                mikheitSealsBefore = com.mak.frieren.client.MikheitVisuals.sealsDrawn;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.MIKHEIT.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        // Clear leftovers of the earlier probes and give the chest solid ground.
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(8), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(target.above(dy), Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
+                        level.setBlockAndUpdate(target, Blocks.CHEST.defaultBlockState());
+                        if (level.getBlockEntity(target) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box) {
+                            box.setItem(0, new ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 3));
+                            box.setItem(1, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 5));
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                mikheitStage = 1;
+            }
+            case 1 -> mikheitStage = 2; // hand and slot reach the client
+            case 2 -> {
+                mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                        new Vec3(mikheitChestPos.getX() + 0.5, mikheitChestPos.getY() + 0.62, mikheitChestPos.getZ() + 0.5));
+                mikheitStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                mikheitStage = 4;
+            }
+            case 4 -> {
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var labels = level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                new net.minecraft.world.phys.AABB(mikheitChestPos).inflate(5),
+                                e -> e.isAlive() && e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG));
+                        mikheitLabels = labels.size();
+                        mikheitInfo = "labels=" + mikheitLabels
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " hand=" + sp.getMainHandItem().getItem();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                mikheitStage = 5;
+                mikheitWait = 0;
+            }
+            case 5 -> {
+                if (++mikheitWait < 8) {
+                    if (mikheitWait == 3) extraFrame = "mikheit-seal";
+                    return;
+                }
+                int seals = com.mak.frieren.client.MikheitVisuals.sealsDrawn - mikheitSealsBefore;
+                boolean fx = seals > 0;
+                FrierenMod.LOG.info("MIKHEIT_STAFF_PASS: staff slot cast labels={} fx={} seals={} {}",
+                        mikheitLabels, fx, seals, mikheitInfo);
+                if (mikheitLabels <= 0) throw new AssertionError("staff right-click did not analyze the chest: " + mikheitInfo);
+                if (!fx) throw new AssertionError("Mikheit seal was not drawn: " + mikheitInfo);
+                mikheitStage = 6;
             }
             default -> { }
         }
