@@ -51,6 +51,7 @@ public final class StaffServerSmoke {
             verifyReelseiden(event);
             verifyJudradjim(event);
             verifyVollzanbel(event);
+            verifyDetox(event);
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -535,8 +536,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 12,
-                    "old config migrates to 12 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 13,
+                    "old config migrates to 13 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -1198,6 +1199,222 @@ public final class StaffServerSmoke {
         var inst = player.getAttribute(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA);
         if (inst != null) inst.setBaseValue(Math.max(100.0D, mana));
         MagicData.getPlayerMagicData(player).setMana(mana);
+    }
+
+    private static void verifyDetox(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(72);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var spawned = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var poison = net.minecraft.world.effect.MobEffects.POISON;
+        var wither = net.minecraft.world.effect.MobEffects.WITHER;
+        var nausea = net.minecraft.world.effect.MobEffects.CONFUSION;
+        var hunger = net.minecraft.world.effect.MobEffects.HUNGER;
+        var slowness = net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN;
+        var weakness = net.minecraft.world.effect.MobEffects.WEAKNESS;
+        try {
+            var stack = new ItemStack(FrierenItems.DETOX.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.detox"), "detox item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.RARE, "detox rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.DETOX.equals(s.id())), "detox staff slot");
+            check(com.mak.frieren.item.Detox.MAX_LEVEL == 3
+                    && com.mak.frieren.item.Detox.mana(1) == 35F && com.mak.frieren.item.Detox.mana(2) == 45F
+                    && com.mak.frieren.item.Detox.mana(3) == 55F
+                    && com.mak.frieren.item.Detox.cooldownTicks(1) == 240 && com.mak.frieren.item.Detox.cooldownTicks(2) == 280
+                    && com.mak.frieren.item.Detox.cooldownTicks(3) == 320
+                    && com.mak.frieren.item.Detox.REACH == 10.0D && com.mak.frieren.item.Detox.GROUP_RADIUS == 6.0D,
+                    "detox balance constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "detox")).isPresent(),
+                    "detox recipe registered");
+
+            for (int dx = -4; dx <= 12; dx++) for (int dz = -16; dz <= 4; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 3; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. the scroll lifts every toxin from the caster and leaves magical debuffs alone
+            var c1 = probe(world, "detox-c1"); casters.add(c1);
+            place(c1, casterSpot, null);
+            aimHorizontal(c1);
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(wither, 200, 0));
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(nausea, 200, 0));
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(hunger, 200, 0));
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(slowness, 200, 0));
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 200, 0));
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 65F) < 0.001F, "detox spends 35 mana, left " + c1Magic.getMana());
+            check(!c1.hasEffect(poison) && !c1.hasEffect(wither) && !c1.hasEffect(nausea) && !c1.hasEffect(hunger),
+                    "poison, wither, nausea and hunger are lifted");
+            check(c1.hasEffect(slowness) && c1.hasEffect(weakness), "magical debuffs stay (unlike Iron's cleanse)");
+            c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 100, 0));
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 65F && c1.hasEffect(poison), "cooldown refuses a second detox for free");
+            c1.discard();
+
+            // --- 2. nothing to lift costs nothing and sets no cooldown
+            var c2 = probe(world, "detox-c2"); casters.add(c2);
+            place(c2, casterSpot, null);
+            aimHorizontal(c2);
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            com.mak.frieren.item.Detox.cast(c2, InteractionHand.MAIN_HAND, 1);
+            check(c2Magic.getMana() == 100F, "no toxins: no mana spent, left " + c2Magic.getMana());
+            c2.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 100, 0));
+            com.mak.frieren.item.Detox.cast(c2, InteractionHand.MAIN_HAND, 1);
+            check(Math.abs(c2Magic.getMana() - 65F) < 0.001F && !c2.hasEffect(poison),
+                    "a refused empty cast leaves no cooldown: the next cast works");
+            c2.discard();
+
+            // --- 3. levels widen the reach: I cures only the caster, II adds the ally in sight up to 10 blocks
+            var ally3 = probe(world, "detox-a3"); casters.add(ally3);
+            place(ally3, casterSpot.add(0, 0, -4), null);
+            ally3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var far3 = probe(world, "detox-f3"); casters.add(far3);
+            place(far3, casterSpot.add(0, 0, -12), null);
+            far3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c3 = probe(world, "detox-c3"); casters.add(c3);
+            place(c3, casterSpot, casterSpot.add(0, 0, -4));
+            c3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            com.mak.frieren.item.Detox.cast(c3, InteractionHand.MAIN_HAND, 1);
+            check(!c3.hasEffect(poison) && ally3.hasEffect(poison), "level I cures only the caster");
+            check(Math.abs(c3Magic.getMana() - 65F) < 0.001F, "level I costs 35 mana");
+            c3.discard();
+            var c3b = probe(world, "detox-c3b"); casters.add(c3b);
+            place(c3b, casterSpot, casterSpot.add(0, 0, -4));
+            c3b.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c3bMagic = MagicData.getPlayerMagicData(c3b);
+            c3bMagic.setMana(100F);
+            com.mak.frieren.item.Detox.cast(c3b, InteractionHand.MAIN_HAND, 2);
+            check(Math.abs(c3bMagic.getMana() - 55F) < 0.001F, "level II costs 45 mana, left " + c3bMagic.getMana());
+            check(!c3b.hasEffect(poison) && !ally3.hasEffect(poison), "level II cures the caster and the ally in sight");
+            check(far3.hasEffect(poison), "an ally beyond 10 blocks stays poisoned");
+            c3b.discard();
+
+            // --- 4. hostile mobs are not allies, and a wall stops the gaze
+            var c4 = probe(world, "detox-c4"); casters.add(c4);
+            // A creeper, not a zombie: undead cannot be poisoned in the first place.
+            var z4 = creeper(world, casterSpot.add(0, 0, -2.5)); spawned.add(z4);
+            z4.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            check(z4.hasEffect(poison), "hostile creeper carries poison for the test");
+            place(c4, casterSpot, casterSpot.add(0, 0, -2.5));
+            var c4Magic = MagicData.getPlayerMagicData(c4);
+            c4Magic.setMana(100F);
+            com.mak.frieren.item.Detox.cast(c4, InteractionHand.MAIN_HAND, 2);
+            check(z4.hasEffect(poison) && c4Magic.getMana() == 100F, "a hostile mob in sight is not treated as an ally: poison=" + z4.hasEffect(poison) + " mana=" + c4Magic.getMana());
+            c4.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var ally4 = probe(world, "detox-a4"); casters.add(ally4);
+            place(ally4, casterSpot.add(0, 0, -4), null);
+            ally4.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            place(c4, casterSpot, casterSpot.add(0, 0, -4));
+            com.mak.frieren.item.Detox.cast(c4, InteractionHand.MAIN_HAND, 2);
+            check(!c4.hasEffect(poison) && ally4.hasEffect(poison), "a wall blocks the gaze: the ally behind it stays poisoned");
+            check(Math.abs(c4Magic.getMana() - 55F) < 0.001F, "level II with only the caster cured still costs 45 mana");
+            for (var b : wall) world.removeBlock(b, false);
+            c4.discard(); z4.discard(); ally4.discard(); ally3.discard(); far3.discard();
+
+            // --- 5. level III cures every ally within 6 blocks, including the companion, and nothing outside
+            var c5 = probe(world, "detox-c5"); casters.add(c5);
+            place(c5, casterSpot, null);
+            aimHorizontal(c5);
+            c5.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var a5 = probe(world, "detox-a5"); casters.add(a5);
+            place(a5, casterSpot.add(0, 0, -3.0), null);
+            a5.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var b5 = probe(world, "detox-b5"); casters.add(b5);
+            place(b5, casterSpot.add(4.0, 0, 3.0), null);
+            b5.addEffect(new net.minecraft.world.effect.MobEffectInstance(wither, 200, 0));
+            var out5 = probe(world, "detox-o5"); casters.add(out5);
+            place(out5, casterSpot.add(0, 0, -8.0), null);
+            out5.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var mage5 = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            mage5.setPos(casterSpot.x, casterSpot.y, casterSpot.z - 4.5);
+            mage5.setOwnerUuid(c5.getUUID());
+            mage5.setNoAi(true);
+            check(world.addFreshEntity(mage5), "companion placed near the caster");
+            spawned.add(mage5);
+            mage5.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var z5 = creeper(world, casterSpot.add(0, 0, -2.0)); spawned.add(z5);
+            z5.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            check(z5.hasEffect(poison), "hostile creeper carries poison for the group test");
+            var c5Magic = MagicData.getPlayerMagicData(c5);
+            c5Magic.setMana(100F);
+            com.mak.frieren.item.Detox.cast(c5, InteractionHand.MAIN_HAND, 3);
+            check(Math.abs(c5Magic.getMana() - 45F) < 0.001F, "level III costs 55 mana, left " + c5Magic.getMana());
+            check(!c5.hasEffect(poison) && !a5.hasEffect(poison) && !b5.hasEffect(wither),
+                    "level III cures the caster and every ally within 6 blocks");
+            check(!mage5.hasEffect(poison), "the caster's companion is cured too");
+            check(out5.hasEffect(poison), "an ally 8 blocks away is outside the 6-block group");
+            check(z5.hasEffect(poison), "a hostile zombie inside the radius is not cured");
+            c5.discard(); a5.discard(); b5.discard(); out5.discard(); mage5.discard(); z5.discard();
+
+            // --- 6. the staff slot casts Detoxification at the slot's level without any scroll in hand
+            var c6 = probe(world, "detox-c6"); casters.add(c6);
+            var ally6 = probe(world, "detox-a6"); casters.add(ally6);
+            place(ally6, casterSpot.add(0, 0, -4), null);
+            ally6.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            place(c6, casterSpot, casterSpot.add(0, 0, -4));
+            c6.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            c6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.DETOX.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "detox slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:detox"),
+                        "migrated staff list on disk contains detox");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c6).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff detox 2");
+            check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.DETOX.equals(StaffSpellConfig.current(c6).id())
+                    && StaffSpellConfig.current(c6).level() == 2,
+                    "current staff slot is detox level 2 after the command: " + StaffSpellConfig.current(c6));
+            var c6Magic = MagicData.getPlayerMagicData(c6);
+            c6Magic.setMana(100F);
+            c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
+            c6.stopUsingItem();
+            check(Math.abs(c6Magic.getMana() - 55F) < 0.001F, "staff cast at level II spends 45 mana, left " + c6Magic.getMana());
+            check(!c6.hasEffect(poison) && !ally6.hasEffect(poison), "staff right-click cures the caster and the ally in sight");
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff detox 1");
+            check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.current(c6).level() == 1,
+                    "command resets the slot back to level 1");
+            c6.discard(); ally6.discard();
+
+            FrierenMod.LOG.info("DETOX_PASS: item, recipe, cures poison/wither/nausea/hunger only, debuffs stay, empty cast free, level I self, level II self + ally in sight up to 10 blocks, wall blocks gaze, level III cures allies and companion within 6 blocks, hostile mobs ignored, staff slot level II");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("DETOX_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : spawned) e.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    private static net.minecraft.world.entity.monster.Creeper creeper(net.minecraft.server.level.ServerLevel world, Vec3 at) {
+        var c = net.minecraft.world.entity.EntityType.CREEPER.create(world);
+        c.setPos(at.x, at.y, at.z);
+        c.setNoAi(true);
+        world.addFreshEntity(c);
+        return c;
     }
 
     /** A zombie with extra health so one hit does not kill it and the damage number stays readable. */

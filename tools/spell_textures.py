@@ -27,6 +27,13 @@ inside the installed jar (never copied as-is):
     along V.
   * vollzanbel_orb.png - a radial white-pink core with a lavender halo built
     from the ``ray/ribbon_glow.png`` falloff profile.
+  * detox_aura.png - Iron's green ``acid_orb/acid_orb.png`` swirl kept at its
+    native 16x16 resolution (no blur upscale), recoloured to the mint-jade
+    healing light of the episode 13 detoxification scene and masked round.
+  * detox_glow.png - a radial mint-white core with a jade halo built from the
+    ``ray/ribbon_glow.png`` falloff profile (the soft sphere around Sein's
+    praying hands).
+  * detox_ring.png - a mint-jade ground ring strip with the same glow falloff.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -396,6 +403,72 @@ def make_vollzanbel_orb(profile, size=64):
     return img
 
 
+# Healing light of the detoxification scene: mint-jade instead of Iron's acid green.
+DETOX_STOPS = [(0.0, (22, 98, 86)), (0.30, (52, 176, 142)), (0.55, (110, 226, 172)),
+               (0.78, (186, 250, 216)), (1.0, (240, 255, 246))]
+
+
+def make_detox_aura(swirl, profile):
+    """Iron's acid_orb swirl at its native 16x16, recoloured to mint-jade and masked
+    round by the ribbon-glow falloff so the opaque sprite becomes a crisp aura."""
+    w, h = swirl.size
+    src = swirl.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dst = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            if a <= 0:
+                continue
+            lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            dx = (x + 0.5) / w * 2 - 1
+            dy = (y + 0.5) / h * 2 - 1
+            mask = sample_profile(profile, math.hypot(dx, dy) * 0.98)
+            # The swirl's bright strokes stay crisp, the flat green field melts away.
+            stroke = max(0.0, min(1.0, (lum - 0.34) / 0.36))
+            alpha = min(1.0, mask * (0.16 + 1.05 * stroke) * 1.55)
+            if alpha <= 0.01:
+                continue
+            col = sample_stops(DETOX_STOPS, min(1.0, lum + 0.18 * stroke))
+            dst[x, y] = (*col, int(round(255 * alpha)))
+    return out
+
+
+def make_detox_glow(profile, size=64):
+    """Radial mint-white core with a jade halo from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            if a <= 0.004:
+                continue
+            col = mix((60, 196, 158), (140, 242, 196), min(1.0, a * 1.7))
+            col = mix(col, (240, 255, 246), max(0.0, (a - 0.55) / 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.15))))
+    return img
+
+
+def make_detox_ring(profile, width=128, height=8):
+    """Horizontal ground-ring strip: mint core in the middle of U, jade at the edges."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    core = (224, 255, 240)
+    edge = (70, 206, 162)
+    for j in range(height):
+        for i in range(width):
+            u = (i + 0.5) / width
+            a = sample_profile(profile, abs(u - 0.5) * 2.0)
+            if a <= 0.004:
+                continue
+            cr, cg, cb = mix(edge, core, min(1.0, a * 1.15))
+            px[i, j] = (cr, cg, cb, int(round(255 * min(1.0, a))))
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -408,6 +481,7 @@ def main():
         flame = load_iron(archive, "flame.png")
         fires = [load_iron(archive, f"fireball/fire_{k}.png") for k in (4, 5, 6, 7)]
         riptide = load_iron(archive, "fire_riptide.png")
+        acid_swirl = load_iron(archive, "acid_orb/acid_orb.png")
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -419,6 +493,9 @@ def main():
         "vollzanbel_puff.png": make_vollzanbel_puff(fires),
         "vollzanbel_streak.png": make_vollzanbel_streak(profile, riptide),
         "vollzanbel_orb.png": make_vollzanbel_orb(profile),
+        "detox_aura.png": make_detox_aura(acid_swirl, profile),
+        "detox_glow.png": make_detox_glow(profile),
+        "detox_ring.png": make_detox_ring(profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)

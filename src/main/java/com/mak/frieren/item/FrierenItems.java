@@ -86,6 +86,9 @@ public final class FrierenItems {
     /** Vollzanbel as a spell item: a torrent of hellfire in the cone ahead. */
     public static final DeferredItem<VollzanbelItem> VOLLZANBEL = ITEMS.register("vollzanbel", VollzanbelItem::new);
 
+    /** Detoxification as a spell item: lifts poison, wither, nausea and hunger from the caster. */
+    public static final DeferredItem<DetoxItem> DETOX = ITEMS.register("detox", DetoxItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -117,6 +120,7 @@ public final class FrierenItems {
                         output.accept(REELSEIDEN.get());
                         output.accept(JUDRAJIM.get());
                         output.accept(VOLLZANBEL.get());
+                        output.accept(DETOX.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

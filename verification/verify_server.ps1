@@ -158,6 +158,9 @@ if ($WithIntegrations -and $log -notmatch 'JUDRADJIM_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'VOLLZANBEL_PASS:') {
     throw "Vollzanbel checks did not pass; see $output"
 }
+if ($WithIntegrations -and $log -notmatch 'DETOX_PASS:') {
+    throw "Detoxification checks did not pass; see $output"
+}
 if ($WithIntegrations -and ($log -notmatch 'MOB_AIM_PASS: [1-9]\d* cases' -or $log -notmatch 'MOB_CAST_PASS: [1-9]\d* stationary')) {
     throw "Aim or cast matrix failed; see $output"
 }

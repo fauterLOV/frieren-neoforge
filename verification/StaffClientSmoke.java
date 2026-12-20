@@ -184,6 +184,14 @@ public final class StaffClientSmoke {
     private static int vollzanbelTonguesBefore;
     private static int vollzanbelStreaksBefore;
     private static int vollzanbelOrbsBefore;
+    private static int detoxStage;
+    private static int detoxWait;
+    private static volatile boolean detoxCured;
+    private static volatile String detoxInfo = "";
+    private static int detoxGlowsBefore;
+    private static int detoxAurasBefore;
+    private static int detoxRingsBefore;
+    private static int detoxSparksBefore;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1224,6 +1232,10 @@ public final class StaffClientSmoke {
                         vollzanbelStaffProbe(mc);
                         return;
                     }
+                    if (detoxStage < 6) {
+                        detoxStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -1732,6 +1744,81 @@ public final class StaffClientSmoke {
         }
     }
 
+    /**
+     * Real client input path for the Detoxification staff slot: the server selects
+     * the slot, sets it to level III and gives the real player a staff, then poisons
+     * the player. The client calls the same useItem() the right-click calls and the
+     * test waits for the mint aura pass: poison must be gone, the ground ring must
+     * carry the level III radius (6 blocks) and every visual layer must have drawn.
+     */
+    private static void detoxStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (detoxStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                detoxGlowsBefore = com.mak.frieren.client.DetoxVisuals.glowsDrawn;
+                detoxAurasBefore = com.mak.frieren.client.DetoxVisuals.aurasDrawn;
+                detoxRingsBefore = com.mak.frieren.client.DetoxVisuals.ringsDrawn;
+                detoxSparksBefore = com.mak.frieren.client.DetoxVisuals.sparksDrawn;
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.DETOX.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        StaffSpellConfig.setLevel(StaffSpellConfig.DETOX, 3);
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.POISON, 400, 1));
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                detoxStage = 1;
+            }
+            case 1 -> detoxStage = 2; // hand, slot and poison reach the client
+            case 2 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                detoxStage = 3;
+            }
+            case 3 -> {
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        detoxCured = !sp.hasEffect(net.minecraft.world.effect.MobEffects.POISON);
+                        detoxInfo = "poisoned=" + sp.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " level=" + (StaffSpellConfig.current(sp) == null ? -1 : StaffSpellConfig.current(sp).level());
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                detoxStage = 4;
+                detoxWait = 0;
+            }
+            case 4 -> {
+                if (++detoxWait < 14) {
+                    if (detoxWait == 4) extraFrame = "detox-aura";
+                    return;
+                }
+                int glows = com.mak.frieren.client.DetoxVisuals.glowsDrawn - detoxGlowsBefore;
+                int auras = com.mak.frieren.client.DetoxVisuals.aurasDrawn - detoxAurasBefore;
+                int rings = com.mak.frieren.client.DetoxVisuals.ringsDrawn - detoxRingsBefore;
+                int sparks = com.mak.frieren.client.DetoxVisuals.sparksDrawn - detoxSparksBefore;
+                boolean fx = glows > 0 && auras > 0 && rings > 0 && sparks > 0;
+                boolean scaled = Math.abs(com.mak.frieren.client.DetoxVisuals.lastRadius - 6.0F) < 0.01F
+                        && com.mak.frieren.client.DetoxVisuals.lastTargets >= 1;
+                FrierenMod.LOG.info("DETOX_STAFF_PASS: staff slot cast cured={} fx={} scaled={} glows={} auras={} rings={} sparks={} radius={} targets={} {}",
+                        detoxCured, fx, scaled, glows, auras, rings, sparks,
+                        com.mak.frieren.client.DetoxVisuals.lastRadius, com.mak.frieren.client.DetoxVisuals.lastTargets, detoxInfo);
+                if (!detoxCured) throw new AssertionError("staff right-click did not lift the poison: " + detoxInfo);
+                if (!fx) throw new AssertionError("Detoxification aura was not drawn: " + detoxInfo);
+                if (!scaled) throw new AssertionError("Detoxification FX did not carry the level III radius: " + detoxInfo);
+                detoxStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** A zombie with 60 health so the level V torrent (20 damage) leaves a readable health value. */
     private static net.minecraft.world.entity.monster.Zombie toughZombie(net.minecraft.server.level.ServerLevel level, Vec3 at, double y) {
         var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
@@ -1880,6 +1967,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.VOLLZANBEL.get())) {
                 if (!sprite.toString().equals("frieren:item/vollzanbel"))
                     throw new AssertionError("vollzanbel icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.DETOX.get())) {
+                if (!sprite.toString().equals("frieren:item/detox"))
+                    throw new AssertionError("detox icon not baked: " + sprite);
                 own++;
                 continue;
             }

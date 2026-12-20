@@ -73,6 +73,10 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectVollzanbel(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Vollzanbel.MAX_LEVEL))
                                         .executes(ctx -> selectVollzanbel(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("detox")
+                                .executes(ctx -> selectDetox(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Detox.MAX_LEVEL))
+                                        .executes(ctx -> selectDetox(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -169,6 +173,26 @@ public final class FrierenCommands {
                         + " · дальность " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Vollzanbel.reach(lv)) + " бл."
                         + " · урон " + (int) com.mak.frieren.item.Vollzanbel.damage(lv)
                         + " · горение " + com.mak.frieren.item.Vollzanbel.burnSeconds(lv) + " с"
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectDetox(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.DETOX, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.DETOX.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.Detox.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal("Детоксикация · уровень " + lv
+                        + " · мана " + (int) com.mak.frieren.item.Detox.mana(lv)
+                        + " · КД " + com.mak.frieren.item.Detox.cooldownSeconds(lv) + " с"
+                        + " · " + (lv == 1 ? "только себя" : lv == 2 ? "себя и союзника по взгляду до "
+                                + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Detox.REACH) + " бл."
+                                : "всех союзников в радиусе " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Detox.GROUP_RADIUS) + " бл.")
                         + " · ПКМ с посохом"), false);
                 return 1;
             }
