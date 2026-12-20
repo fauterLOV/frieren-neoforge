@@ -101,6 +101,9 @@ public final class FrierenItems {
     /** Three Spears of the Goddess as a spell item: three golden light spears at a creature in sight. */
     public static final DeferredItem<ThreeSpearsItem> THREE_SPEARS = ITEMS.register("three_spears", ThreeSpearsItem::new);
 
+    /** Nephtyr as a spell item: a swarm of ice blades that gathers around the caster and strikes a creature in sight. */
+    public static final DeferredItem<NephtyrItem> NEPHTYR = ITEMS.register("nephtyr", NephtyrItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -137,6 +140,7 @@ public final class FrierenItems {
                         output.accept(SHARP_WIRE.get());
                         output.accept(IDENTIFY_POISON.get());
                         output.accept(THREE_SPEARS.get());
+                        output.accept(NEPHTYR.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

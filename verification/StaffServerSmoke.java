@@ -61,6 +61,7 @@ public final class StaffServerSmoke {
             verifySharpWire(event);
             verifyIdentifyPoison(event);
             verifyThreeSpears(event);
+            verifyNephtyr(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -557,8 +558,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 17,
-                    "old config migrates to 17 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 18,
+                    "old config migrates to 18 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -2379,6 +2380,261 @@ public final class StaffServerSmoke {
             FrierenMod.LOG.info("THREE_SPEARS_PASS: item, recipe, staff slot, 30 mana, three spears land at ticks 4/7/10 for 4 each = 12, no early hit, cooldown, empty gaze free, wall blocks, 22 blocks beyond level I reach, level III 50 mana reaches 22 blocks for 24 damage, staff level I, companion spared, PvP player targeted, hung and Sorganeil-bound casters refused");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("THREE_SPEARS_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var c : casters) c.discard();
+            for (var t : targets) t.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    private static void verifyNephtyr(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(220);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        try {
+            var stack = new ItemStack(FrierenItems.NEPHTYR.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.nephtyr"), "nephtyr item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.UNCOMMON, "nephtyr rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.NEPHTYR.equals(s.id())), "nephtyr staff slot");
+            check(com.mak.frieren.item.Nephtyr.mana(1) == 35F && com.mak.frieren.item.Nephtyr.mana(2) == 45F
+                    && com.mak.frieren.item.Nephtyr.mana(3) == 55F
+                    && com.mak.frieren.item.Nephtyr.cooldownTicks(1) == 200 && com.mak.frieren.item.Nephtyr.cooldownTicks(2) == 220
+                    && com.mak.frieren.item.Nephtyr.cooldownTicks(3) == 240
+                    && com.mak.frieren.item.Nephtyr.reach(1) == 16.0 && com.mak.frieren.item.Nephtyr.reach(2) == 18.0
+                    && com.mak.frieren.item.Nephtyr.reach(3) == 20.0
+                    && com.mak.frieren.item.Nephtyr.damagePerBlade(1) == 2F && com.mak.frieren.item.Nephtyr.damagePerBlade(2) == 3F
+                    && com.mak.frieren.item.Nephtyr.damagePerBlade(3) == 4F
+                    && com.mak.frieren.item.Nephtyr.totalDamage(1) == 12F && com.mak.frieren.item.Nephtyr.totalDamage(2) == 18F
+                    && com.mak.frieren.item.Nephtyr.totalDamage(3) == 24F
+                    && com.mak.frieren.item.Nephtyr.chillTicks(1) == 60 && com.mak.frieren.item.Nephtyr.chillTicks(2) == 80
+                    && com.mak.frieren.item.Nephtyr.chillTicks(3) == 100
+                    && com.mak.frieren.item.Nephtyr.scale(1) == 1.0F
+                    && Math.abs(com.mak.frieren.item.Nephtyr.scale(2) - 1.15F) < 1.0E-6F
+                    && Math.abs(com.mak.frieren.item.Nephtyr.scale(3) - 1.3F) < 1.0E-6F
+                    && com.mak.frieren.item.Nephtyr.BLADE_COUNT == 6 && com.mak.frieren.item.Nephtyr.CONJURE_TICKS == 6
+                    && com.mak.frieren.item.Nephtyr.FIRST_HIT_TICKS == 10 && com.mak.frieren.item.Nephtyr.STAGGER_TICKS == 2
+                    && com.mak.frieren.item.Nephtyr.FX_TICKS == 30,
+                    "nephtyr balance constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "nephtyr")).isPresent(),
+                    "nephtyr recipe registered");
+
+            for (int dx = -6; dx <= 14; dx++) for (int dz = -34; dz <= 6; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. scroll cast: six blades land at ticks 10, 12, 14, 16, 18, 20 for 2 damage each and chill the target
+            var z1 = toughZombie(world, targetSpot, 40.0); targets.add(z1);
+            var c1 = probe(world, "nephtyr-c1"); casters.add(c1);
+            place(c1, casterSpot, targetSpot);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 65F) < 0.001F, "nephtyr spends 35 mana, left " + c1Magic.getMana());
+            check(com.mak.frieren.item.Nephtyr.activeVolleys() == 1, "a swarm is in flight after the cast");
+            check(Math.abs(z1.getHealth() - 40.0F) < 0.01F, "no damage on the cast tick, hp=" + z1.getHealth());
+            for (int i = 0; i < 9; i++) com.mak.frieren.item.Nephtyr.tick(server);
+            check(Math.abs(z1.getHealth() - 40.0F) < 0.01F, "no blade lands before tick 10, hp=" + z1.getHealth());
+            com.mak.frieren.item.Nephtyr.tick(server);
+            check(Math.abs(z1.getHealth() - 38.0F) < 0.01F, "first blade lands at tick 10 for 2 damage, hp=" + z1.getHealth());
+            for (int blade = 1; blade < 6; blade++) {
+                float before = z1.getHealth();
+                com.mak.frieren.item.Nephtyr.tick(server);
+                check(Math.abs(z1.getHealth() - before) < 0.01F, "blade " + (blade + 1) + " waits for tick " + (10 + 2 * blade) + ", hp=" + z1.getHealth());
+                com.mak.frieren.item.Nephtyr.tick(server);
+                float expected = 40.0F - 2.0F * (blade + 1);
+                check(Math.abs(z1.getHealth() - expected) < 0.01F, "blade " + (blade + 1) + " lands at tick " + (10 + 2 * blade) + ", hp=" + z1.getHealth());
+            }
+            check(Math.abs(z1.getHealth() - 28.0F) < 0.01F, "six blades land for 12 damage in all, hp=" + z1.getHealth());
+            check(com.mak.frieren.item.Nephtyr.activeVolleys() == 0, "the swarm ends after the sixth blade");
+            var chill = z1.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            check(chill != null && chill.getAmplifier() == 0 && chill.getDuration() > 40 && chill.getDuration() <= 60,
+                    "the last blade chills the target with Slowness I for up to 60 ticks: "
+                            + (chill == null ? "none" : "amp=" + chill.getAmplifier() + " dur=" + chill.getDuration()));
+            for (int i = 0; i < 5; i++) com.mak.frieren.item.Nephtyr.tick(server);
+            check(Math.abs(z1.getHealth() - 28.0F) < 0.01F, "no further damage after the swarm, hp=" + z1.getHealth());
+
+            // --- 2. cooldown refuses a second swarm for free; no target costs nothing
+            com.mak.frieren.item.Nephtyr.cast(c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 65F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
+                    "cooldown refuses a second swarm for free");
+            c1.discard(); z1.discard();
+            var c2 = probe(world, "nephtyr-c2"); casters.add(c2);
+            place(c2, casterSpot, null);
+            c2.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c2.getEyePosition().add(0, 0, 10));
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            com.mak.frieren.item.Nephtyr.cast(c2, InteractionHand.MAIN_HAND);
+            check(c2Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
+                    "an empty gaze costs no mana and fires nothing");
+            c2.discard();
+
+            // --- 3. a wall hides the target; a target 18 blocks away is beyond level I reach
+            var z3 = toughZombie(world, targetSpot, 40.0); targets.add(z3);
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            var c3 = probe(world, "nephtyr-c3"); casters.add(c3);
+            place(c3, casterSpot, targetSpot);
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            check(com.mak.frieren.item.Nephtyr.findTarget(c3, world, 16.0) == null, "a wall hides the target from the gaze");
+            com.mak.frieren.item.Nephtyr.cast(c3, InteractionHand.MAIN_HAND);
+            check(c3Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
+                    "a target behind a wall is not showered with blades");
+            for (var b : wall) world.removeBlock(b, false);
+            c3.discard(); z3.discard();
+
+            var farSpot = casterSpot.add(0, 0, -18.0);
+            var z4 = toughZombie(world, farSpot, 40.0); targets.add(z4);
+            var c4 = probe(world, "nephtyr-c4"); casters.add(c4);
+            place(c4, casterSpot, farSpot);
+            var c4Magic = MagicData.getPlayerMagicData(c4);
+            c4Magic.setMana(100F);
+            check(com.mak.frieren.item.Nephtyr.findTarget(c4, world, 16.0) == null, "a target 18 blocks away is beyond level I reach");
+            com.mak.frieren.item.Nephtyr.cast(c4, InteractionHand.MAIN_HAND, 1);
+            check(c4Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
+                    "level I cannot reach a target 18 blocks away");
+
+            // --- 4. staff slot level III: 55 mana, reaches 18 blocks, 4 damage per blade = 24 in all, 100 ticks of chill
+            c4.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.NEPHTYR.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "nephtyr slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:nephtyr"),
+                        "migrated staff list on disk contains nephtyr");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c4).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff nephtyr 3");
+            check(StaffSpellConfig.current(c4) != null && StaffSpellConfig.NEPHTYR.equals(StaffSpellConfig.current(c4).id())
+                    && StaffSpellConfig.current(c4).level() == 3,
+                    "staff slot is nephtyr level 3 after the command: " + StaffSpellConfig.current(c4));
+            c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
+            c4.stopUsingItem();
+            check(Math.abs(c4Magic.getMana() - 45F) < 0.001F, "level III spends 55 mana, left " + c4Magic.getMana());
+            check(com.mak.frieren.item.Nephtyr.activeVolleys() == 1, "level III staff cast fires the swarm at 18 blocks");
+            for (int i = 0; i < 20; i++) com.mak.frieren.item.Nephtyr.tick(server);
+            check(Math.abs(z4.getHealth() - 16.0F) < 0.01F, "level III six blades deal 24 damage, hp=" + z4.getHealth());
+            check(com.mak.frieren.item.Nephtyr.activeVolleys() == 0, "level III swarm ended");
+            var chill3 = z4.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            check(chill3 != null && chill3.getAmplifier() == 0 && chill3.getDuration() > 80 && chill3.getDuration() <= 100,
+                    "level III chills for up to 100 ticks: "
+                            + (chill3 == null ? "none" : "amp=" + chill3.getAmplifier() + " dur=" + chill3.getDuration()));
+            c4.discard(); z4.discard();
+
+            // --- 5. staff slot level I right-click on the zombie in sight
+            var z5 = toughZombie(world, targetSpot, 40.0); targets.add(z5);
+            var c5 = probe(world, "nephtyr-c5"); casters.add(c5);
+            place(c5, casterSpot, targetSpot);
+            c5.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var cmd5 = server.createCommandSourceStack().withEntity(c5).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd5, "frieren staff nephtyr 1");
+            var c5Magic = MagicData.getPlayerMagicData(c5);
+            c5Magic.setMana(100F);
+            c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
+            c5.stopUsingItem();
+            check(Math.abs(c5Magic.getMana() - 65F) < 0.001F, "staff level I spends 35 mana, left " + c5Magic.getMana());
+            for (int i = 0; i < 20; i++) com.mak.frieren.item.Nephtyr.tick(server);
+            check(Math.abs(z5.getHealth() - 28.0F) < 0.01F, "staff level I deals 12 damage, hp=" + z5.getHealth());
+            c5.discard(); z5.discard();
+
+            // --- 6. the caster's own companion is not targeted; the zombie behind her is
+            var c6 = probe(world, "nephtyr-c6"); casters.add(c6);
+            place(c6, casterSpot, null);
+            var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            mage.setPos(targetSpot.x, targetSpot.y, targetSpot.z);
+            mage.setOwnerUuid(c6.getUUID());
+            mage.setNoAi(true);
+            check(world.addFreshEntity(mage), "companion placed in the line of sight");
+            targets.add(mage);
+            var z6 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z6);
+            aimAt(c6, mage.getBoundingBox().getCenter());
+            var c6Magic = MagicData.getPlayerMagicData(c6);
+            c6Magic.setMana(100F);
+            com.mak.frieren.item.Nephtyr.cast(c6, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Nephtyr.activeVolleys() == 1 && mage.getHealth() == mage.getMaxHealth(),
+                    "the caster's companion is not chosen as the target");
+            for (int i = 0; i < 20; i++) com.mak.frieren.item.Nephtyr.tick(server);
+            check(mage.getHealth() == mage.getMaxHealth(), "the caster's companion is not struck: " + mage.getHealth());
+            check(Math.abs(z6.getHealth() - 28.0F) < 0.01F, "the zombie behind the companion takes the swarm, hp=" + z6.getHealth());
+            c6.discard(); mage.discard(); z6.discard();
+
+            // --- 7. a player in PvP is a valid target
+            if (server.isPvpAllowed()) {
+                var c7 = probe(world, "nephtyr-c7"); casters.add(c7);
+                var t7 = probeAt(world, "nephtyr-t7", targetSpot); casters.add(t7);
+                place(c7, casterSpot, targetSpot);
+                place(t7, targetSpot, null);
+                var c7Magic = MagicData.getPlayerMagicData(c7);
+                c7Magic.setMana(100F);
+                t7.setHealth(20.0F);
+                com.mak.frieren.item.Nephtyr.cast(c7, InteractionHand.MAIN_HAND);
+                check(com.mak.frieren.item.Nephtyr.activeVolleys() == 1, "a player in PvP is targeted");
+                // Fake players are invulnerable to every damage source, so only the targeting and the
+                // flight are checked here; the damage itself is checked on mobs above.
+                for (int i = 0; i < 20; i++) com.mak.frieren.item.Nephtyr.tick(server);
+                check(com.mak.frieren.item.Nephtyr.activeVolleys() == 0, "the swarm on a player ends after six blades");
+                c7.discard(); t7.discard();
+            }
+
+            // --- 8. a hung caster and a Sorganeil-bound caster cannot cast
+            var c8 = probeAt(world, "nephtyr-c8", casterSpot); casters.add(c8);
+            var t8 = probeAt(world, "nephtyr-t8", targetSpot); casters.add(t8);
+            place(c8, casterSpot, targetSpot);
+            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c8, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.SharpWire.isHung(t8), "a probe is hung on Sharp Wire for the refusal check");
+            var z8 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z8);
+            t8.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z8.position().add(0, 0.9, 0));
+            var t8Magic = MagicData.getPlayerMagicData(t8);
+            t8Magic.setMana(100F);
+            com.mak.frieren.item.Nephtyr.cast(t8, InteractionHand.MAIN_HAND);
+            check(t8Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
+                    "a hung caster cannot cast nephtyr");
+            int guard = 0;
+            while (com.mak.frieren.item.SharpWire.isHung(t8) && guard++ < 200) com.mak.frieren.item.SharpWire.tick(server);
+            check(!com.mak.frieren.item.SharpWire.isHung(t8), "the hung probe is freed");
+            c8.discard(); t8.discard(); z8.discard();
+
+            var boundFar = targetSpot.add(0, 0, -6.0);
+            var c9 = probeAt(world, "nephtyr-c9", targetSpot); casters.add(c9);
+            place(c9, targetSpot, boundFar);
+            var z9 = toughZombie(world, boundFar, 40.0); targets.add(z9);
+            var binder = probeAt(world, "nephtyr-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
+            place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
+            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(c9), "binder holds the probe with Sorganeil: "
+                    + "c9=" + c9.position() + " binder=" + binder.position()
+                    + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c9, world));
+            var c9Magic = MagicData.getPlayerMagicData(c9);
+            c9Magic.setMana(100F);
+            com.mak.frieren.item.Nephtyr.cast(c9, InteractionHand.MAIN_HAND);
+            check(c9Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
+                    "a Sorganeil-bound caster cannot cast nephtyr");
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(c9), "binder releases");
+            c9.discard(); binder.discard(); z9.discard();
+
+            FrierenMod.LOG.info("NEPHTYR_PASS: item, recipe, staff slot, 35 mana, six blades land at ticks 10/12/14/16/18/20 for 2 each = 12, no early hit, Slowness I chill, cooldown, empty gaze free, wall blocks, 18 blocks beyond level I reach, level III 55 mana reaches 18 blocks for 24 damage and 100 ticks of chill, staff level I, companion spared, PvP player targeted, hung and Sorganeil-bound casters refused");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("NEPHTYR_FAIL", failure);
             throw failure;
         } finally {
             for (var c : casters) c.discard();

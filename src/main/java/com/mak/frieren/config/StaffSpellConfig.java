@@ -37,6 +37,7 @@ public final class StaffSpellConfig {
     public static final String SHARP_WIRE = "frieren:sharp_wire";
     public static final String IDENTIFY_POISON = "frieren:identify_poison";
     public static final String THREE_SPEARS = "frieren:three_spears";
+    public static final String NEPHTYR = "frieren:nephtyr";
 
     public record Slot(String id, int level, String name) {
         public String label() {
@@ -140,6 +141,10 @@ public final class StaffSpellConfig {
                 config.spells.add(threeSpearsSlot());
                 migrated = true;
             }
+            if (config.spells.stream().noneMatch(slot -> NEPHTYR.equals(slot.id()))) {
+                config.spells.add(nephtyrSlot());
+                migrated = true;
+            }
             if (migrated) save();
 
         } catch (Exception e) {
@@ -241,6 +246,8 @@ public final class StaffSpellConfig {
 
     private static Slot threeSpearsSlot() { return new Slot(THREE_SPEARS, 1, "Три копья Богини"); }
 
+    private static Slot nephtyrSlot() { return new Slot(NEPHTYR, 1, "Нефтир — ледяные стрелы"); }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -272,6 +279,7 @@ public final class StaffSpellConfig {
         c.spells.add(sharpWireSlot());
         c.spells.add(identifyPoisonSlot());
         c.spells.add(threeSpearsSlot());
+        c.spells.add(nephtyrSlot());
         return c;
     }
 

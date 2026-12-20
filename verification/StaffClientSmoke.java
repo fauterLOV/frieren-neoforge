@@ -230,6 +230,18 @@ public final class StaffClientSmoke {
     private static volatile boolean threeSpearsDone;
     private static boolean threeSpearsShotA;
     private static boolean threeSpearsShotB;
+    private static int nephtyrStage;
+    private static int nephtyrWait;
+    private static volatile int nephtyrMob = -1;
+    private static volatile double nephtyrHp = -1;
+    private static volatile String nephtyrInfo = "";
+    private static int nephtyrBladesBefore;
+    private static int nephtyrGlowsBefore;
+    private static int nephtyrShattersBefore;
+    private static int nephtyrShardsBefore;
+    private static volatile boolean nephtyrDone;
+    private static boolean nephtyrShotA;
+    private static boolean nephtyrShotB;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1296,6 +1308,10 @@ public final class StaffClientSmoke {
                         threeSpearsStaffProbe(mc);
                         return;
                     }
+                    if (nephtyrStage < 6) {
+                        nephtyrStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -2122,6 +2138,149 @@ public final class StaffClientSmoke {
         }
     }
 
+    /** Staff slot casts Nephtyr on a zombie four blocks ahead; the client must draw the hovering ice swarm, the blades and their shatters. */
+    private static void nephtyrStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (nephtyrStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 4.0, 0, flat.z * 4.0);
+                nephtyrBladesBefore = com.mak.frieren.client.NephtyrVisuals.bladesDrawn;
+                nephtyrGlowsBefore = com.mak.frieren.client.NephtyrVisuals.glowsDrawn;
+                nephtyrShattersBefore = com.mak.frieren.client.NephtyrVisuals.shattersDrawn;
+                nephtyrShardsBefore = com.mak.frieren.client.NephtyrVisuals.shardsDrawn;
+                nephtyrDone = false;
+                nephtyrShotA = false;
+                nephtyrShotB = false;
+                nephtyrWait = 0;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.NEPHTYR.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.NEPHTYR, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                sp.getBoundingBox().inflate(12),
+                                e -> e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG))
+                                .forEach(net.minecraft.world.entity.Entity::discard);
+                        var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        mob.setPos(at.x, spot.y, at.z);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true); // stays on the aim line even on uneven spawn terrain
+                        var maxHp = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                        if (maxHp != null) maxHp.setBaseValue(40.0);
+                        mob.setHealth(40.0F);
+                        level.addFreshEntity(mob);
+                        nephtyrMob = mob.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                nephtyrStage = 1;
+            }
+            case 1 -> nephtyrStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(nephtyrMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                nephtyrStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                nephtyrStage = 4;
+            }
+            case 4 -> {
+                if (++nephtyrWait < 4) return; // let the use packet reach the server
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = level.getEntity(nephtyrMob);
+                        if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                            nephtyrHp = le.getHealth();
+                            nephtyrInfo = "mob=" + le.getType().toShortString()
+                                    + " hp=" + String.format(java.util.Locale.ROOT, "%.1f", le.getHealth())
+                                    + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                nephtyrStage = 5;
+                nephtyrWait = 0;
+            }
+            case 5 -> {
+                nephtyrWait++;
+                // Time the screenshots and the final read from the swarm's own age on the client, so a late
+                // packet or a lagging integrated server cannot catch the spell at the wrong moment.
+                long born = com.mak.frieren.client.NephtyrVisuals.lastBorn;
+                long age = born >= 0 ? mc.level.getGameTime() - born : -1;
+                // The ring of blades gathers around the caster, so the swarm frame is taken from behind her.
+                mc.options.setCameraType(age >= 1 && age < 12 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+                if (!nephtyrShotA && age >= 3) {
+                    nephtyrShotA = true;
+                    extraFrame = "nephtyr-swarm";
+                } else if (!nephtyrShotB && age >= 15) {
+                    nephtyrShotB = true;
+                    extraFrame = "nephtyr-impact";
+                }
+                if (nephtyrWait % 2 == 0 || nephtyrWait > 80) {
+                    final int waited = nephtyrWait;
+                    final long seenAge = age;
+                    server.execute(() -> {
+                        try {
+                            var level = server.overworld();
+                            boolean idle = com.mak.frieren.item.Nephtyr.activeVolleys() == 0;
+                            if ((idle && seenAge >= 24) || waited > 100) {
+                                var mob = level.getEntity(nephtyrMob);
+                                if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                                    nephtyrHp = le.getHealth();
+                                    var sp = server.getPlayerList().getPlayer(uuid);
+                                    nephtyrInfo = "mob=" + le.getType().toShortString()
+                                            + " hp=" + String.format(java.util.Locale.ROOT, "%.1f", le.getHealth())
+                                            + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                                }
+                                nephtyrDone = true;
+                            }
+                        } catch (Throwable t) { serverFailure = t; }
+                    });
+                }
+                if (!nephtyrDone) return;
+                int blades = com.mak.frieren.client.NephtyrVisuals.bladesDrawn - nephtyrBladesBefore;
+                int glows = com.mak.frieren.client.NephtyrVisuals.glowsDrawn - nephtyrGlowsBefore;
+                int shatters = com.mak.frieren.client.NephtyrVisuals.shattersDrawn - nephtyrShattersBefore;
+                int shards = com.mak.frieren.client.NephtyrVisuals.shardsDrawn - nephtyrShardsBefore;
+                boolean fx = blades > 0 && glows > 0 && shatters > 0 && shards > 0
+                        && Math.abs(com.mak.frieren.client.NephtyrVisuals.lastScale - 1.0F) < 0.001F
+                        && com.mak.frieren.client.NephtyrVisuals.lastLevel == 1
+                        && com.mak.frieren.client.NephtyrVisuals.lastTicks == 30;
+                FrierenMod.LOG.info("NEPHTYR_STAFF_PASS: staff slot cast fx={} blades={} glows={} shatters={} shards={} scale={} level={} ticks={} dist={} hp={} {}",
+                        fx, blades, glows, shatters, shards, com.mak.frieren.client.NephtyrVisuals.lastScale,
+                        com.mak.frieren.client.NephtyrVisuals.lastLevel, com.mak.frieren.client.NephtyrVisuals.lastTicks,
+                        String.format(java.util.Locale.ROOT, "%.2f", com.mak.frieren.client.NephtyrVisuals.lastDistance),
+                        String.format(java.util.Locale.ROOT, "%.1f", nephtyrHp), nephtyrInfo);
+                if (!fx) throw new AssertionError("Nephtyr swarm was not drawn: " + nephtyrInfo);
+                if (nephtyrHp > 28.01) throw new AssertionError("nephtyr did not deal 12 damage: " + nephtyrInfo);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                nephtyrStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** Staff slot casts Identify Poison on a poisoned zombie four blocks ahead; the client must draw the cyan reading glow. */
     private static void identifyPoisonStaffProbe(Minecraft mc) {
         var server = mc.getSingleplayerServer();
@@ -2518,6 +2677,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.THREE_SPEARS.get())) {
                 if (!sprite.toString().equals("frieren:item/three_spears"))
                     throw new AssertionError("three spears icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.NEPHTYR.get())) {
+                if (!sprite.toString().equals("frieren:item/nephtyr"))
+                    throw new AssertionError("nephtyr icon not baked: " + sprite);
                 own++;
                 continue;
             }

@@ -56,6 +56,14 @@ inside the installed jar (never copied as-is):
     a golden halo (the impact flash of episode 15).
   * item/three_spears.png - Iron's ``scroll.png`` with three golden diagonal
     spears stamped in the middle.
+  * nephtyr_blade.png - a flat pale-blue ice blade (elongated diamond, tip at
+    the top) with the ``ray/ribbon_glow.png`` falloff across its width and the
+    icy mottling sampled from Iron's ``ice_spike.png``; nephtyr_glow.png - a
+    pale-blue halo from the same profile; nephtyr_shatter.png - Iron's
+    ``icicle_projectile.png`` (16x16) enlarged x4 without blur and recoloured
+    to ice blue in a pale halo (the impact flash of episode 21).
+  * item/nephtyr.png - Iron's ``scroll.png`` with a fan of three blue ice
+    arrows stamped in the middle.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -774,6 +782,128 @@ def make_three_spears_icon(scroll):
     return make_scroll_icon(scroll, THREE_SPEARS_ICON_EMBLEM, THREE_SPEARS_ICON_PALETTE, 5, 6)
 
 
+# Flat ice blades of Lawine's Nephtyr (episode 21): elongated pale-blue
+# diamonds with a white-hot ridge and a deep blue rim, their body mottled from
+# Iron's ice_spike texture.
+NEPHTYR_STOPS = [(0.0, (44, 112, 200)), (0.32, (86, 170, 240)), (0.62, (170, 224, 255)),
+                 (0.84, (222, 244, 255)), (1.0, (246, 252, 255))]
+
+
+def make_nephtyr_blade(ice_spike, profile, width=32, height=128):
+    """A flat ice blade pointing up (tip at the top row): a wide leaf-shaped
+    front tapering to a short pointed tail, the ribbon_glow falloff across U
+    for the hard icy body, the ice_spike texture's white/blue mottling inside
+    and a deep blue rim along the edges."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    iw, ih = ice_spike.size
+    src = ice_spike.load()
+    # Iron's ice_spike sheet holds four ice blocks; the left-middle face
+    # (x 0..iw/2, y ih/4..3ih/4) supplies the white/blue mottling.
+    for j in range(height):
+        v = (j + 0.5) / height  # 0 at the tip, 1 at the tail
+        if v < 0.36:
+            halfw = 13.0 * (v / 0.36) ** 0.9
+        else:
+            halfw = 13.0 * ((1.0 - v) / 0.64) ** 1.15
+        for i in range(width):
+            x = (i + 0.5) / width * 2 - 1  # -1..1
+            d = abs(x) * (width / 2.0)
+            edge = halfw - d
+            if edge <= 0:
+                continue
+            a = min(1.0, edge / 1.1)  # crisp shard edge with a 1px antialias
+            t = d / max(halfw, 0.001)
+            sx = (i * 3 + 5) % max(1, iw // 2)
+            sy = ih // 4 + (j // 2) % max(1, ih // 2)
+            lum = 0.0
+            for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                r, g, b, sa = src[(sx + ox) % max(1, iw // 2), ih // 4 + ((sy - ih // 4) + oy) % max(1, ih // 2)]
+                lum += 0.78 if sa < 64 else (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            lum = min(1.0, max(0.55, lum / 4.0))
+            # flat plate in two facets: the left face catches the light, the
+            # right face is shaded, a bright ridge runs down the middle
+            side = 1.0 if x < 0 else 0.0
+            ridge = max(0.0, 1.0 - t / 0.22)
+            level = 0.38 + 0.30 * side + 0.22 * ridge + (lum - 0.72) * 0.35
+            col = sample_stops(NEPHTYR_STOPS, min(1.0, max(0.0, level)))
+            if t > 0.84:
+                col = mix(col, (44, 112, 200), min(1.0, (t - 0.84) / 0.16))
+            px[i, j] = (*col, int(round(255 * a)))
+    return img
+
+
+def make_nephtyr_glow(profile, size=64):
+    """Radial pale-blue halo from the ribbon_glow falloff (the frost gathering around the caster)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            if a <= 0.004:
+                continue
+            col = mix((86, 170, 240), (170, 224, 255), min(1.0, a * 1.8))
+            col = mix(col, (240, 250, 255), max(0.0, (a - 0.6) / 0.4))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.5))))
+    return img
+
+
+def make_nephtyr_shatter(icicle, profile, size=64):
+    """Impact flash: Iron's white-blue icicle_projectile.png (16x16) enlarged
+    x4 without blur, recoloured to the ice palette and seated in a pale-blue
+    halo from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = min(1.0, sample_profile(profile, r) * 1.4)
+            if a <= 0.004:
+                continue
+            col = mix((86, 170, 240), (190, 232, 255), min(1.0, a * 1.8))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.05))))
+    iw, ih = icicle.size
+    src = icicle.load()
+    scale = size // max(iw, ih)
+    for j in range(ih):
+        for i in range(iw):
+            r, g, b, a = src[i, j]
+            if a <= 8:
+                continue
+            lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            col = sample_stops(NEPHTYR_STOPS, min(1.0, lum * 1.02))
+            for dy in range(scale):
+                for dx in range(scale):
+                    px[i * scale + dx, j * scale + dy] = (*col, a)
+    return img
+
+
+# A fan of three blue ice arrows for the scroll icon.
+NEPHTYR_ICON_PALETTE = {
+    "h": (0xf2, 0xfb, 0xff),
+    "c": (0x9f, 0xdc, 0xff),
+    "b": (0x4d, 0x9f, 0xe8),
+    "d": (0x2f, 0x6f, 0xc4),
+}
+NEPHTYR_ICON_EMBLEM = [
+    "b.b.b..",
+    "h.h.h..",
+    "c.c.c..",
+    "b.b.b..",
+    ".b.b.b.",
+    ".d.d.d.",
+]
+
+
+def make_nephtyr_icon(scroll):
+    return make_scroll_icon(scroll, NEPHTYR_ICON_EMBLEM, NEPHTYR_ICON_PALETTE, 5, 6)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -790,6 +920,8 @@ def main():
         swirls = [load_iron(archive, f"acid_orb/swirl_{k}.png") for k in range(11)]
         scroll = load_iron_item(archive, "scroll.png")
         lens = load_iron(archive, "lens_flare.png")
+        ice_spike = load_iron(archive, "ice_spike.png")
+        icicle = load_iron(archive, "icicle_projectile.png")
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -814,6 +946,9 @@ def main():
         "three_spears_spear.png": make_three_spears_spear(profile),
         "three_spears_glow.png": make_three_spears_glow(profile),
         "three_spears_burst.png": make_three_spears_burst(lens, profile),
+        "nephtyr_blade.png": make_nephtyr_blade(ice_spike, profile),
+        "nephtyr_glow.png": make_nephtyr_glow(profile),
+        "nephtyr_shatter.png": make_nephtyr_shatter(icicle, profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)
@@ -823,6 +958,7 @@ def main():
     icons = {
         "identify_poison.png": make_identify_poison_icon(scroll),
         "three_spears.png": make_three_spears_icon(scroll),
+        "nephtyr.png": make_nephtyr_icon(scroll),
     }
     for name, image in icons.items():
         path = os.path.join(ITEM_OUT, name)

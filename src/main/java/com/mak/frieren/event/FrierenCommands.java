@@ -89,6 +89,10 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectThreeSpears(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.ThreeSpears.MAX_LEVEL))
                                         .executes(ctx -> selectThreeSpears(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("nephtyr")
+                                .executes(ctx -> selectNephtyr(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Nephtyr.MAX_LEVEL))
+                                        .executes(ctx -> selectNephtyr(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -276,6 +280,28 @@ public final class FrierenCommands {
                         + "×3 = " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.totalDamage(lv))
                         + " · мана " + (int) com.mak.frieren.item.ThreeSpears.mana(lv)
                         + " · КД " + com.mak.frieren.item.ThreeSpears.cooldownSeconds(lv) + " с"
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectNephtyr(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.NEPHTYR, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.NEPHTYR.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.Nephtyr.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal("Нефтир — ледяные стрелы · уровень " + lv
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Nephtyr.reach(lv)) + " бл."
+                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Nephtyr.damagePerBlade(lv))
+                        + "×" + com.mak.frieren.item.Nephtyr.BLADE_COUNT + " = "
+                        + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Nephtyr.totalDamage(lv))
+                        + " · охлаждение " + com.mak.frieren.item.Nephtyr.chillSeconds(lv) + " с"
+                        + " · мана " + (int) com.mak.frieren.item.Nephtyr.mana(lv)
+                        + " · КД " + com.mak.frieren.item.Nephtyr.cooldownSeconds(lv) + " с"
                         + " · ПКМ с посохом"), false);
                 return 1;
             }
