@@ -26,6 +26,9 @@ public final class NephtyrItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:nephtyr")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             Nephtyr.cast(server, hand, 1);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -33,6 +36,7 @@ public final class NephtyrItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         tooltip.add(Component.translatable("item.frieren.nephtyr.tooltip.use", (int) Nephtyr.reach(1)));
         tooltip.add(Component.translatable("item.frieren.nephtyr.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.nephtyr.tooltip.damage",

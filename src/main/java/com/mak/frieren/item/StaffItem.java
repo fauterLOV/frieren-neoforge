@@ -81,6 +81,9 @@ public class StaffItem extends SwordItem {
                     next == null ? "Заклинаний в посохе нет." : "Заклинание: " + next.label()), true);
         } else if (slot == null) {
             player.displayClientMessage(Component.literal("Заклинаний в посохе нет."), true);
+        } else if (SpellKnowledge.isOwnSpell(slot.id()) && !SpellKnowledge.learned(player, slot.id())) {
+            player.displayClientMessage(Component.translatable("frieren.spell.not_learned",
+                    Component.translatable(SpellKnowledge.nameKey(slot.id()))), true);
         } else if (StaffFlightSpell.isSpell(slot.id())) {
             StaffFlightSpell.toggle(server);
         } else if (StaffSpellConfig.FLOWERS.equals(slot.id())) {

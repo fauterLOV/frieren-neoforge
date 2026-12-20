@@ -211,6 +211,11 @@ public final class StaffClientSmoke {
     private static int sharpWireWiresBefore;
     private static int sharpWireCoilsBefore;
     private static int sharpWireGlintsBefore;
+    private static double sharpWireHandY0 = Double.NaN;
+    private static double sharpWireHandY1 = Double.NaN;
+    private static double sharpWireFeet0 = Double.NaN;
+    private static double sharpWireFeetHoist = Double.NaN;
+    private static double sharpWireFeetLower = Double.NaN;
     private static int identifyPoisonStage;
     private static int identifyPoisonWait;
     private static volatile int identifyPoisonMob = -1;
@@ -1014,8 +1019,10 @@ public final class StaffClientSmoke {
                 mc.options.hideGui = true;
                 return;
             }
-            // The Mikheit probe aims by itself for a few ticks; do not snap the view back until it has cast.
-            boolean keepAim = stage - VIEWS.length == 14 && mikheitStage >= 2 && mikheitStage <= 4;
+            // The Mikheit probe aims by itself for a few ticks; the Sharp Wire probe looks up and down to pull
+            // the thread. Do not snap the view back while either of them controls the aim.
+            boolean keepAim = stage - VIEWS.length == 14
+                    && ((mikheitStage >= 2 && mikheitStage <= 4) || (sharpWireStage >= 2 && sharpWireStage <= 10));
             if (!keepAim) {
                 mc.player.setYRot(0);
                 mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
@@ -1284,7 +1291,11 @@ public final class StaffClientSmoke {
             if (phase == 14) {
                 if (age++ == 0) {
                     var uuid = mc.player.getUUID();
-                    server.execute(() -> server.getPlayerList().getPlayer(uuid).setGameMode(GameType.CREATIVE));
+                    server.execute(() -> {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        sp.setGameMode(GameType.CREATIVE);
+                        com.mak.frieren.item.SpellKnowledge.learnAll(sp);
+                    });
                 } else if (mc.player.isCreative()) {
                     if (sorganeilStaffStage < 5) {
                         sorganeilStaffProbe(mc);
@@ -1310,7 +1321,7 @@ public final class StaffClientSmoke {
                         diagnosisStaffProbe(mc);
                         return;
                     }
-                    if (sharpWireStage < 6) {
+                    if (sharpWireStage < 11) {
                         sharpWireStaffProbe(mc);
                         return;
                     }
@@ -2572,6 +2583,11 @@ public final class StaffClientSmoke {
                 sharpWireCoilsBefore = com.mak.frieren.client.SharpWireVisuals.coilsDrawn;
                 sharpWireGlintsBefore = com.mak.frieren.client.SharpWireVisuals.glintsDrawn;
                 sharpWireSpotY = spot.y;
+                sharpWireHandY0 = Double.NaN;
+                sharpWireHandY1 = Double.NaN;
+                sharpWireFeet0 = Double.NaN;
+                sharpWireFeetHoist = Double.NaN;
+                sharpWireFeetLower = Double.NaN;
                 server.execute(() -> {
                     try {
                         var level = server.overworld();
@@ -2610,6 +2626,7 @@ public final class StaffClientSmoke {
             case 3 -> {
                 mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 sharpWireStage = 4;
+                sharpWireWait = 0;
             }
             case 4 -> {
                 if (++sharpWireWait < 4) return; // let the use packet reach the server
@@ -2619,7 +2636,7 @@ public final class StaffClientSmoke {
                         var mob = level.getEntity(sharpWireMob);
                         if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
                             sharpWireHung = com.mak.frieren.item.SharpWire.isHung(le);
-                            sharpWireInfo = "mob=" + le.getType().toShortString() + " hung=" + sharpWireHung
+                            sharpWireInfo = "mob=" + le.getType().toShortString() + " bound=" + sharpWireHung
                                     + " dy=" + String.format(java.util.Locale.ROOT, "%.3f", le.getY() - sharpWireSpotY)
                                     + " effect=" + le.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE);
                         }
@@ -2629,44 +2646,111 @@ public final class StaffClientSmoke {
                 sharpWireWait = 0;
             }
             case 5 -> {
-                if (++sharpWireWait < 16) {
-                    if (sharpWireWait == 4) extraFrame = "sharp-wire";
-                    if (sharpWireWait == 12) extraFrame = "sharp-wire-pulse";
-                    return;
-                }
-                int wires = com.mak.frieren.client.SharpWireVisuals.wiresDrawn - sharpWireWiresBefore;
-                int coils = com.mak.frieren.client.SharpWireVisuals.coilsDrawn - sharpWireCoilsBefore;
-                int glints = com.mak.frieren.client.SharpWireVisuals.glintsDrawn - sharpWireGlintsBefore;
-                boolean fx = wires > 0 && coils > 0 && glints > 0;
-                FrierenMod.LOG.info("SHARP_WIRE_STAFF_PASS: staff slot fx={} wires={} coils={} glints={} len={} lift={} scale={} level={} ticks={} feetY={} topY={} active={} {}",
-                        fx, wires, coils, glints, com.mak.frieren.client.SharpWireVisuals.lastLength,
-                        com.mak.frieren.client.SharpWireVisuals.lastLift, com.mak.frieren.client.SharpWireVisuals.lastScale,
-                        com.mak.frieren.client.SharpWireVisuals.lastLevel, com.mak.frieren.client.SharpWireVisuals.lastTicks,
-                        com.mak.frieren.client.SharpWireVisuals.lastFeetY, com.mak.frieren.client.SharpWireVisuals.lastTopY,
-                        com.mak.frieren.client.SharpWireVisuals.activeWires(), sharpWireInfo);
-                if (!sharpWireHung) throw new AssertionError("staff did not hang the zombie on the wire: " + sharpWireInfo);
-                if (!fx) throw new AssertionError("wire visuals were not drawn: wires=" + wires + " coils=" + coils + " glints=" + glints);
-                if (Math.abs(com.mak.frieren.client.SharpWireVisuals.lastLift - 1.0F) > 0.001F
-                        || Math.abs(com.mak.frieren.client.SharpWireVisuals.lastScale - 1.0F) > 0.001F
-                        || com.mak.frieren.client.SharpWireVisuals.lastLevel != 1
-                        || com.mak.frieren.client.SharpWireVisuals.lastTicks != 60
-                        || com.mak.frieren.client.SharpWireVisuals.lastLength < 3.0F)
-                    throw new AssertionError("wire geometry from server wrong: len=" + com.mak.frieren.client.SharpWireVisuals.lastLength
-                            + " lift=" + com.mak.frieren.client.SharpWireVisuals.lastLift
-                            + " scale=" + com.mak.frieren.client.SharpWireVisuals.lastScale
-                            + " level=" + com.mak.frieren.client.SharpWireVisuals.lastLevel
-                            + " ticks=" + com.mak.frieren.client.SharpWireVisuals.lastTicks);
-                double feet = com.mak.frieren.client.SharpWireVisuals.lastFeetY;
-                double top = com.mak.frieren.client.SharpWireVisuals.lastTopY;
-                if (!(feet > sharpWireSpotY + 0.9 && feet < sharpWireSpotY + 1.1))
-                    throw new AssertionError("client did not see the victim hanging one block up: feetY=" + feet
-                            + " spotY=" + sharpWireSpotY);
-                if (!(top - feet > 2.3 && top - feet < 3.3))
-                    throw new AssertionError("top anchor not above the victim: topY=" + top + " feetY=" + feet);
+                // The wire is in the caster's hand and binds the zombie in place: frame it first.
+                sharpWireWait++;
+                if (sharpWireWait < 5) return;
+                sharpWireFeet0 = com.mak.frieren.client.SharpWireVisuals.lastFeetY;
+                sharpWireHandY0 = com.mak.frieren.client.SharpWireVisuals.lastHandY;
+                extraFrame = "sharp-wire";
                 sharpWireStage = 6;
+                sharpWireWait = 0;
+            }
+            case 6 -> {
+                // Let the bound frame render, then pull the thread up by looking above the zombie.
+                if (++sharpWireWait < 3) return;
+                if (mc.level.getEntity(sharpWireMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter().add(0, 12.0, 0));
+                }
+                sharpWireStage = 7;
+                sharpWireWait = 0;
+            }
+            case 7 -> {
+                // Wait until the client sees the hoisted victim, then keep the hang frame for two ticks.
+                sharpWireWait++;
+                boolean up = com.mak.frieren.client.SharpWireVisuals.lastFeetY > sharpWireSpotY + 0.95;
+                if (!up && sharpWireWait < 60) return;
+                sharpWireFeetHoist = com.mak.frieren.client.SharpWireVisuals.lastFeetY;
+                sharpWireHandY1 = com.mak.frieren.client.SharpWireVisuals.lastHandY;
+                // Frame the hoisted victim from below: aim above its head so the thread stays pulled up.
+                if (mc.level.getEntity(sharpWireMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter().add(0, 1.8, 0));
+                }
+                extraFrame = "sharp-wire-hang";
+                sharpWireStage = 8;
+                sharpWireWait = 0;
+            }
+            case 8 -> {
+                // Let the hang frame render, then look back at the zombie so the thread lowers it again.
+                if (++sharpWireWait < 3) return;
+                if (mc.level.getEntity(sharpWireMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                sharpWireStage = 9;
+                sharpWireWait = 0;
+            }
+            case 9 -> {
+                sharpWireWait++;
+                boolean down = com.mak.frieren.client.SharpWireVisuals.lastFeetY < sharpWireSpotY + 0.05;
+                if (!down && sharpWireWait < 60) return;
+                sharpWireFeetLower = com.mak.frieren.client.SharpWireVisuals.lastFeetY;
+                extraFrame = "sharp-wire-pulse";
+                sharpWireStage = 10;
+                sharpWireWait = 0;
             }
             default -> { }
         }
+        if (sharpWireStage != 10) return;
+        if (++sharpWireWait < 3) return; // let the pulse frame render before reporting
+        int wires = com.mak.frieren.client.SharpWireVisuals.wiresDrawn - sharpWireWiresBefore;
+        int coils = com.mak.frieren.client.SharpWireVisuals.coilsDrawn - sharpWireCoilsBefore;
+        int glints = com.mak.frieren.client.SharpWireVisuals.glintsDrawn - sharpWireGlintsBefore;
+        double handDy = sharpWireHandY1 - sharpWireHandY0;
+        boolean handFollowed = Math.abs(handDy) > 0.15
+                && com.mak.frieren.client.SharpWireVisuals.lastCasterId == mc.player.getId();
+        boolean fx = wires > 0 && coils > 0 && glints > 0;
+        FrierenMod.LOG.info("SHARP_WIRE_STAFF_PASS: staff slot fx={} handFollowed={} wires={} coils={} glints={} len={} lift={} scale={} level={} ticks={} caster={} handDy={} feet0={} feetHoist={} feetLower={} feetY={} topY={} active={} {}",
+                fx, handFollowed, wires, coils, glints, com.mak.frieren.client.SharpWireVisuals.lastLength,
+                com.mak.frieren.client.SharpWireVisuals.lastLift, com.mak.frieren.client.SharpWireVisuals.lastScale,
+                com.mak.frieren.client.SharpWireVisuals.lastLevel, com.mak.frieren.client.SharpWireVisuals.lastTicks,
+                com.mak.frieren.client.SharpWireVisuals.lastCasterId,
+                String.format(java.util.Locale.ROOT, "%.2f", handDy),
+                String.format(java.util.Locale.ROOT, "%.2f", sharpWireFeet0 - sharpWireSpotY),
+                String.format(java.util.Locale.ROOT, "%.2f", sharpWireFeetHoist - sharpWireSpotY),
+                String.format(java.util.Locale.ROOT, "%.2f", sharpWireFeetLower - sharpWireSpotY),
+                com.mak.frieren.client.SharpWireVisuals.lastFeetY, com.mak.frieren.client.SharpWireVisuals.lastTopY,
+                com.mak.frieren.client.SharpWireVisuals.activeWires(), sharpWireInfo);
+        if (!sharpWireHung) throw new AssertionError("staff did not bind the zombie with the wire: " + sharpWireInfo);
+        if (!fx) throw new AssertionError("wire visuals were not drawn: wires=" + wires + " coils=" + coils + " glints=" + glints);
+        if (!handFollowed) throw new AssertionError("thread did not stay in the caster's hand: handDy=" + handDy
+                + " caster=" + com.mak.frieren.client.SharpWireVisuals.lastCasterId + " me=" + mc.player.getId());
+        if (Math.abs(com.mak.frieren.client.SharpWireVisuals.lastLift) > 0.001F
+                || Math.abs(com.mak.frieren.client.SharpWireVisuals.lastScale - 1.0F) > 0.001F
+                || com.mak.frieren.client.SharpWireVisuals.lastLevel != 1
+                || com.mak.frieren.client.SharpWireVisuals.lastTicks != 60
+                || com.mak.frieren.client.SharpWireVisuals.lastLength < 3.0F)
+            throw new AssertionError("wire geometry from server wrong: len=" + com.mak.frieren.client.SharpWireVisuals.lastLength
+                    + " lift=" + com.mak.frieren.client.SharpWireVisuals.lastLift
+                    + " scale=" + com.mak.frieren.client.SharpWireVisuals.lastScale
+                    + " level=" + com.mak.frieren.client.SharpWireVisuals.lastLevel
+                    + " ticks=" + com.mak.frieren.client.SharpWireVisuals.lastTicks);
+        if (!(Math.abs(sharpWireFeet0 - sharpWireSpotY) < 0.2))
+            throw new AssertionError("cast must bind the zombie in place, not hoist it: feet0=" + sharpWireFeet0
+                    + " spotY=" + sharpWireSpotY);
+        if (!(sharpWireFeetHoist > sharpWireSpotY + 0.85 && sharpWireFeetHoist < sharpWireSpotY + 1.15))
+            throw new AssertionError("looking up did not hoist the zombie one block: feetHoist=" + sharpWireFeetHoist
+                    + " spotY=" + sharpWireSpotY);
+        if (!(Math.abs(sharpWireFeetLower - sharpWireSpotY) < 0.2))
+            throw new AssertionError("looking down did not lower the zombie back: feetLower=" + sharpWireFeetLower
+                    + " spotY=" + sharpWireSpotY);
+        double feet = com.mak.frieren.client.SharpWireVisuals.lastFeetY;
+        double top = com.mak.frieren.client.SharpWireVisuals.lastTopY;
+        if (!(top - feet > 2.3 && top - feet < 3.3))
+            throw new AssertionError("top anchor not above the victim: topY=" + top + " feetY=" + feet);
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        sharpWireStage = 11;
     }
 
     /** A zombie with 60 health so the level V torrent (20 damage) leaves a readable health value. */

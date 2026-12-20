@@ -43,6 +43,9 @@ public final class FlowerFieldItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:flower_field")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             FlowerField.cast(server, level(stack));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -55,6 +58,7 @@ public final class FlowerFieldItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         int lv = level(stack);
         tooltip.add(Component.translatable("item.frieren.flower_field.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.flower_field.tooltip.radius",

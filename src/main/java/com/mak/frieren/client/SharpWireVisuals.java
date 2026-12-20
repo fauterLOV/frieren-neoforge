@@ -29,19 +29,22 @@ import java.util.Map;
  * Sharp Wire's taut violet thread, drawn in the level pass while the server
  * reports a victim hanging on it.
  *
- * The anime frame (episode 8) shows Draht holding a hair-thin wire that runs
- * from his raised hand to a beam and then straight down to the victim's neck,
- * where it wraps in a small coil. Every texture is reworked from Iron's Spells
- * art (see tools/spell_textures.py): {@code sharp_wire_thread.png} takes the
- * {@code ray/ribbon_glow.png} falloff into a crisp lavender-white core with a
- * magenta-violet fringe, and {@code sharp_wire_glint.png} is a radial sparkle
- * from the same profile. No vanilla particles are used.
+ * The anime frame (episode 8) shows Draht holding a hair-thin wire in his
+ * hand; it runs from his grip up over the beam and then straight down to the
+ * victim's neck, where it wraps in a small coil. The thread is held in the
+ * caster's hand: every frame the hand anchor is resolved from the caster
+ * entity's live eye position and view direction (the packet's hand anchor is
+ * only the fallback), so the wire stays in the caster's hand as they move and
+ * turn. The victim is bound where it stands unless the caster pulls the thread
+ * up (looks up), in which case the top anchor rises with the victim. Every
+ * texture is reworked from Iron's Spells art (see tools/spell_textures.py):
+ * {@code sharp_wire_thread.png} takes the {@code ray/ribbon_glow.png} falloff
+ * into a crisp lavender-white core with a magenta-violet fringe, and
+ * {@code sharp_wire_glint.png} is a radial sparkle from the same profile. No
+ * vanilla particles are used.
  *
- * Geometry comes entirely from the server packet — the hand anchor, the top
- * anchor above the victim, the lift, the wire length and the level scale — so
- * the drawn wire always matches what the server actually hung. Every tenth
- * tick the thread shivers and a glint bites at the neck; when the wire snaps
- * the thread flashes and fades out.
+ * Every tenth tick the thread shivers and a glint bites at the neck; when the
+ * wire snaps the thread flashes and fades out.
  */
 @EventBusSubscriber(modid = FrierenMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class SharpWireVisuals {
@@ -55,9 +58,12 @@ public final class SharpWireVisuals {
     private static final int PULSE_TICKS = 10;
     private static final int RELEASE_FADE = 8;
     private static final int COIL_SEGMENTS = 20;
+    /** How far above the victim's head the thread loops over (matches {@code SharpWire.ANCHOR_ABOVE}). */
+    private static final double TOP_ABOVE = 0.9D;
 
     private static final class Wire {
         final int targetId;
+        final int casterId;
         final Vec3 hand;
         final Vec3 top;
         final float lift;
@@ -71,6 +77,7 @@ public final class SharpWireVisuals {
 
         Wire(SharpWireFxPayload p, long born, int seed) {
             this.targetId = p.targetId();
+            this.casterId = p.casterId();
             this.hand = new Vec3(p.handX(), p.handY(), p.handZ());
             this.top = new Vec3(p.topX(), p.topY(), p.topZ());
             this.lift = p.lift();
@@ -130,9 +137,16 @@ public final class SharpWireVisuals {
     public static volatile int lastLevel;
     public static volatile int lastTicks;
     public static volatile int lastTargetId = -1;
-    /** Where the client actually saw the victim hanging (feet Y) and the top anchor, camera-relative maths aside. */
+    /** Where the client actually saw the victim (feet Y) and the top anchor, camera-relative maths aside. */
     public static volatile double lastFeetY = Double.NaN;
     public static volatile double lastTopY = Double.NaN;
+    /** Where the client drew the thread's origin (the caster's hand) and which caster it followed. */
+    public static volatile double lastHandX = Double.NaN;
+    public static volatile double lastHandY = Double.NaN;
+    public static volatile double lastHandZ = Double.NaN;
+    public static volatile int lastCasterId = -1;
+    /** Client game time of the most recent cast packet, so probes can time frames by the wire's age. */
+    public static volatile long lastBorn = -1L;
 
     private SharpWireVisuals() {}
 
@@ -148,6 +162,8 @@ public final class SharpWireVisuals {
         lastLevel = p.level();
         lastTicks = p.ticks();
         lastTargetId = p.targetId();
+        lastCasterId = p.casterId();
+        lastBorn = wire.born;
         while (ACTIVE.size() > 16) {
             Integer first = ACTIVE.keySet().iterator().next();
             ACTIVE.remove(first);
@@ -188,16 +204,26 @@ public final class SharpWireVisuals {
                 fade = 1F - Mth.clamp(releaseAge / RELEASE_FADE, 0F, 1F);
                 if (fade <= 0.02F) continue;
             }
-            Vec3 hand = wire.hand.subtract(camera);
-            Vec3 top = wire.top.subtract(camera);
+            // The thread is held in the caster's hand: follow the live hand, fall back to the packet anchor.
+            Entity casterEntity = mc.level.getEntity(wire.casterId);
+            Vec3 handWorld = casterEntity instanceof LivingEntity caster
+                    ? handAnchor(caster, partial) : wire.hand;
+            lastHandX = handWorld.x;
+            lastHandY = handWorld.y;
+            lastHandZ = handWorld.z;
+            Vec3 hand = handWorld.subtract(camera);
             Entity entity = mc.level.getEntity(wire.targetId);
             LivingEntity target = entity instanceof LivingEntity living && living.isAlive() ? living : null;
+            // The loop above the victim moves with the victim: it rises when the caster pulls the thread up.
+            Vec3 topWorld = target != null
+                    ? target.getPosition(partial).add(0, target.getBbHeight() + TOP_ABOVE, 0) : wire.top;
+            Vec3 top = topWorld.subtract(camera);
             Vec3 neck = top;
             float height = 0F, radius = 0F;
             if (target != null) {
                 Vec3 feet = target.getPosition(partial);
                 lastFeetY = feet.y;
-                lastTopY = wire.top.y;
+                lastTopY = topWorld.y;
                 height = target.getBbHeight();
                 radius = target.getBbWidth() * 0.55F + 0.04F;
                 neck = feet.add(0, height * 0.80D, 0).subtract(camera);
@@ -231,6 +257,18 @@ public final class SharpWireVisuals {
         coilsDrawn += coils;
         glintsDrawn += glints;
         targetsDrawn = drawn.size();
+    }
+
+    /** The caster's hand anchor for this frame: forward and right of the eyes, as the thread leaves the grip. */
+    private static Vec3 handAnchor(LivingEntity caster, float partial) {
+        Vec3 eye = caster.getEyePosition(partial);
+        Vec3 dir = caster.getViewVector(partial);
+        if (dir.lengthSqr() < 1.0E-6) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1.0E-6) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        return eye.add(dir.scale(0.45D)).add(right.scale(0.32D)).subtract(0, 0.32D, 0);
     }
 
     /** Hand-to-anchor wire and the vertical drop to the victim's neck: a soft halo ribbon and a crisp core. */

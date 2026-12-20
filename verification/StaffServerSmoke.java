@@ -63,6 +63,7 @@ public final class StaffServerSmoke {
             verifyThreeSpears(event);
             verifyNephtyr(event);
             verifyCatastravia(event);
+            verifySpellLearning(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -138,6 +139,7 @@ public final class StaffServerSmoke {
             var spells = StaffSpellConfig.spells();
             StaffSpellConfig.select(p,spells.indexOf(spells.stream().filter(s -> s.id().equals(StaffSpellConfig.FLOWERS)).findFirst().orElseThrow()));
             magic.setMana(25F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(p);
             p.getMainHandItem().use(world,p,InteractionHand.MAIN_HAND);
             p.stopUsingItem();
             check(!world.isEmptyBlock(pos) && world.isEmptyBlock(pos.west()) && magic.getMana()==0,"center first, exact mana");
@@ -576,6 +578,7 @@ public final class StaffServerSmoke {
             check(StaffSpellConfig.current(c8) != null && StaffSpellConfig.SORGANEIL.equals(StaffSpellConfig.current(c8).id()),
                     "current staff slot is sorganeil after the command: " + StaffSpellConfig.current(c8));
             MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c8);
             c8.getMainHandItem().use(world, c8, InteractionHand.MAIN_HAND);
             c8.stopUsingItem();
             check(com.mak.frieren.item.Sorganeil.isBound(t8), "staff right-click casts Sorganeil");
@@ -761,6 +764,7 @@ public final class StaffServerSmoke {
                     "current staff slot is reelseiden after the command: " + StaffSpellConfig.current(c7));
             var c7Magic = MagicData.getPlayerMagicData(c7);
             c7Magic.setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c7);
             c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
             c7.stopUsingItem();
             check(Math.abs(c7Magic.getMana() - 60F) < 0.001F, "staff cast spends 40 mana, left " + c7Magic.getMana());
@@ -1002,6 +1006,7 @@ public final class StaffServerSmoke {
                     "current staff slot is judradjim after the command: " + StaffSpellConfig.current(c7));
             var c7Magic = MagicData.getPlayerMagicData(c7);
             c7Magic.setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c7);
             c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
             c7.stopUsingItem();
             check(Math.abs(c7Magic.getMana() - 35F) < 0.001F, "staff cast spends 65 mana, left " + c7Magic.getMana());
@@ -1196,6 +1201,7 @@ public final class StaffServerSmoke {
                     "current staff slot is vollzanbel level 3 after the command: " + StaffSpellConfig.current(c7));
             var c7Magic = MagicData.getPlayerMagicData(c7);
             fillMana(c7, 200F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c7);
             c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
             c7.stopUsingItem();
             check(Math.abs(c7Magic.getMana() - 100F) < 0.001F, "staff cast at level III spends 100 mana, left " + c7Magic.getMana());
@@ -1412,6 +1418,7 @@ public final class StaffServerSmoke {
                     "current staff slot is detox level 2 after the command: " + StaffSpellConfig.current(c6));
             var c6Magic = MagicData.getPlayerMagicData(c6);
             c6Magic.setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c6);
             c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
             c6.stopUsingItem();
             check(Math.abs(c6Magic.getMana() - 55F) < 0.001F, "staff cast at level II spends 45 mana, left " + c6Magic.getMana());
@@ -1592,6 +1599,7 @@ public final class StaffServerSmoke {
             var c6Magic = MagicData.getPlayerMagicData(c6);
             c6Magic.setMana(100F);
             int before6 = mikheitLabels(world).size();
+            com.mak.frieren.item.SpellKnowledge.learnAll(c6);
             c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
             c6.stopUsingItem();
             check(Math.abs(c6Magic.getMana() - 85F) < 0.001F, "staff cast spends 15 mana, left " + c6Magic.getMana());
@@ -1635,7 +1643,9 @@ public final class StaffServerSmoke {
                     && com.mak.frieren.item.SharpWire.pulses(1) == 6 && com.mak.frieren.item.SharpWire.pulses(3) == 10
                     && com.mak.frieren.item.SharpWire.totalDamage(1) == 12F && com.mak.frieren.item.SharpWire.totalDamage(3) == 20F
                     && com.mak.frieren.item.SharpWire.scale(1) == 1.0F && Math.abs(com.mak.frieren.item.SharpWire.scale(3) - 1.3F) < 1.0E-6F
-                    && com.mak.frieren.item.SharpWire.IMMUNITY_TICKS == 30, "sharp wire balance constants");
+                    && com.mak.frieren.item.SharpWire.IMMUNITY_TICKS == 30
+                    && com.mak.frieren.item.SharpWire.HOIST_PITCH == 0.35
+                    && com.mak.frieren.item.SharpWire.HOIST_RELEASE_PITCH == 0.22, "sharp wire balance constants");
             check(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE.get().getCategory()
                     == net.minecraft.world.effect.MobEffectCategory.HARMFUL, "sharp wire effect registered");
             check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "sharp_wire")).isPresent(),
@@ -1648,7 +1658,7 @@ public final class StaffServerSmoke {
                 for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
             }
 
-            // --- 1. scroll cast: the zombie in sight is hoisted 1 block, pinned, cut every 10 ticks, then dropped after 3 s
+            // --- 1. scroll cast: the zombie in sight is bound in place (no hoist), pinned, cut every 10 ticks, then freed after 3 s
             var c1 = probe(world, "wire-c1"); casters.add(c1);
             place(c1, casterSpot, targetSpot);
             var z1 = zombie(world, targetSpot); z1.setNoAi(false);
@@ -1658,22 +1668,26 @@ public final class StaffServerSmoke {
             var c1Magic = MagicData.getPlayerMagicData(c1);
             c1Magic.setMana(100F);
             double z1StartY = z1.getY();
-            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            var c1Stack = new ItemStack(FrierenItems.SHARP_WIRE.get());
+            c1.setItemInHand(InteractionHand.MAIN_HAND, c1Stack);
+            c1Stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 65F) < 0.001F, "sharp wire spends 35 mana, left " + c1Magic.getMana());
             check(com.mak.frieren.item.SharpWire.isHung(z1) && com.mak.frieren.item.SharpWire.activeHangs() == 1,
-                    "sharp wire hangs the zombie in sight");
-            check(Math.abs(z1.getY() - (z1StartY + 1.0)) < 0.02, "level I lifts the victim 1 block, y=" + z1.getY());
+                    "sharp wire catches the zombie in sight");
+            check(Math.abs(z1.getY() - z1StartY) < 0.02 && !com.mak.frieren.item.SharpWire.isHoisted(z1)
+                    && com.mak.frieren.item.SharpWire.currentLift(z1) == 0.0D,
+                    "cast binds the victim in place without hoisting, y=" + z1.getY());
             check(z1.isNoAi() && z1.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE),
-                    "hung mob loses its AI and gets the wire effect");
+                    "bound mob loses its AI and gets the wire effect");
             check(z1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < 1.0E-6
                     && z1.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) < 1.0E-6,
-                    "hung target cannot walk or jump");
+                    "bound target cannot walk or jump");
             Vec3 hangPos = z1.position();
             z1.setDeltaMovement(0.5, 0.3, 0.0);
             z1.setPos(hangPos.x + 0.8, hangPos.y - 0.3, hangPos.z);
             com.mak.frieren.item.SharpWire.tick(server);
             check(z1.getDeltaMovement().lengthSqr() < 1.0E-8 && z1.position().distanceToSqr(hangPos) < 0.001,
-                    "hung target is pinned at the hang point, moved " + z1.position().distanceTo(hangPos)
+                    "bound target is pinned at the wire point, moved " + z1.position().distanceTo(hangPos)
                             + " velocity " + z1.getDeltaMovement());
             check(Math.abs(z1.getHealth() - 38.0F) < 0.01F, "first tighten cuts 2 magic damage, hp=" + z1.getHealth());
             for (int i = 0; i < 8; i++) com.mak.frieren.item.SharpWire.tick(server);
@@ -1687,6 +1701,39 @@ public final class StaffServerSmoke {
             check(!z1.isNoAi() && !z1.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE),
                     "AI restored and wire effect removed on release");
             check(Math.abs(z1.getHealth() - 28.0F) < 0.01F, "six tighten pulses cut 12 in total, hp=" + z1.getHealth());
+
+            // --- 1b. the caster holds the thread: looking up hoists the victim, looking back lowers it, letting go of the item snaps it
+            z1.discard(); // the freed zombie is still standing at targetSpot and would take the next wire instead
+            var c1h = probe(world, "wire-c1h"); casters.add(c1h);
+            place(c1h, casterSpot, targetSpot);
+            var z1h = zombie(world, targetSpot); z1h.setNoAi(false); targets.add(z1h);
+            var z1hMax = z1h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            z1hMax.setBaseValue(40.0); z1h.setHealth(40.0F);
+            var c1hMagic = MagicData.getPlayerMagicData(c1h);
+            c1hMagic.setMana(100F);
+            double z1hStartY = z1h.getY();
+            var c1hStack = new ItemStack(FrierenItems.SHARP_WIRE.get());
+            c1h.setItemInHand(InteractionHand.MAIN_HAND, c1hStack);
+            c1hStack.use(world, c1h, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.SharpWire.isHung(z1h) && Math.abs(z1h.getY() - z1hStartY) < 0.02,
+                    "second wire binds its zombie on the ground");
+            aimAt(c1h, casterSpot.add(0, 12, -2));
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(com.mak.frieren.item.SharpWire.isHoisted(z1h)
+                    && Math.abs(z1h.getY() - (z1hStartY + 1.0)) < 0.02
+                    && com.mak.frieren.item.SharpWire.currentLift(z1h) == 1.0D,
+                    "looking up pulls the thread and hoists the victim 1 block, y=" + z1h.getY());
+            aimAt(c1h, targetSpot.add(0, 1.0, 0));
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(com.mak.frieren.item.SharpWire.isHung(z1h) && !com.mak.frieren.item.SharpWire.isHoisted(z1h)
+                    && Math.abs(z1h.getY() - z1hStartY) < 0.02,
+                    "looking back down lowers the victim to the ground, y=" + z1h.getY());
+            c1h.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(!com.mak.frieren.item.SharpWire.isHung(z1h) && !z1h.isNoAi()
+                    && !z1h.hasEffect(com.mak.frieren.effect.FrierenEffects.SHARP_WIRE),
+                    "letting go of the thread item in the hand snaps the wire");
+            c1h.discard(); z1h.discard();
 
             // --- 2. a just-freed target resists; the caster's cooldown refuses a second wire for free
             var c2 = probe(world, "wire-c2"); casters.add(c2);
@@ -1746,14 +1793,21 @@ public final class StaffServerSmoke {
             var c4Magic = MagicData.getPlayerMagicData(c4);
             c4Magic.setMana(100F);
             double z5StartY = z5.getY();
+            com.mak.frieren.item.SpellKnowledge.learnAll(c4);
             c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
             c4.stopUsingItem();
             check(Math.abs(c4Magic.getMana() - 45F) < 0.001F, "level III staff cast spends 55 mana, left " + c4Magic.getMana());
             check(com.mak.frieren.item.SharpWire.isHung(z5), "staff casts the wire on the zombie in sight");
-            check(Math.abs(z5.getY() - (z5StartY + 1.4)) < 0.02, "level III lifts the victim 1.4 blocks, y=" + z5.getY());
+            check(Math.abs(z5.getY() - z5StartY) < 0.02 && !com.mak.frieren.item.SharpWire.isHoisted(z5),
+                    "staff cast binds the victim in place first, y=" + z5.getY());
+            aimAt(c4, casterSpot.add(0, 12, -2));
+            com.mak.frieren.item.SharpWire.tick(server);
+            check(com.mak.frieren.item.SharpWire.isHoisted(z5)
+                    && Math.abs(z5.getY() - (z5StartY + 1.4)) < 0.02,
+                    "level III hoists the victim 1.4 blocks when the caster pulls the thread up, y=" + z5.getY());
             int guard2 = 0;
             while (com.mak.frieren.item.SharpWire.isHung(z5) && guard2++ < 400) com.mak.frieren.item.SharpWire.tick(server);
-            check(guard2 == 101, "level III holds for 100 ticks, took " + guard2);
+            check(1 + guard2 == 101, "level III holds for 100 ticks, took " + (1 + guard2));
             check(Math.abs(z5.getHealth() - 40.0F) < 0.01F, "level III ten pulses cut 20 in total, hp=" + z5.getHealth());
             c4.discard(); z5.discard();
 
@@ -1789,24 +1843,32 @@ public final class StaffServerSmoke {
                 place(c6, casterSpot, targetSpot);
                 place(t6, targetSpot, null);
                 MagicData.getPlayerMagicData(c6).setMana(100F);
+                c6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.SHARP_WIRE.get()));
                 com.mak.frieren.item.SharpWire.cast(c6, InteractionHand.MAIN_HAND);
-                check(com.mak.frieren.item.SharpWire.isHung(t6), "a player in PvP is hung on the wire");
-                check(Math.abs(t6.getY() - (targetSpot.y + 1.0)) < 0.02, "hung player is lifted 1 block, y=" + t6.getY());
+                check(com.mak.frieren.item.SharpWire.isHung(t6), "a player in PvP is caught by the wire");
+                check(Math.abs(t6.getY() - targetSpot.y) < 0.02 && !com.mak.frieren.item.SharpWire.isHoisted(t6),
+                        "caught player stays on the ground until the thread is pulled, y=" + t6.getY());
+                aimAt(c6, casterSpot.add(0, 12, -2));
+                com.mak.frieren.item.SharpWire.tick(server);
+                check(com.mak.frieren.item.SharpWire.isHoisted(t6)
+                        && Math.abs(t6.getY() - (targetSpot.y + 1.0)) < 0.02,
+                        "hoisted player is lifted 1 block, y=" + t6.getY());
                 var z6b = zombie(world, targetSpot); z6b.setNoAi(false); targets.add(z6b);
                 var t6Magic = MagicData.getPlayerMagicData(t6);
                 t6Magic.setMana(100F);
                 place(t6, t6.position(), targetSpot);
                 com.mak.frieren.item.SharpWire.cast(t6, InteractionHand.MAIN_HAND);
                 check(!com.mak.frieren.item.SharpWire.isHung(z6b) && t6Magic.getMana() == 100F,
-                        "a hung caster cannot cast the wire");
+                        "a hoisted caster cannot cast the wire");
                 int guard3 = 0;
                 while (com.mak.frieren.item.SharpWire.isHung(t6) && guard3++ < 200) com.mak.frieren.item.SharpWire.tick(server);
-                check(!com.mak.frieren.item.SharpWire.isHung(t6), "the hung player is freed after 60 ticks");
+                check(!com.mak.frieren.item.SharpWire.isHung(t6), "the hoisted player is freed after 60 ticks");
                 place(t6, casterSpot, targetSpot);
                 t6Magic.setMana(100F);
+                t6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.SHARP_WIRE.get()));
                 com.mak.frieren.item.SharpWire.cast(t6, InteractionHand.MAIN_HAND);
                 check(com.mak.frieren.item.SharpWire.isHung(z6b) && Math.abs(t6Magic.getMana() - 65F) < 0.001F,
-                        "the freed player can hang the zombie, mana=" + t6Magic.getMana());
+                        "the freed player can catch the zombie, mana=" + t6Magic.getMana());
                 int guard4 = 0;
                 while (com.mak.frieren.item.SharpWire.isHung(z6b) && guard4++ < 200) com.mak.frieren.item.SharpWire.tick(server);
                 check(!com.mak.frieren.item.SharpWire.isHung(z6b), "second wire ends by duration");
@@ -1818,8 +1880,9 @@ public final class StaffServerSmoke {
             place(c7, casterSpot, targetSpot);
             var z7 = zombie(world, targetSpot); z7.setNoAi(false); targets.add(z7);
             MagicData.getPlayerMagicData(c7).setMana(100F);
+            c7.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.SHARP_WIRE.get()));
             com.mak.frieren.item.SharpWire.cast(c7, InteractionHand.MAIN_HAND);
-            check(com.mak.frieren.item.SharpWire.isHung(z7), "third caster hangs its zombie");
+            check(com.mak.frieren.item.SharpWire.isHung(z7), "third caster catches its zombie");
             c7.setPos(casterSpot.x + 20, casterSpot.y, casterSpot.z);
             com.mak.frieren.item.SharpWire.tick(server);
             check(!com.mak.frieren.item.SharpWire.isHung(z7) && !z7.isNoAi() && z7.getHealth() == 20.0F,
@@ -1839,7 +1902,7 @@ public final class StaffServerSmoke {
             check(server.isPvpAllowed() ? found8 == t8 : found8 == null, "players are hung only when PvP is allowed");
             c8.discard(); t8.discard();
 
-            FrierenMod.LOG.info("SHARP_WIRE_PASS: item, recipe, staff slot, 35 mana, level I lifts 1 block and pins, 6 pulses cut 12 in 60 ticks, immunity 30 ticks, cooldown, wall/range/reach, level III 55 mana lifts 1.4 for 100 ticks for 20 damage, Sorganeil-bound and hung casters refused, slack snap, creative/PvP filter");
+            FrierenMod.LOG.info("SHARP_WIRE_PASS: item, recipe, staff slot, 35 mana, level I binds the victim in place and pins it, 6 pulses cut 12 in 60 ticks, looking up hoists 1 block and looking down lowers, letting go of the thread item snaps the wire, immunity 30 ticks, cooldown, wall/range/reach, level III 55 mana hoists 1.4 for 100 ticks for 20 damage, Sorganeil-bound and hung casters refused, slack snap, creative/PvP filter");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("SHARP_WIRE_FAIL", failure);
             throw failure;
@@ -2089,6 +2152,7 @@ public final class StaffServerSmoke {
             c6Magic.setMana(100F);
             int before6 = mikheitLabels(world).size();
             var ids6 = labelIds(world);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c6);
             c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
             c6.stopUsingItem();
             check(Math.abs(c6Magic.getMana() - 88F) < 0.001F, "staff cast spends 12 mana, left " + c6Magic.getMana());
@@ -2275,6 +2339,7 @@ public final class StaffServerSmoke {
             check(StaffSpellConfig.current(c4) != null && StaffSpellConfig.THREE_SPEARS.equals(StaffSpellConfig.current(c4).id())
                     && StaffSpellConfig.current(c4).level() == 3,
                     "staff slot is three spears level 3 after the command: " + StaffSpellConfig.current(c4));
+            com.mak.frieren.item.SpellKnowledge.learnAll(c4);
             c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
             c4.stopUsingItem();
             check(Math.abs(c4Magic.getMana() - 50F) < 0.001F, "level III spends 50 mana, left " + c4Magic.getMana());
@@ -2293,6 +2358,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmd5, "frieren staff three_spears 1");
             var c5Magic = MagicData.getPlayerMagicData(c5);
             c5Magic.setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c5);
             c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
             c5.stopUsingItem();
             check(Math.abs(c5Magic.getMana() - 70F) < 0.001F, "staff level I spends 30 mana, left " + c5Magic.getMana());
@@ -2526,6 +2592,7 @@ public final class StaffServerSmoke {
             check(StaffSpellConfig.current(c4) != null && StaffSpellConfig.NEPHTYR.equals(StaffSpellConfig.current(c4).id())
                     && StaffSpellConfig.current(c4).level() == 3,
                     "staff slot is nephtyr level 3 after the command: " + StaffSpellConfig.current(c4));
+            com.mak.frieren.item.SpellKnowledge.learnAll(c4);
             c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
             c4.stopUsingItem();
             check(Math.abs(c4Magic.getMana() - 45F) < 0.001F, "level III spends 55 mana, left " + c4Magic.getMana());
@@ -2548,6 +2615,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmd5, "frieren staff nephtyr 1");
             var c5Magic = MagicData.getPlayerMagicData(c5);
             c5Magic.setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c5);
             c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
             c5.stopUsingItem();
             check(Math.abs(c5Magic.getMana() - 65F) < 0.001F, "staff level I spends 35 mana, left " + c5Magic.getMana());
@@ -2640,6 +2708,146 @@ public final class StaffServerSmoke {
         } finally {
             for (var c : casters) c.discard();
             for (var t : targets) t.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    /**
+     * Scroll study and staff casting: a spell must be studied from its scroll
+     * (Shift + use) before the staff can cast it; a plain use of the scroll keeps
+     * casting directly without the staff, exactly as before.
+     */
+    private static void verifySpellLearning(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(280);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        try {
+            check(com.mak.frieren.item.SpellKnowledge.ownSpells().length == 14
+                    && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA)
+                    && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.FLOWERS)
+                    && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.SHARP_WIRE)
+                    && !com.mak.frieren.item.SpellKnowledge.isOwnSpell("frierenvoid:zoltraak")
+                    && com.mak.frieren.item.SpellKnowledge.nameKey("frieren:flower_field").equals("spell.frieren.flower_field"),
+                    "own spell registry for scroll study: " + java.util.Arrays.toString(com.mak.frieren.item.SpellKnowledge.ownSpells()));
+            for (int dx = -6; dx <= 8; dx++) for (int dz = -14; dz <= 6; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. staff refuses a spell whose scroll was not studied, for free
+            var c1 = probe(world, "learn-c1"); casters.add(c1);
+            place(c1, casterSpot, targetSpot);
+            var z1 = toughZombie(world, targetSpot, 60.0); targets.add(z1);
+            c1.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var cmd1 = server.createCommandSourceStack().withEntity(c1).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd1, "frieren staff catastravia 1");
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            check(!com.mak.frieren.item.SpellKnowledge.learned(c1, com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA),
+                    "a fresh player has not studied Catastravia");
+            c1.getMainHandItem().use(world, c1, InteractionHand.MAIN_HAND);
+            c1.stopUsingItem();
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 0 && Math.abs(c1Magic.getMana() - 100F) < 0.001F,
+                    "staff refuses an unstudied spell and spends nothing, mana=" + c1Magic.getMana());
+
+            // --- 2. studying the scroll (Shift + use) learns the spell, consumes the scroll and unlocks the staff
+            var c2 = probe(world, "learn-c2"); casters.add(c2);
+            place(c2, casterSpot, targetSpot);
+            var z2 = toughZombie(world, targetSpot, 60.0); targets.add(z2);
+            var scroll2 = new ItemStack(FrierenItems.CATASTRAVIA.get());
+            c2.setItemInHand(InteractionHand.MAIN_HAND, scroll2);
+            c2.setShiftKeyDown(true);
+            scroll2.use(world, c2, InteractionHand.MAIN_HAND);
+            c2.setShiftKeyDown(false);
+            check(com.mak.frieren.item.SpellKnowledge.learned(c2, com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA),
+                    "Shift + use studies the scroll and learns the spell");
+            check(c2.getMainHandItem().isEmpty(), "studying consumes the scroll in survival, left "
+                    + c2.getMainHandItem().getCount());
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 0, "studying the scroll does not cast the spell");
+            c2.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var cmd2 = server.createCommandSourceStack().withEntity(c2).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd2, "frieren staff catastravia 1");
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            c2.getMainHandItem().use(world, c2, InteractionHand.MAIN_HAND);
+            c2.stopUsingItem();
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 1 && Math.abs(c2Magic.getMana() - 55F) < 0.001F,
+                    "after studying, the staff in hand casts the spell, mana=" + c2Magic.getMana());
+            for (int i = 0; i < 40; i++) com.mak.frieren.item.Catastravia.tick(server);
+
+            // --- 3. studying again does not consume a second scroll
+            var scroll3 = new ItemStack(FrierenItems.CATASTRAVIA.get());
+            c2.setItemInHand(InteractionHand.MAIN_HAND, scroll3);
+            c2.setShiftKeyDown(true);
+            scroll3.use(world, c2, InteractionHand.MAIN_HAND);
+            c2.setShiftKeyDown(false);
+            check(scroll3.getCount() == 1 && com.mak.frieren.item.SpellKnowledge.learned(c2, com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA),
+                    "an already studied spell keeps a spare scroll, count=" + scroll3.getCount());
+
+            // --- 4. without the staff the plain scroll use still casts directly and does not teach the spell
+            var c3 = probe(world, "learn-c3"); casters.add(c3);
+            place(c3, casterSpot, targetSpot);
+            var z3 = toughZombie(world, targetSpot, 60.0); targets.add(z3);
+            var scroll4 = new ItemStack(FrierenItems.THREE_SPEARS.get());
+            c3.setItemInHand(InteractionHand.MAIN_HAND, scroll4);
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            scroll4.use(world, c3, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.ThreeSpears.activeVolleys() == 1 && Math.abs(c3Magic.getMana() - 70F) < 0.001F,
+                    "plain scroll use still casts directly without the staff, mana=" + c3Magic.getMana());
+            check(!com.mak.frieren.item.SpellKnowledge.learned(c3, com.mak.frieren.config.StaffSpellConfig.THREE_SPEARS),
+                    "plain scroll use does not study the spell");
+            check(!c3.getMainHandItem().isEmpty(), "plain scroll use keeps the scroll");
+            for (int i = 0; i < 20; i++) com.mak.frieren.item.ThreeSpears.tick(server);
+
+            // --- 5. switching between methods: scroll in hand casts directly, staff in hand casts the studied spell
+            c3.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            server.getCommands().performPrefixedCommand(
+                    server.createCommandSourceStack().withEntity(c3).withPermission(4), "frieren staff three_spears 1");
+            c3Magic.setMana(100F);
+            c3.getMainHandItem().use(world, c3, InteractionHand.MAIN_HAND);
+            c3.stopUsingItem();
+            check(com.mak.frieren.item.ThreeSpears.activeVolleys() == 0 && Math.abs(c3Magic.getMana() - 100F) < 0.001F,
+                    "switching to the staff without studying refuses the same spell, mana=" + c3Magic.getMana());
+
+            // --- 6. /frieren learn studies a spell or every own spell
+            var c4 = probe(world, "learn-c4"); casters.add(c4);
+            place(c4, casterSpot, targetSpot);
+            var cmd4 = server.createCommandSourceStack().withEntity(c4).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd4, "frieren learn nephtyr");
+            check(com.mak.frieren.item.SpellKnowledge.learned(c4, com.mak.frieren.config.StaffSpellConfig.NEPHTYR)
+                    && !com.mak.frieren.item.SpellKnowledge.learned(c4, com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA),
+                    "frieren learn nephtyr studies only that spell");
+            server.getCommands().performPrefixedCommand(cmd4, "frieren learn all");
+            int known = 0;
+            for (String id : com.mak.frieren.item.SpellKnowledge.ownSpells()) {
+                if (com.mak.frieren.item.SpellKnowledge.learned(c4, id)) known++;
+            }
+            check(known == com.mak.frieren.item.SpellKnowledge.ownSpells().length,
+                    "frieren learn all studies every own spell, known=" + known);
+
+            // --- 7. staff with an Iron's spell is untouched by scroll study (Iron's enforces its own rules)
+            check(!com.mak.frieren.item.SpellKnowledge.isOwnSpell("irons_spellbooks:fireball"),
+                    "Iron's spells stay under Iron's own learning rules");
+
+            FrierenMod.LOG.info("SPELL_LEARNING_PASS: 14 own spells, staff refuses an unstudied spell for free, Shift + use studies the scroll and consumes it, studied spell casts through the staff in hand, duplicate study keeps the scroll, plain scroll use casts directly without studying, switching methods respects the gate, frieren learn studies one or all");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("SPELL_LEARNING_FAIL", failure);
+            throw failure;
+        } finally {
+            for (int i = 0; i < 60; i++) {
+                com.mak.frieren.item.Catastravia.tick(event.getServer());
+                com.mak.frieren.item.ThreeSpears.tick(event.getServer());
+            }
+            for (var t : targets) t.discard();
+            for (var c : casters) c.discard();
             for (var b : floor) world.removeBlock(b, false);
         }
     }
@@ -2784,6 +2992,7 @@ public final class StaffServerSmoke {
             check(StaffSpellConfig.current(c4) != null && StaffSpellConfig.CATASTRAVIA.equals(StaffSpellConfig.current(c4).id())
                     && StaffSpellConfig.current(c4).level() == 3,
                     "staff slot is catastravia level 3 after the command: " + StaffSpellConfig.current(c4));
+            com.mak.frieren.item.SpellKnowledge.learnAll(c4);
             c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
             c4.stopUsingItem();
             check(Math.abs(c4Magic.getMana() - 35F) < 0.001F, "level III spends 65 mana, left " + c4Magic.getMana());
@@ -2802,6 +3011,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmd5, "frieren staff catastravia 1");
             var c5Magic = MagicData.getPlayerMagicData(c5);
             c5Magic.setMana(100F);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c5);
             c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
             c5.stopUsingItem();
             check(Math.abs(c5Magic.getMana() - 55F) < 0.001F, "staff level I spends 45 mana, left " + c5Magic.getMana());

@@ -26,6 +26,9 @@ public final class MikheitItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:mikheit")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             Mikheit.cast(server, hand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -33,6 +36,7 @@ public final class MikheitItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         tooltip.add(Component.translatable("item.frieren.mikheit.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.mikheit.tooltip.accuracy",
                 Math.round(Mikheit.ACCURACY * 100)));

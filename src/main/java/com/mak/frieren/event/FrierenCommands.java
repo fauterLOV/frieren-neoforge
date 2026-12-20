@@ -53,6 +53,16 @@ public final class FrierenCommands {
                 .then(Commands.literal("chest").executes(FrierenCommands::chest))
                 .then(Commands.literal("count")
                         .executes(FrierenCommands::count))
+                .then(Commands.literal("learn")
+                        .then(Commands.argument("spell", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (String id : com.mak.frieren.item.SpellKnowledge.ownSpells()) {
+                                        builder.suggest(id.substring(id.indexOf(':') + 1));
+                                    }
+                                    builder.suggest("all");
+                                    return builder.buildFuture();
+                                })
+                                .executes(FrierenCommands::learnSpell)))
                 .then(poseTestNode())
                 .then(outfitNode())
                 .then(Commands.literal("staff")
@@ -236,6 +246,28 @@ public final class FrierenCommands {
         return 0;
     }
 
+    /** /frieren learn <spell|all>: studies the spell(s) as if the scroll had been studied. */
+    private static int learnSpell(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String raw = StringArgumentType.getString(ctx, "spell");
+        if ("all".equalsIgnoreCase(raw)) {
+            int added = com.mak.frieren.item.SpellKnowledge.learnAll(player);
+            ctx.getSource().sendSuccess(() -> Component.literal("Изучено заклинаний: " + added), false);
+            return added > 0 ? 1 : 0;
+        }
+        String id = raw.contains(":") ? raw : "frieren:" + raw;
+        if (!com.mak.frieren.item.SpellKnowledge.isOwnSpell(id)) {
+            ctx.getSource().sendFailure(Component.literal("Неизвестное заклинание: " + raw));
+            return 0;
+        }
+        boolean added = com.mak.frieren.item.SpellKnowledge.learn(player, id);
+        Component name = Component.translatable(com.mak.frieren.item.SpellKnowledge.nameKey(id));
+        ctx.getSource().sendSuccess(() -> added
+                ? Component.translatable("frieren.spell.learned", name)
+                : Component.translatable("frieren.spell.already_learned", name), false);
+        return added ? 1 : 0;
+    }
+
     private static int selectSharpWire(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
         if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.SHARP_WIRE, level);
         var slots = StaffSpellConfig.spells();
@@ -245,7 +277,7 @@ public final class FrierenCommands {
                 int lv = com.mak.frieren.item.SharpWire.clampLevel(slots.get(i).level());
                 ctx.getSource().sendSuccess(() -> Component.literal("Острая проволока · уровень " + lv
                         + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.reach(lv)) + " бл."
-                        + " · подвешивание " + com.mak.frieren.item.SharpWire.durationSeconds(lv) + " с"
+                        + " · удержание " + com.mak.frieren.item.SharpWire.durationSeconds(lv) + " с"
                         + " · подъём " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.SharpWire.lift(lv)) + " бл."
                         + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.totalDamage(lv))
                         + " · ПКМ с посохом"), false);

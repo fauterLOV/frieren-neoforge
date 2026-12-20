@@ -27,6 +27,9 @@ public final class CatastraviaItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:catastravia")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             Catastravia.cast(server, hand, 1);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -34,6 +37,7 @@ public final class CatastraviaItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         tooltip.add(Component.translatable("item.frieren.catastravia.tooltip.use", (int) Catastravia.reach(1)));
         tooltip.add(Component.translatable("item.frieren.catastravia.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.catastravia.tooltip.damage",

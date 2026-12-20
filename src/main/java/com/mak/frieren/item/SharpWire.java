@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
@@ -37,21 +38,29 @@ import java.util.UUID;
 /**
  * Sharp Wire — Draht's razor wire from episode 8.
  *
- * Canon: a thin, taut magical thread snaps out from the caster's raised hand,
- * wraps the victim and hoists them off the ground, hanging them from a hook
- * above (in the frame, Frieren dangling from a ceiling beam by a violet wire
- * around her neck). The thread is razor sharp: every time it tightens, it cuts.
+ * Canon: the demon holds a hair-thin magical thread in his hand; it runs from
+ * his grip to the victim's neck and wraps around it. The thread is razor
+ * sharp: every time it tightens, it cuts. In the frame Draht also pulls the
+ * thread up to hang Frieren from a beam — but that was his intent to hang and
+ * kill her, not a requirement of the spell: the wire itself only has to be
+ * held in the caster's hand.
  *
  * The mod keeps that as one instant, single-target control spell. The creature
  * under the caster's gaze (within {@link #reach(int)} blocks, clear sight) is
- * yanked up by {@link #lift(int)} blocks and held there for
- * {@link #durationTicks(int)} ticks, unable to move, jump or cast, while the
- * wire cuts it for {@link #PULSE_DAMAGE} magic damage at the cast and every
- * {@link #PULSE_TICKS} ticks after that. Levels I–III widen the reach, lengthen
- * the hold, raise the lift, add pulses and thicken the wire; the FX packet
- * carries the resolved geometry so clients draw the wire the server hung.
+ * bound in place by the wire for {@link #durationTicks(int)} ticks, unable to
+ * move, jump or cast, while the wire cuts it for {@link #PULSE_DAMAGE} magic
+ * damage at the cast and every {@link #PULSE_TICKS} ticks after that. The
+ * caster holds the thread: the wire starts at the casting hand and follows it
+ * every tick, and if that hand lets go of the staff/scroll the wire snaps.
+ * Looking up ({@code view.y >= }{@link #HOIST_PITCH}) pulls the thread upward
+ * and hoists the victim by {@link #lift(int)} blocks (ceiling permitting);
+ * looking back down lowers them to the ground. Levels I–III widen the reach,
+ * lengthen the hold, raise the hoist, add pulses and thicken the wire; the FX
+ * packet carries the resolved geometry so clients draw the wire the server
+ * bound.
  *
- * Everything is resolved on the server; clients only receive the wire geometry.
+ * Everything is resolved on the server; clients only receive the wire geometry
+ * and the caster id so the thread stays in the caster's hand.
  */
 @EventBusSubscriber(modid = FrierenMod.MOD_ID)
 public final class SharpWire {
@@ -72,23 +81,33 @@ public final class SharpWire {
     public static final int PULSE_TICKS = 10;
     public static final float BASE_SCALE = 1.0F;
     public static final float SCALE_PER_LEVEL = 0.15F;
-    /** After the wire lets go, the target cannot be hung again for this long. */
+    /** After the wire lets go, the target cannot be caught again for this long. */
     public static final int IMMUNITY_TICKS = 30;
     /** The wire snaps if the caster gets farther than reach + this many blocks from the victim. */
     public static final double SLACK = 6.0D;
     /** How far above the victim's head the wire is anchored (the "beam hook"). */
     public static final double ANCHOR_ABOVE = 0.9D;
+    /** Looking up at least this much (view vector Y) pulls the thread up and hoists the victim. */
+    public static final double HOIST_PITCH = 0.35D;
+    /** Once hoisted, the victim stays up until the caster looks below this pitch (hysteresis). */
+    public static final double HOIST_RELEASE_PITCH = 0.22D;
     public static final double FX_RADIUS = 64.0D;
 
     private static final class Hang {
         final UUID caster;
         final UUID target;
         final int targetId;
+        final int casterId;
         final ResourceKey<Level> dimension;
-        final Vec3 hand;
-        final Vec3 hangPos;
-        final Vec3 top;
-        final double lift;
+        final InteractionHand handUsed;
+        /** Where the victim stood when the wire caught it; lowering returns it here. */
+        final Vec3 basePos;
+        /** The caster's hand that holds the thread; refreshed every tick. */
+        Vec3 hand;
+        Vec3 hangPos;
+        Vec3 top;
+        double lift;
+        boolean hoisted;
         final double reach;
         final int level;
         final int duration;
@@ -100,16 +119,20 @@ public final class SharpWire {
         int nextPulse;
         int pulses;
 
-        Hang(ServerPlayer caster, LivingEntity target, Vec3 hand, Vec3 hangPos, Vec3 top,
-             double lift, double reach, int level, int duration, float scale, long born) {
+        Hang(ServerPlayer caster, LivingEntity target, Vec3 hand, Vec3 basePos, InteractionHand handUsed,
+             double reach, int level, int duration, float scale, long born) {
             this.caster = caster.getUUID();
             this.target = target.getUUID();
             this.targetId = target.getId();
+            this.casterId = caster.getId();
             this.dimension = caster.level().dimension();
+            this.handUsed = handUsed;
+            this.basePos = basePos;
             this.hand = hand;
-            this.hangPos = hangPos;
-            this.top = top;
-            this.lift = lift;
+            this.hangPos = basePos;
+            this.top = basePos.add(0, target.getBbHeight() + ANCHOR_ABOVE, 0);
+            this.lift = 0.0D;
+            this.hoisted = false;
             this.reach = reach;
             this.level = level;
             this.duration = duration;
@@ -171,13 +194,42 @@ public final class SharpWire {
         return BASE_SCALE + SCALE_PER_LEVEL * (clampLevel(level) - 1);
     }
 
-    /** True while the entity is hung on someone's wire. */
+    /** True while the entity is caught on someone's wire (bound or hoisted). */
     public static boolean isHung(Entity entity) {
         return entity != null && BY_TARGET.containsKey(entity.getUUID());
     }
 
+    /** True while the victim is actually pulled off the ground (the caster pulls the thread up). */
+    public static boolean isHoisted(Entity entity) {
+        Hang hang = entity == null ? null : BY_TARGET.get(entity.getUUID());
+        return hang != null && hang.hoisted;
+    }
+
+    /** Current hoist of the victim in blocks (0 while it is only bound in place). */
+    public static double currentLift(Entity entity) {
+        Hang hang = entity == null ? null : BY_TARGET.get(entity.getUUID());
+        return hang == null ? 0.0D : hang.lift;
+    }
+
     public static int activeHangs() {
         return BY_TARGET.size();
+    }
+
+    /** The caster's casting hand: slightly forward and to the right of the eyes, as the wire leaves the grip. */
+    public static Vec3 handAnchor(LivingEntity caster) {
+        Vec3 dir = caster.getViewVector(1F);
+        if (dir.lengthSqr() < 1.0E-6) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1.0E-6) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        return caster.getEyePosition().add(dir.scale(0.45D)).add(right.scale(0.32D)).subtract(0, 0.32D, 0);
+    }
+
+    /** The thread must stay in the hand that cast it: the staff or the wire scroll itself. */
+    private static boolean holdsThread(LivingEntity caster, InteractionHand hand) {
+        ItemStack held = caster.getItemInHand(hand);
+        return held.is(FrierenItems.STAFF.get()) || held.is(FrierenItems.SHARP_WIRE.get());
     }
 
     /** Standalone item cast: level I. */
@@ -223,28 +275,11 @@ public final class SharpWire {
         READY_AT.put(caster.getUUID(), now + cooldownTicks(lv));
         if (hand != null) caster.swing(hand, true);
 
-        Vec3 dir = caster.getViewVector(1F);
-        if (dir.lengthSqr() < 1.0E-6) dir = new Vec3(0, 0, 1);
-        dir = dir.normalize();
-        // The wire leaves the raised right hand, as in the frame.
-        Vec3 right = dir.cross(new Vec3(0, 1, 0));
-        if (right.lengthSqr() < 1.0E-6) right = new Vec3(1, 0, 0);
-        right = right.normalize();
-        Vec3 handAnchor = caster.getEyePosition().add(dir.scale(0.45D)).add(right.scale(0.32D)).subtract(0, 0.32D, 0);
-
-        // Lift the victim off the ground; lower the lift if a ceiling is in the way.
-        double wanted = lift(lv);
-        double used = 0.0D;
-        for (double candidate : new double[]{wanted, wanted * 0.5D, 0.0D}) {
-            if (level.noCollision(target, target.getBoundingBox().move(0, candidate, 0))) {
-                used = candidate;
-                break;
-            }
-        }
-        Vec3 hangPos = target.position().add(0, used, 0);
-        Vec3 top = hangPos.add(0, target.getBbHeight() + ANCHOR_ABOVE, 0);
-
-        Hang hang = new Hang(caster, target, handAnchor, hangPos, top, used, range, lv, durationTicks(lv), scale(lv), now);
+        // The thread leaves the caster's hand; the victim is bound where it stands, not hoisted.
+        Vec3 handAnchor = handAnchor(caster);
+        Vec3 basePos = target.position();
+        InteractionHand used = hand == null ? InteractionHand.MAIN_HAND : hand;
+        Hang hang = new Hang(caster, target, handAnchor, basePos, used, range, lv, durationTicks(lv), scale(lv), now);
         if (target instanceof Mob mob) {
             hang.wasNoAi = mob.isNoAi();
             mob.setNoAi(true);
@@ -253,11 +288,11 @@ public final class SharpWire {
         }
         BY_TARGET.put(target.getUUID(), hang);
         sendStart(level, hang, target);
-        hold(level, target, hang);
+        hold(level, target, hang, caster);
         caster.displayClientMessage(Component.translatable("frieren.sharp_wire.bound_target",
                 target.getDisplayName()), true);
         if (target instanceof ServerPlayer player) {
-            player.displayClientMessage(Component.translatable("frieren.sharp_wire.hung"), true);
+            player.displayClientMessage(Component.translatable("frieren.sharp_wire.caught"), true);
         }
         level.playSound(null, handAnchor.x, handAnchor.y, handAnchor.z,
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 1.7F);
@@ -268,7 +303,7 @@ public final class SharpWire {
     /**
      * The nearest living creature whose hitbox the caster's gaze crosses within
      * {@code range} blocks, with clear sight. The caster, their companion and
-     * pets are skipped, players need PvP, and targets already hung or recently
+     * pets are skipped, players need PvP, and targets already caught or recently
      * freed are ignored.
      */
     public static LivingEntity findTarget(ServerPlayer caster, ServerLevel level, double range) {
@@ -318,6 +353,7 @@ public final class SharpWire {
             Entity targetEntity = level.getEntity(hang.target);
             LivingEntity target = targetEntity instanceof LivingEntity living ? living : null;
             boolean valid = caster != null && caster.isAlive() && !caster.isSpectator() && !Sorganeil.isBound(caster)
+                    && holdsThread(caster, hang.handUsed)
                     && target != null && target.isAlive() && target.level() == level
                     && ++hang.age <= hang.duration
                     && caster.position().distanceToSqr(target.position())
@@ -328,7 +364,15 @@ public final class SharpWire {
                         ? "frieren.sharp_wire.broken" : aliveTarget ? "frieren.sharp_wire.released" : null);
                 continue;
             }
-            hold(level, target, hang);
+            // Pulling the thread up (looking up) hoists the victim; looking back down lowers it.
+            // Resolve the hoist before the hold so the victim moves to the new point on the same tick.
+            double pitchY = caster.getViewVector(1F).y;
+            if (!hang.hoisted && pitchY >= HOIST_PITCH) {
+                hoist(level, target, hang, caster);
+            } else if (hang.hoisted && pitchY < HOIST_RELEASE_PITCH) {
+                lower(target, hang);
+            }
+            hold(level, target, hang, caster);
             if (hang.age < hang.duration && hang.age >= hang.nextPulse) {
                 hang.nextPulse += PULSE_TICKS;
                 // Every tighten cuts: the pulse clears hurt immunity so a busy fight cannot swallow a cut.
@@ -349,8 +393,43 @@ public final class SharpWire {
         }
     }
 
-    /** Keeps the victim at the hang point, unable to move, jump or cast. */
-    private static void hold(ServerLevel level, LivingEntity target, Hang hang) {
+    /** Pulls the victim up to the level's hoist, unless a ceiling is in the way. */
+    private static void hoist(ServerLevel level, LivingEntity target, Hang hang, LivingEntity caster) {
+        double wanted = lift(hang.level);
+        double used = 0.0D;
+        for (double candidate : new double[]{wanted, wanted * 0.5D, 0.0D}) {
+            if (level.noCollision(target, target.getBoundingBox().move(0, candidate, 0))) {
+                used = candidate;
+                break;
+            }
+        }
+        if (used <= 0.01D) return;
+        hang.lift = used;
+        hang.hoisted = true;
+        hang.hangPos = hang.basePos.add(0, used, 0);
+        hang.top = hang.hangPos.add(0, target.getBbHeight() + ANCHOR_ABOVE, 0);
+        if (target instanceof ServerPlayer player) {
+            player.displayClientMessage(Component.translatable("frieren.sharp_wire.hung"), true);
+        }
+        level.playSound(null, hang.hand.x, hang.hand.y, hang.hand.z,
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.45F, 1.4F);
+    }
+
+    /** Lets the victim back down to where the wire caught it. */
+    private static void lower(LivingEntity target, Hang hang) {
+        if (!hang.hoisted) return;
+        hang.lift = 0.0D;
+        hang.hoisted = false;
+        hang.hangPos = hang.basePos;
+        hang.top = hang.basePos.add(0, target.getBbHeight() + ANCHOR_ABOVE, 0);
+        if (target instanceof ServerPlayer player && player.isAlive()) {
+            player.displayClientMessage(Component.translatable("frieren.sharp_wire.lowered"), true);
+        }
+    }
+
+    /** Keeps the victim at its point (ground or hoist), unable to move, jump or cast; refreshes the hand anchor. */
+    private static void hold(ServerLevel level, LivingEntity target, Hang hang, LivingEntity caster) {
+        hang.hand = handAnchor(caster);
         if (target instanceof ServerPlayer player) {
             if (player.position().distanceToSqr(hang.hangPos) > 0.0004
                     || player.getDeltaMovement().lengthSqr() > 0.0004) {
@@ -379,7 +458,7 @@ public final class SharpWire {
     private static void sendStart(ServerLevel level, Hang hang, LivingEntity target) {
         float length = (float) hang.hand.distanceTo(hang.top);
         PacketDistributor.sendToPlayersNear(level, null, target.getX(), target.getEyeY(), target.getZ(), FX_RADIUS,
-                new SharpWireFxPayload(hang.targetId, false,
+                new SharpWireFxPayload(hang.targetId, hang.casterId, false,
                         hang.hand.x, hang.hand.y, hang.hand.z,
                         hang.top.x, hang.top.y, hang.top.z,
                         (float) hang.lift, hang.scale, length, hang.duration, hang.level));

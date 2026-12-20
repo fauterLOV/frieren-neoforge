@@ -15,9 +15,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Sharp Wire as a standalone spell item: right-click hangs the creature in
- * sight on a razor wire. The scroll casts at level I; the staff slot carries
- * levels I–III (/frieren staff sharp_wire 1–3).
+ * Sharp Wire as a standalone spell item: right-click binds the creature in
+ * sight with a razor wire held in the caster's hand; looking up pulls the
+ * thread and hoists the victim. The scroll casts at level I; the staff slot
+ * carries levels I–III (/frieren staff sharp_wire 1–3).
  */
 public final class SharpWireItem extends Item {
     public SharpWireItem() {
@@ -28,6 +29,9 @@ public final class SharpWireItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:sharp_wire")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             SharpWire.cast(server, hand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -35,6 +39,7 @@ public final class SharpWireItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         tooltip.add(Component.translatable("item.frieren.sharp_wire.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.sharp_wire.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.sharp_wire.tooltip.hold",

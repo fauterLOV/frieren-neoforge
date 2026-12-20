@@ -28,6 +28,9 @@ public final class DetoxItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:detox")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             Detox.cast(server, hand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -35,6 +38,7 @@ public final class DetoxItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         tooltip.add(Component.translatable("item.frieren.detox.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.detox.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.detox.tooltip.cures"));

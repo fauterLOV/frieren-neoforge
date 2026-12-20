@@ -26,6 +26,9 @@ public final class ReelseidenItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
+            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:reelseiden")) {
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            }
             Reelseiden.cast(server, hand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
@@ -33,6 +36,7 @@ public final class ReelseidenItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
         tooltip.add(Component.translatable("item.frieren.reelseiden.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.reelseiden.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.reelseiden.tooltip.cut",
