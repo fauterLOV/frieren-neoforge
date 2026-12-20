@@ -152,6 +152,9 @@ if ($WithIntegrations -and $log -notmatch 'SORGANEIL_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'REELSEIDEN_PASS:') {
     throw "Reelseiden checks did not pass; see $output"
 }
+if ($WithIntegrations -and $log -notmatch 'JUDRADJIM_PASS:') {
+    throw "Judradjim checks did not pass; see $output"
+}
 if ($WithIntegrations -and ($log -notmatch 'MOB_AIM_PASS: [1-9]\d* cases' -or $log -notmatch 'MOB_CAST_PASS: [1-9]\d* stationary')) {
     throw "Aim or cast matrix failed; see $output"
 }

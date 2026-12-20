@@ -80,6 +80,9 @@ public final class FrierenItems {
     /** Reelseiden as a spell item: one razor cut along the line of sight. */
     public static final DeferredItem<ReelseidenItem> REELSEIDEN = ITEMS.register("reelseiden", ReelseidenItem::new);
 
+    /** Judradjim as a spell item: a fan of violet lightning in front of the caster. */
+    public static final DeferredItem<JudradjimItem> JUDRAJIM = ITEMS.register("judradjim", JudradjimItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -109,6 +112,7 @@ public final class FrierenItems {
                         output.accept(MIKHEIT.get());
                         output.accept(SORGANEIL.get());
                         output.accept(REELSEIDEN.get());
+                        output.accept(JUDRAJIM.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

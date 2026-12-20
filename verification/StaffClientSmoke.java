@@ -167,6 +167,13 @@ public final class StaffClientSmoke {
     private static int reelseidenSlashesBefore;
     private static int reelseidenHalvesBefore;
     private static int reelseidenFragmentsBefore;
+    private static int judradjimStage;
+    private static int judradjimWait;
+    private static volatile int judradjimMobA = -1;
+    private static volatile int judradjimMobB = -1;
+    private static volatile boolean judradjimHits;
+    private static volatile String judradjimInfo = "";
+    private static int judradjimBoltsBefore;
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -1173,6 +1180,10 @@ public final class StaffClientSmoke {
                         reelseidenStaffProbe(mc);
                         return;
                     }
+                    if (judradjimStage < 6) {
+                        judradjimStaffProbe(mc);
+                        return;
+                    }
                     scrolls(mc);
                     pending = "scrolls";
                 }
@@ -1466,6 +1477,100 @@ public final class StaffClientSmoke {
         }
     }
 
+    /**
+     * Real client input path for the Judradjim staff slot: the server selects the
+     * slot and hands the real player a staff, the client aims at two zombies in
+     * front and calls the same useItem() the right-click calls, then waits for
+     * the arc packet and the lightning pass to draw the fan.
+     */
+    private static void judradjimStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (judradjimStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var atA = spot.add(flat.x * 3.4, 0, flat.z * 3.4);
+                var atB = spot.add(flat.x * 4.8, 0, flat.z * 4.8);
+                judradjimBoltsBefore = com.mak.frieren.client.JudradjimVisuals.boltsDrawn;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.JUDRAJIM.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(8), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        var za = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        var zb = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        za.setPos(atA.x, spot.y, atA.z);
+                        zb.setPos(atB.x, spot.y, atB.z);
+                        za.setNoAi(true);
+                        zb.setNoAi(true);
+                        level.addFreshEntity(za);
+                        level.addFreshEntity(zb);
+                        judradjimMobA = za.getId();
+                        judradjimMobB = zb.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                judradjimStage = 1;
+            }
+            case 1 -> judradjimStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(judradjimMobA) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                judradjimStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                judradjimStage = 4;
+            }
+            case 4 -> {
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var level = server.overworld();
+                        var a = level.getEntity(judradjimMobA);
+                        var b = level.getEntity(judradjimMobB);
+                        float ha = a instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1F;
+                        float hb = b instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1F;
+                        judradjimHits = Math.abs(ha - 10.0F) < 0.01F && Math.abs(hb - 10.0F) < 0.01F;
+                        judradjimInfo = "a=" + ha + " b=" + hb
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " hand=" + sp.getMainHandItem().getItem();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                judradjimStage = 5;
+                judradjimWait = 0;
+            }
+            case 5 -> {
+                if (++judradjimWait < 8) {
+                    if (judradjimWait == 3) extraFrame = "judradjim-fan";
+                    return;
+                }
+                int bolts = com.mak.frieren.client.JudradjimVisuals.boltsDrawn - judradjimBoltsBefore;
+                boolean fx = bolts > 0;
+                FrierenMod.LOG.info("JUDRADJIM_STAFF_PASS: staff slot cast hits={} fx={} bolts={} casts={} {}",
+                        judradjimHits, fx, bolts, com.mak.frieren.client.JudradjimVisuals.castsDrawn, judradjimInfo);
+                if (!judradjimHits) throw new AssertionError("staff right-click did not strike both zombies: " + judradjimInfo);
+                if (!fx) throw new AssertionError("Judradjim arcs were not drawn: " + judradjimInfo);
+                judradjimStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     private static void scrolls(Minecraft mc) throws ReflectiveOperationException {
         var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
                 mc.level.enabledFeatures(), false);
@@ -1503,6 +1608,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.REELSEIDEN.get())) {
                 if (!sprite.toString().equals("frieren:item/reelseiden"))
                     throw new AssertionError("reelseiden icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.JUDRAJIM.get())) {
+                if (!sprite.toString().equals("frieren:item/judradjim"))
+                    throw new AssertionError("judradjim icon not baked: " + sprite);
                 own++;
                 continue;
             }

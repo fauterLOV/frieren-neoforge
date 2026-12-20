@@ -30,6 +30,7 @@ public final class StaffSpellConfig {
     public static final String MIKHEIT = "frieren:mikheit";
     public static final String SORGANEIL = "frieren:sorganeil";
     public static final String REELSEIDEN = "frieren:reelseiden";
+    public static final String JUDRAJIM = "frieren:judradjim";
 
     public record Slot(String id, int level, String name) {
         public String label() {
@@ -103,6 +104,10 @@ public final class StaffSpellConfig {
             }
             if (config.spells.stream().noneMatch(slot -> REELSEIDEN.equals(slot.id()))) {
                 config.spells.add(reelseidenSlot());
+                migrated = true;
+            }
+            if (config.spells.stream().noneMatch(slot -> JUDRAJIM.equals(slot.id()))) {
+                config.spells.add(judradjimSlot());
                 migrated = true;
             }
             if (migrated) save();
@@ -192,6 +197,8 @@ public final class StaffSpellConfig {
 
     private static Slot reelseidenSlot() { return new Slot(REELSEIDEN, 1, "Рейльзайден"); }
 
+    private static Slot judradjimSlot() { return new Slot(JUDRAJIM, 1, "Джудраджильм"); }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -216,6 +223,7 @@ public final class StaffSpellConfig {
         c.spells.add(mikheitSlot());
         c.spells.add(sorganeilSlot());
         c.spells.add(reelseidenSlot());
+        c.spells.add(judradjimSlot());
         return c;
     }
 

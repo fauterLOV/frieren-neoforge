@@ -49,6 +49,7 @@ public final class StaffServerSmoke {
             verifyMikheit(event);
             verifySorganeil(event);
             verifyReelseiden(event);
+            verifyJudradjim(event);
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -533,8 +534,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 10,
-                    "old config migrates to 10 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 11,
+                    "old config migrates to 11 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -830,6 +831,167 @@ public final class StaffServerSmoke {
         z.setNoAi(true);
         world.addFreshEntity(z);
         return z;
+    }
+
+    private static void verifyJudradjim(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(36);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var spawned = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        try {
+            var stack = new ItemStack(FrierenItems.JUDRAJIM.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.judradjim"), "judradjim item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.EPIC, "judradjim rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.JUDRAJIM.equals(s.id())), "judradjim staff slot");
+            check(com.mak.frieren.item.Judradjim.MANA == 65F && com.mak.frieren.item.Judradjim.COOLDOWN_TICKS == 240
+                    && com.mak.frieren.item.Judradjim.RANGE == 10.0D && com.mak.frieren.item.Judradjim.DAMAGE == 10.0F
+                    && com.mak.frieren.item.Judradjim.CHAIN_DAMAGE == 5.0F && com.mak.frieren.item.Judradjim.MAX_BOLTS == 5
+                    && com.mak.frieren.item.Judradjim.CONE_HALF_ANGLE == 40F && com.mak.frieren.item.Judradjim.CONE_HALF_PITCH == 30F
+                    && com.mak.frieren.item.Judradjim.CHAIN_RADIUS == 3.5D, "judradjim balance constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "judradjim")).isPresent(),
+                    "judradjim recipe registered");
+
+            for (int dx = -6; dx <= 8; dx++) for (int dz = -13; dz <= 4; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                world.removeBlock(at.above(), false);
+                world.removeBlock(at.above(2), false);
+                world.removeBlock(at.above(3), false);
+            }
+
+            // --- 1. the fan hits every creature in the cone at once, nothing behind or beyond range
+            var c1 = probe(world, "jud-c1"); casters.add(c1);
+            place(c1, casterSpot, null);
+            aimHorizontal(c1);
+            var z1 = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(z1);
+            var z2 = zombie(world, casterSpot.add(0, 0, -5.0)); spawned.add(z2);
+            var z3 = zombie(world, casterSpot.add(3.0, 0, -4.0)); spawned.add(z3);
+            var behind = zombie(world, casterSpot.add(0, 0, 2.0)); spawned.add(behind);
+            var tooFar = zombie(world, casterSpot.add(0, 0, -11.0)); spawned.add(tooFar);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            com.mak.frieren.item.Judradjim.cast(c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 35F) < 0.001F, "fan spends 65 mana, left " + c1Magic.getMana());
+            check(Math.abs(z1.getHealth() - 10.0F) < 0.001F && Math.abs(z2.getHealth() - 10.0F) < 0.001F
+                    && Math.abs(z3.getHealth() - 10.0F) < 0.001F,
+                    "all three creatures in the cone are struck for 10: " + z1.getHealth() + "/" + z2.getHealth() + "/" + z3.getHealth());
+            check(behind.getHealth() == 20.0F && tooFar.getHealth() == 20.0F, "behind and beyond 10 blocks are untouched");
+            float z1After = z1.getHealth();
+            com.mak.frieren.item.Judradjim.cast(c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 35F && z1.getHealth() == z1After, "cooldown refuses a second fan for free");
+            c1.discard(); for (var e : java.util.List.of(z1, z2, z3, behind, tooFar)) e.discard();
+
+            // --- 2. arcs jump from a struck target to creatures just outside the cone
+            var c2 = probe(world, "jud-c2"); casters.add(c2);
+            place(c2, casterSpot, null);
+            aimHorizontal(c2);
+            var primary = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(primary);
+            var sideA = zombie(world, casterSpot.add(3.2, 0, -3.0)); spawned.add(sideA);
+            var sideB = zombie(world, casterSpot.add(-3.2, 0, -3.0)); spawned.add(sideB);
+            MagicData.getPlayerMagicData(c2).setMana(100F);
+            com.mak.frieren.item.Judradjim.cast(c2, InteractionHand.MAIN_HAND);
+            check(Math.abs(primary.getHealth() - 10.0F) < 0.001F, "primary target takes 10: " + primary.getHealth());
+            check(Math.abs(sideA.getHealth() - 15.0F) < 0.001F && Math.abs(sideB.getHealth() - 15.0F) < 0.001F,
+                    "creatures outside the cone but near the target are arced for 5: " + sideA.getHealth() + "/" + sideB.getHealth());
+            c2.discard(); for (var e : java.util.List.of(primary, sideA, sideB)) e.discard();
+
+            // --- 3. walls block the fan
+            var c3 = probe(world, "jud-c3"); casters.add(c3);
+            place(c3, casterSpot, null);
+            aimHorizontal(c3);
+            var hidden = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(hidden);
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            com.mak.frieren.item.Judradjim.cast(c3, InteractionHand.MAIN_HAND);
+            check(hidden.getHealth() == 20.0F, "a wall blocks the lightning: " + hidden.getHealth());
+            check(Math.abs(c3Magic.getMana() - 35F) < 0.001F, "a blocked cast still costs mana");
+            for (var b : wall) world.removeBlock(b, false);
+            c3.discard(); hidden.discard();
+
+            // --- 4. no targets: the fan still lashes the air; no mana means no cast
+            var c4 = probe(world, "jud-c4"); casters.add(c4);
+            place(c4, casterSpot, null);
+            aimHorizontal(c4);
+            var c4Magic = MagicData.getPlayerMagicData(c4);
+            c4Magic.setMana(100F);
+            com.mak.frieren.item.Judradjim.cast(c4, InteractionHand.MAIN_HAND);
+            check(Math.abs(c4Magic.getMana() - 35F) < 0.001F, "an empty fan still costs 65 mana");
+            c4.discard();
+            var c5 = probe(world, "jud-c5"); casters.add(c5);
+            place(c5, casterSpot, null);
+            aimHorizontal(c5);
+            var poorTarget = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(poorTarget);
+            var c5Magic = MagicData.getPlayerMagicData(c5);
+            c5Magic.setMana(10F);
+            com.mak.frieren.item.Judradjim.cast(c5, InteractionHand.MAIN_HAND);
+            check(c5Magic.getMana() == 10F && poorTarget.getHealth() == 20.0F, "not enough mana: no fan, no charge");
+            c5.discard(); poorTarget.discard();
+
+            // --- 5. the caster's companion is spared, the zombie behind her is not
+            var c6 = probe(world, "jud-c6"); casters.add(c6);
+            place(c6, casterSpot, null);
+            aimHorizontal(c6);
+            var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            mage.setPos(casterSpot.x, casterSpot.y, casterSpot.z - 2.5);
+            mage.setOwnerUuid(c6.getUUID());
+            mage.setNoAi(true);
+            check(world.addFreshEntity(mage), "companion placed in the cone");
+            spawned.add(mage);
+            var behindMage = zombie(world, casterSpot.add(0, 0, -4.0)); spawned.add(behindMage);
+            MagicData.getPlayerMagicData(c6).setMana(100F);
+            com.mak.frieren.item.Judradjim.cast(c6, InteractionHand.MAIN_HAND);
+            check(mage.getHealth() == mage.getMaxHealth(), "caster's companion is not struck: " + mage.getHealth());
+            check(Math.abs(behindMage.getHealth() - 10.0F) < 0.001F, "the bolt goes on past the companion: " + behindMage.getHealth());
+            c6.discard(); mage.discard(); behindMage.discard();
+
+            // --- 6. the staff slot casts Judradjim without any scroll in hand
+            var c7 = probe(world, "jud-c7"); casters.add(c7);
+            place(c7, casterSpot, null);
+            aimHorizontal(c7);
+            var z7 = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(z7);
+            c7.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.JUDRAJIM.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "judradjim slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:judradjim"),
+                        "migrated staff list on disk contains judradjim");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c7).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff judradjim");
+            check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.JUDRAJIM.equals(StaffSpellConfig.current(c7).id()),
+                    "current staff slot is judradjim after the command: " + StaffSpellConfig.current(c7));
+            var c7Magic = MagicData.getPlayerMagicData(c7);
+            c7Magic.setMana(100F);
+            c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
+            c7.stopUsingItem();
+            check(Math.abs(c7Magic.getMana() - 35F) < 0.001F, "staff cast spends 65 mana, left " + c7Magic.getMana());
+            check(Math.abs(z7.getHealth() - 10.0F) < 0.001F, "staff right-click casts Judradjim: " + z7.getHealth());
+            c7.discard(); z7.discard();
+
+            FrierenMod.LOG.info("JUDRADJIM_PASS: item, recipe, fan hits three targets in the cone, behind/beyond untouched, chain arcs for 5, wall blocks, empty fan, mana, cooldown, companion spared, staff slot");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("JUDRADJIM_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : spawned) e.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
     }
 
     /** Looks straight ahead along -Z, so the cut ray stays at eye height. */

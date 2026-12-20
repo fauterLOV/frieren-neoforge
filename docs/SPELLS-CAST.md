@@ -545,7 +545,7 @@
 
 - **Кто кастует:** Frieren, Frieren's Spiegel clone
 - **Сцена:** Ферн видит, как Фрирен и её клон бьют молниями (Fern witnesses Frieren and her clone cast Judradjim.)
-- **В моде:** ❌
+- **В моде:** ✅ `frieren:judradjim` — предмет и слот посоха: веер фиолетовых молний по конусу ±40°/±30° на 10 блоков, до 5 целей по 10 урона и цепочки по 5 урона; визуал — ломаные фиолетово-белые ленты на переделанном `electric_beams/beam_1.png` Iron's ([ТЗ](spells/JUDRADJIM.md))
 - **Iron's Spells / аддоны:** `chain_lightning`, `thunderstorm`, `ball_lightning`, `lightning_bolt` — молнии по площади
 
 ## Фольцанбель — адское пламя — Vollzanbel · эп. 25

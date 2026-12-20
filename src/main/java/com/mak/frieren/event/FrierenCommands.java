@@ -67,6 +67,8 @@ public final class FrierenCommands {
                                 .executes(FrierenCommands::selectSorganeil))
                         .then(Commands.literal("reelseiden")
                                 .executes(FrierenCommands::selectReelseiden))
+                        .then(Commands.literal("judradjim")
+                                .executes(FrierenCommands::selectJudradjim))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -132,6 +134,19 @@ public final class FrierenCommands {
                 StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "Рейльзайден · ПКМ с посохом — разрез по линии взгляда"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectJudradjim(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.JUDRAJIM.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                ctx.getSource().sendSuccess(() -> Component.literal(
+                        "Джудраджильм · ПКМ с посохом — веер молний по конусу взгляда"), false);
                 return 1;
             }
         }
