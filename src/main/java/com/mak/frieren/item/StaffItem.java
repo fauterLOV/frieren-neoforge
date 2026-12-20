@@ -107,6 +107,8 @@ public class StaffItem extends SwordItem {
             ThreeSpears.cast(server, hand, slot.level());
         } else if (StaffSpellConfig.NEPHTYR.equals(slot.id())) {
             Nephtyr.cast(server, hand, slot.level());
+        } else if (StaffSpellConfig.CATASTRAVIA.equals(slot.id())) {
+            Catastravia.cast(server, hand, slot.level());
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

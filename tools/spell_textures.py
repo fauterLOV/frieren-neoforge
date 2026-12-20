@@ -64,6 +64,17 @@ inside the installed jar (never copied as-is):
     to ice blue in a pale halo (the impact flash of episode 21).
   * item/nephtyr.png - Iron's ``scroll.png`` with a fan of three blue ice
     arrows stamped in the middle.
+  * catastravia_star.png - a golden-white four-pointed star: Iron's white
+    ``lens_flare.png`` cross enlarged (plus a rotated smaller cross for an
+    eight-ray sparkle), the golden glow of ``guiding_bolt/guiding_bolt.png``
+    as the core and a golden halo from ``ray/ribbon_glow.png``;
+    catastravia_arrow.png - a golden arrow of light (diamond head, long fading
+    tail) with the ribbon falloff across its width; catastravia_burst.png -
+    the impact flash: the same lens_flare cross with long spikes and diagonal
+    rays in a bright halo; catastravia_glow.png - warm golden halo;
+    catastravia_ring.png - shockwave ring from the same falloff profile.
+  * item/catastravia.png - Iron's ``scroll.png`` with a golden four-pointed
+    star stamped in the middle.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -904,6 +915,183 @@ def make_nephtyr_icon(scroll):
     return make_scroll_icon(scroll, NEPHTYR_ICON_EMBLEM, NEPHTYR_ICON_PALETTE, 5, 6)
 
 
+# Golden-white four-pointed stars of Denken's Catastravia (episode 21): a ring
+# of stars lights up around the caster, then each falls on the target as an
+# arrow of light and bursts in a four-pointed flash.
+CATASTRAVIA_STOPS = [(0.0, (176, 104, 36)), (0.28, (232, 168, 72)), (0.55, (255, 214, 128)),
+                     (0.80, (255, 240, 196)), (1.0, (255, 252, 236))]
+
+
+def _lens_sample(lens, x, y, scale, angle=0.0):
+    """Sample Iron's lens_flare.png in normalised -1..1 coordinates with an
+    optional rotation (radians) and scale (<1 enlarges the cross); returns
+    (alpha 0..1, luminance 0..1)."""
+    if angle:
+        cs, sn = math.cos(angle), math.sin(angle)
+        x, y = x * cs - y * sn, x * sn + y * cs
+    sx, sy = x * scale, y * scale
+    lw, lh = lens.size
+    i = int((sx * 0.5 + 0.5) * lw)
+    j = int((sy * 0.5 + 0.5) * lh)
+    if i < 0 or j < 0 or i >= lw or j >= lh:
+        return 0.0, 0.0
+    r, g, b, a = lens.getpixel((i, j))
+    if a <= 0:
+        return 0.0, 0.0
+    return a / 255.0, (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+
+
+def _catastravia_halo(px, size, profile, gain, alpha_gain):
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = min(1.0, sample_profile(profile, r) * gain)
+            if a <= 0.004:
+                continue
+            col = mix((226, 164, 64), (255, 214, 128), min(1.0, a * 1.8))
+            col = mix(col, (255, 250, 228), max(0.0, (a - 0.55) / 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * alpha_gain))))
+
+
+def _catastravia_cross(px, lens, size, scale, angle, gain, bright=0.15, floor=0.0):
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            a, lum = _lens_sample(lens, x, y, scale, angle)
+            a *= gain
+            if a <= 0.004:
+                continue
+            col = sample_stops(CATASTRAVIA_STOPS, min(1.0, floor + lum * (1.0 - floor) + bright))
+            alpha = int(round(255 * min(1.0, a * 1.25)))
+            if alpha >= px[i, j][3]:
+                px[i, j] = (*col, alpha)
+
+
+def _catastravia_core(px, bolt, profile, size, radius=0.40):
+    """Round white-gold core: the ribbon_glow radial falloff inside a small
+    circle, mottled by the luminance of Iron's guiding_bolt.png."""
+    bw, bh = bolt.size
+    src = bolt.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            if r >= radius:
+                continue
+            a = sample_profile(profile, r / radius)
+            if a <= 0.004:
+                continue
+            bx = max(0, min(bw - 1, int((x / radius * 0.5 + 0.5) * bw)))
+            by = max(0, min(bh - 1, int((y / radius * 0.5 + 0.5) * bh)))
+            br, bg_, bb, ba = src[bx, by]
+            lum = (0.299 * br + 0.587 * bg_ + 0.114 * bb) / 255.0
+            col = sample_stops(CATASTRAVIA_STOPS, min(1.0, 0.62 + lum * 0.38 + a * 0.15))
+            alpha = int(round(255 * min(1.0, a * 1.25 * (0.55 + 0.45 * ba / 255.0))))
+            if alpha >= px[i, j][3]:
+                px[i, j] = (*col, alpha)
+
+
+def make_catastravia_star(lens, bolt, profile, size=64):
+    """Four-pointed star of the Catastravia ring: Iron's lens_flare.png cross
+    enlarged with a rotated smaller cross (eight-ray sparkle), the golden
+    guiding_bolt glow as the white-gold core and a golden halo."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    _catastravia_halo(px, size, profile, 1.35, 1.25)
+    _catastravia_cross(px, lens, size, 0.82, math.pi / 4, 0.55, bright=0.10, floor=0.35)
+    _catastravia_cross(px, lens, size, 0.70, 0.0, 1.0, bright=0.15, floor=0.40)
+    _catastravia_core(px, bolt, profile, size, 0.34)
+    return img
+
+
+def make_catastravia_arrow(profile, width=32, height=128):
+    """A golden-white arrow of light pointing up (tip at the top row): a
+    diamond head over the top quarter and a long tail tapering and fading to
+    the bottom, the ribbon_glow falloff across U for the glow."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(height):
+        v = (j + 0.5) / height  # 0 at the tip, 1 at the tail
+        if v < 0.24:
+            t = v / 0.24
+            halfw = 12.0 * (math.sin(t * math.pi * 0.5) ** 0.85) * (1.0 - 0.70 * max(0.0, t - 0.55) / 0.45)
+        else:
+            t = (v - 0.24) / 0.76
+            halfw = 3.8 * (1.0 - 0.55 * t) + 0.8
+        halfw = max(halfw, 0.7)
+        tail = 1.0 - max(0.0, (v - 0.80) / 0.20)
+        for i in range(width):
+            d = abs((i + 0.5) / width * 2 - 1) * (width / 2.0)
+            if d >= halfw:
+                continue
+            a = sample_profile(profile, d / halfw) * tail
+            if a <= 0.004:
+                continue
+            col = sample_stops(CATASTRAVIA_STOPS, a)
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.45))))
+    return img
+
+
+def make_catastravia_burst(lens, bolt, profile, size=64):
+    """Impact flash: Iron's lens_flare.png cross stretched into long spikes,
+    diagonal rays and the guiding_bolt core inside a bright golden halo."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    _catastravia_halo(px, size, profile, 1.55, 1.35)
+    _catastravia_cross(px, lens, size, 0.78, math.pi / 4, 0.65, bright=0.12, floor=0.35)
+    _catastravia_cross(px, lens, size, 0.56, 0.0, 1.0, bright=0.2, floor=0.45)
+    _catastravia_core(px, bolt, profile, size, 0.44)
+    return img
+
+
+def make_catastravia_glow(profile, size=64):
+    """Warm golden halo from the ribbon_glow falloff (the light gathering around the caster)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    _catastravia_halo(px, size, profile, 1.55, 1.5)
+    return img
+
+
+def make_catastravia_ring(profile, size=64):
+    """Shockwave ring: golden-white annulus from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = ring_alpha(profile, r, 0.72, 0.14)
+            if a <= 0.004:
+                continue
+            col = sample_stops(CATASTRAVIA_STOPS, a)
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.15))))
+    return img
+
+
+# A golden four-pointed star for the scroll icon.
+CATASTRAVIA_ICON_PALETTE = {
+    "h": (0xff, 0xf6, 0xce),
+    "g": (0xff, 0xc4, 0x54),
+    "d": (0xc4, 0x80, 0x2c),
+}
+CATASTRAVIA_ICON_EMBLEM = [
+    "....d....",
+    "...ghg...",
+    "gghhhhhgg",
+    "...ghg...",
+    "....d....",
+]
+
+
+def make_catastravia_icon(scroll):
+    return make_scroll_icon(scroll, CATASTRAVIA_ICON_EMBLEM, CATASTRAVIA_ICON_PALETTE, 3, 5)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -922,6 +1110,7 @@ def main():
         lens = load_iron(archive, "lens_flare.png")
         ice_spike = load_iron(archive, "ice_spike.png")
         icicle = load_iron(archive, "icicle_projectile.png")
+        bolt = load_iron(archive, "guiding_bolt/guiding_bolt.png")
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -949,6 +1138,11 @@ def main():
         "nephtyr_blade.png": make_nephtyr_blade(ice_spike, profile),
         "nephtyr_glow.png": make_nephtyr_glow(profile),
         "nephtyr_shatter.png": make_nephtyr_shatter(icicle, profile),
+        "catastravia_star.png": make_catastravia_star(lens, bolt, profile),
+        "catastravia_arrow.png": make_catastravia_arrow(profile),
+        "catastravia_burst.png": make_catastravia_burst(lens, bolt, profile),
+        "catastravia_glow.png": make_catastravia_glow(profile),
+        "catastravia_ring.png": make_catastravia_ring(profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)
@@ -959,6 +1153,7 @@ def main():
         "identify_poison.png": make_identify_poison_icon(scroll),
         "three_spears.png": make_three_spears_icon(scroll),
         "nephtyr.png": make_nephtyr_icon(scroll),
+        "catastravia.png": make_catastravia_icon(scroll),
     }
     for name, image in icons.items():
         path = os.path.join(ITEM_OUT, name)

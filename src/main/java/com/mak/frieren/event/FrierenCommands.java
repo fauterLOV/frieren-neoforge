@@ -93,6 +93,10 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectNephtyr(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Nephtyr.MAX_LEVEL))
                                         .executes(ctx -> selectNephtyr(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("catastravia")
+                                .executes(ctx -> selectCatastravia(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Catastravia.MAX_LEVEL))
+                                        .executes(ctx -> selectCatastravia(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -302,6 +306,28 @@ public final class FrierenCommands {
                         + " · охлаждение " + com.mak.frieren.item.Nephtyr.chillSeconds(lv) + " с"
                         + " · мана " + (int) com.mak.frieren.item.Nephtyr.mana(lv)
                         + " · КД " + com.mak.frieren.item.Nephtyr.cooldownSeconds(lv) + " с"
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectCatastravia(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.CATASTRAVIA, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.CATASTRAVIA.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.Catastravia.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal("Катастровия — светы правосудия · уровень " + lv
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Catastravia.reach(lv)) + " бл."
+                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Catastravia.damage(lv))
+                        + "×" + com.mak.frieren.item.Catastravia.arrows(lv) + " = "
+                        + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Catastravia.totalDamage(lv))
+                        + " · взрыв " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Catastravia.radius(lv)) + " бл."
+                        + " · мана " + (int) com.mak.frieren.item.Catastravia.mana(lv)
+                        + " · КД " + com.mak.frieren.item.Catastravia.cooldownSeconds(lv) + " с"
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

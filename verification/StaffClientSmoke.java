@@ -242,6 +242,20 @@ public final class StaffClientSmoke {
     private static volatile boolean nephtyrDone;
     private static boolean nephtyrShotA;
     private static boolean nephtyrShotB;
+    private static int catastraviaStage;
+    private static int catastraviaWait;
+    private static volatile int catastraviaMob = -1;
+    private static volatile double catastraviaHp = -1;
+    private static volatile String catastraviaInfo = "";
+    private static int catastraviaStarsBefore;
+    private static int catastraviaArrowsBefore;
+    private static int catastraviaBurstsBefore;
+    private static int catastraviaRingsBefore;
+    private static int catastraviaSparksBefore;
+    private static volatile boolean catastraviaDone;
+    private static boolean catastraviaShotA;
+    private static boolean catastraviaShotB;
+    private static boolean catastraviaShotC;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1312,6 +1326,10 @@ public final class StaffClientSmoke {
                         nephtyrStaffProbe(mc);
                         return;
                     }
+                    if (catastraviaStage < 6) {
+                        catastraviaStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -2281,6 +2299,158 @@ public final class StaffClientSmoke {
         }
     }
 
+    /** Staff slot casts Catastravia on a zombie four blocks ahead; the client must draw the star ring, the arrows of light, the bursts and the rings. */
+    private static void catastraviaStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (catastraviaStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 4.0, 0, flat.z * 4.0);
+                catastraviaStarsBefore = com.mak.frieren.client.CatastraviaVisuals.starsDrawn;
+                catastraviaArrowsBefore = com.mak.frieren.client.CatastraviaVisuals.arrowsDrawn;
+                catastraviaBurstsBefore = com.mak.frieren.client.CatastraviaVisuals.burstsDrawn;
+                catastraviaRingsBefore = com.mak.frieren.client.CatastraviaVisuals.ringsDrawn;
+                catastraviaSparksBefore = com.mak.frieren.client.CatastraviaVisuals.sparksDrawn;
+                catastraviaDone = false;
+                catastraviaShotA = false;
+                catastraviaShotB = false;
+                catastraviaShotC = false;
+                catastraviaWait = 0;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.CATASTRAVIA.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.CATASTRAVIA, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                sp.getBoundingBox().inflate(12),
+                                e -> e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG))
+                                .forEach(net.minecraft.world.entity.Entity::discard);
+                        var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        mob.setPos(at.x, spot.y, at.z);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true); // stays on the aim line even on uneven spawn terrain
+                        var maxHp = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                        if (maxHp != null) maxHp.setBaseValue(40.0);
+                        mob.setHealth(40.0F);
+                        level.addFreshEntity(mob);
+                        catastraviaMob = mob.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                catastraviaStage = 1;
+            }
+            case 1 -> catastraviaStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(catastraviaMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                catastraviaStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                catastraviaStage = 4;
+            }
+            case 4 -> {
+                if (++catastraviaWait < 4) return; // let the use packet reach the server
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = level.getEntity(catastraviaMob);
+                        if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                            catastraviaHp = le.getHealth();
+                            catastraviaInfo = "mob=" + le.getType().toShortString()
+                                    + " hp=" + String.format(java.util.Locale.ROOT, "%.1f", le.getHealth())
+                                    + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                catastraviaStage = 5;
+                catastraviaWait = 0;
+            }
+            case 5 -> {
+                catastraviaWait++;
+                // Time the screenshots and the final read from the barrage's own age on the client, so a late
+                // packet or a lagging integrated server cannot catch the spell at the wrong moment.
+                long born = com.mak.frieren.client.CatastraviaVisuals.lastBorn;
+                long age = born >= 0 ? mc.level.getGameTime() - born : -1;
+                // The star ring hangs above the caster, so the first frame is taken from behind her.
+                mc.options.setCameraType(age >= 1 && age < 10 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+                if (!catastraviaShotA && age >= 3) {
+                    catastraviaShotA = true;
+                    extraFrame = "catastravia-stars";
+                } else if (!catastraviaShotB && age >= 11) {
+                    catastraviaShotB = true;
+                    extraFrame = "catastravia-impact";
+                } else if (!catastraviaShotC && age >= 17) {
+                    catastraviaShotC = true;
+                    extraFrame = "catastravia-burst";
+                }
+                if (catastraviaWait % 2 == 0 || catastraviaWait > 80) {
+                    final int waited = catastraviaWait;
+                    final long seenAge = age;
+                    server.execute(() -> {
+                        try {
+                            var level = server.overworld();
+                            boolean idle = com.mak.frieren.item.Catastravia.activeVolleys() == 0;
+                            if ((idle && seenAge >= 22) || waited > 100) {
+                                var mob = level.getEntity(catastraviaMob);
+                                if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                                    catastraviaHp = le.getHealth();
+                                    var sp = server.getPlayerList().getPlayer(uuid);
+                                    catastraviaInfo = "mob=" + le.getType().toShortString()
+                                            + " hp=" + String.format(java.util.Locale.ROOT, "%.1f", le.getHealth())
+                                            + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                                }
+                                catastraviaDone = true;
+                            }
+                        } catch (Throwable t) { serverFailure = t; }
+                    });
+                }
+                if (!catastraviaDone) return;
+                int stars = com.mak.frieren.client.CatastraviaVisuals.starsDrawn - catastraviaStarsBefore;
+                int arrows = com.mak.frieren.client.CatastraviaVisuals.arrowsDrawn - catastraviaArrowsBefore;
+                int bursts = com.mak.frieren.client.CatastraviaVisuals.burstsDrawn - catastraviaBurstsBefore;
+                int rings = com.mak.frieren.client.CatastraviaVisuals.ringsDrawn - catastraviaRingsBefore;
+                int sparks = com.mak.frieren.client.CatastraviaVisuals.sparksDrawn - catastraviaSparksBefore;
+                boolean fx = stars > 0 && arrows > 0 && bursts > 0 && rings > 0 && sparks > 0
+                        && Math.abs(com.mak.frieren.client.CatastraviaVisuals.lastScale - 1.0F) < 0.001F
+                        && com.mak.frieren.client.CatastraviaVisuals.lastLevel == 1
+                        && com.mak.frieren.client.CatastraviaVisuals.lastTicks == 28
+                        && com.mak.frieren.client.CatastraviaVisuals.lastArrows == 5
+                        && Math.abs(com.mak.frieren.client.CatastraviaVisuals.lastRadius - 2.2F) < 0.01F;
+                FrierenMod.LOG.info("CATASTRAVIA_STAFF_PASS: staff slot cast fx={} stars={} arrows={} bursts={} rings={} sparks={} scale={} level={} ticks={} arrowsN={} radius={} dist={} hp={} {}",
+                        fx, stars, arrows, bursts, rings, sparks, com.mak.frieren.client.CatastraviaVisuals.lastScale,
+                        com.mak.frieren.client.CatastraviaVisuals.lastLevel, com.mak.frieren.client.CatastraviaVisuals.lastTicks,
+                        com.mak.frieren.client.CatastraviaVisuals.lastArrows, com.mak.frieren.client.CatastraviaVisuals.lastRadius,
+                        String.format(java.util.Locale.ROOT, "%.2f", com.mak.frieren.client.CatastraviaVisuals.lastDistance),
+                        String.format(java.util.Locale.ROOT, "%.1f", catastraviaHp), catastraviaInfo);
+                if (!fx) throw new AssertionError("Catastravia barrage was not drawn: " + catastraviaInfo);
+                if (catastraviaHp > 20.01) throw new AssertionError("catastravia did not deal 20 damage: " + catastraviaInfo);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                catastraviaStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** Staff slot casts Identify Poison on a poisoned zombie four blocks ahead; the client must draw the cyan reading glow. */
     private static void identifyPoisonStaffProbe(Minecraft mc) {
         var server = mc.getSingleplayerServer();
@@ -2683,6 +2853,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.NEPHTYR.get())) {
                 if (!sprite.toString().equals("frieren:item/nephtyr"))
                     throw new AssertionError("nephtyr icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.CATASTRAVIA.get())) {
+                if (!sprite.toString().equals("frieren:item/catastravia"))
+                    throw new AssertionError("catastravia icon not baked: " + sprite);
                 own++;
                 continue;
             }

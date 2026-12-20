@@ -180,6 +180,9 @@ if ($WithIntegrations -and $log -notmatch 'THREE_SPEARS_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'NEPHTYR_PASS:') {
     throw "Nephtyr checks did not pass; see $output"
 }
+if ($WithIntegrations -and $log -notmatch 'CATASTRAVIA_PASS:') {
+    throw "Catastravia checks did not pass; see $output"
+}
 if ($SpellsOnly -and $log -notmatch 'SPELLS_SERVER_PASS:') {
     throw "Spells-only run did not reach SPELLS_SERVER_PASS; see $output"
 }

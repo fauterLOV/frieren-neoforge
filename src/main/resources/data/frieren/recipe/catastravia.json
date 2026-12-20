@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:glowstone_dust" },
+    { "item": "minecraft:gold_ingot" }
+  ],
+  "result": {
+    "id": "frieren:catastravia",
+    "count": 1
+  }
+}

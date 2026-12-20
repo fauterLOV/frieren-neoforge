@@ -62,6 +62,7 @@ public final class StaffServerSmoke {
             verifyIdentifyPoison(event);
             verifyThreeSpears(event);
             verifyNephtyr(event);
+            verifyCatastravia(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -558,8 +559,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 18,
-                    "old config migrates to 18 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 19,
+                    "old config migrates to 19 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -2635,6 +2636,260 @@ public final class StaffServerSmoke {
             FrierenMod.LOG.info("NEPHTYR_PASS: item, recipe, staff slot, 35 mana, six blades land at ticks 10/12/14/16/18/20 for 2 each = 12, no early hit, Slowness I chill, cooldown, empty gaze free, wall blocks, 18 blocks beyond level I reach, level III 55 mana reaches 18 blocks for 24 damage and 100 ticks of chill, staff level I, companion spared, PvP player targeted, hung and Sorganeil-bound casters refused");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("NEPHTYR_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var c : casters) c.discard();
+            for (var t : targets) t.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    private static void verifyCatastravia(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(240);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        try {
+            var stack = new ItemStack(FrierenItems.CATASTRAVIA.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.catastravia"), "catastravia item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.RARE, "catastravia rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.CATASTRAVIA.equals(s.id())), "catastravia staff slot");
+            check(com.mak.frieren.item.Catastravia.mana(1) == 45F && com.mak.frieren.item.Catastravia.mana(2) == 55F
+                    && com.mak.frieren.item.Catastravia.mana(3) == 65F
+                    && com.mak.frieren.item.Catastravia.cooldownTicks(1) == 220 && com.mak.frieren.item.Catastravia.cooldownTicks(2) == 240
+                    && com.mak.frieren.item.Catastravia.cooldownTicks(3) == 260
+                    && com.mak.frieren.item.Catastravia.reach(1) == 18.0 && com.mak.frieren.item.Catastravia.reach(2) == 20.0
+                    && com.mak.frieren.item.Catastravia.reach(3) == 22.0
+                    && com.mak.frieren.item.Catastravia.arrows(1) == 5 && com.mak.frieren.item.Catastravia.arrows(2) == 6
+                    && com.mak.frieren.item.Catastravia.arrows(3) == 7
+                    && com.mak.frieren.item.Catastravia.damage(1) == 4F && com.mak.frieren.item.Catastravia.damage(2) == 5F
+                    && com.mak.frieren.item.Catastravia.damage(3) == 6F
+                    && com.mak.frieren.item.Catastravia.totalDamage(1) == 20F && com.mak.frieren.item.Catastravia.totalDamage(2) == 30F
+                    && com.mak.frieren.item.Catastravia.totalDamage(3) == 42F
+                    && Math.abs(com.mak.frieren.item.Catastravia.radius(1) - 2.2D) < 1.0E-6D
+                    && Math.abs(com.mak.frieren.item.Catastravia.radius(2) - 2.5D) < 1.0E-6D
+                    && Math.abs(com.mak.frieren.item.Catastravia.radius(3) - 2.8D) < 1.0E-6D
+                    && com.mak.frieren.item.Catastravia.scale(1) == 1.0F
+                    && Math.abs(com.mak.frieren.item.Catastravia.scale(2) - 1.15F) < 1.0E-6F
+                    && Math.abs(com.mak.frieren.item.Catastravia.scale(3) - 1.3F) < 1.0E-6F
+                    && com.mak.frieren.item.Catastravia.CONJURE_TICKS == 5
+                    && com.mak.frieren.item.Catastravia.FIRST_HIT_TICKS == 8 && com.mak.frieren.item.Catastravia.STAGGER_TICKS == 2
+                    && com.mak.frieren.item.Catastravia.FX_TICKS == 28,
+                    "catastravia balance constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "catastravia")).isPresent(),
+                    "catastravia recipe registered");
+
+            for (int dx = -8; dx <= 16; dx++) for (int dz = -36; dz <= 8; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. scroll cast: five arrows land at ticks 8, 10, 12, 14, 16 for 4 damage each; splash hits a neighbour, not a far mob
+            var z1 = toughZombie(world, targetSpot, 40.0); targets.add(z1);
+            var zSplash = toughZombie(world, targetSpot.add(1.6, 0, 0), 40.0); targets.add(zSplash);
+            var zFar = toughZombie(world, targetSpot.add(4.2, 0, 0), 40.0); targets.add(zFar);
+            var c1 = probe(world, "catastravia-c1"); casters.add(c1);
+            place(c1, casterSpot, targetSpot);
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 55F) < 0.001F, "catastravia spends 45 mana, left " + c1Magic.getMana());
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 1, "a barrage is in flight after the cast");
+            check(Math.abs(z1.getHealth() - 40.0F) < 0.01F, "no damage on the cast tick, hp=" + z1.getHealth());
+            for (int i = 0; i < 7; i++) com.mak.frieren.item.Catastravia.tick(server);
+            check(Math.abs(z1.getHealth() - 40.0F) < 0.01F, "no arrow lands before tick 8, hp=" + z1.getHealth());
+            com.mak.frieren.item.Catastravia.tick(server);
+            check(Math.abs(z1.getHealth() - 36.0F) < 0.01F, "first arrow lands at tick 8 for 4 damage, hp=" + z1.getHealth());
+            for (int arrow = 1; arrow < 5; arrow++) {
+                float before = z1.getHealth();
+                com.mak.frieren.item.Catastravia.tick(server);
+                check(Math.abs(z1.getHealth() - before) < 0.01F, "arrow " + (arrow + 1) + " waits for tick " + (8 + 2 * arrow) + ", hp=" + z1.getHealth());
+                com.mak.frieren.item.Catastravia.tick(server);
+                float expected = 40.0F - 4.0F * (arrow + 1);
+                check(Math.abs(z1.getHealth() - expected) < 0.01F, "arrow " + (arrow + 1) + " lands at tick " + (8 + 2 * arrow) + ", hp=" + z1.getHealth());
+            }
+            check(Math.abs(z1.getHealth() - 20.0F) < 0.01F, "five arrows land for 20 damage in all, hp=" + z1.getHealth());
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 0, "the barrage ends after the fifth arrow");
+            check(Math.abs(zSplash.getHealth() - 20.0F) < 0.01F, "a neighbour 1.6 blocks away takes the blast too, hp=" + zSplash.getHealth());
+            check(Math.abs(zFar.getHealth() - 40.0F) < 0.01F, "a mob 4.2 blocks away is outside the 2.2-block blast, hp=" + zFar.getHealth());
+            for (int i = 0; i < 5; i++) com.mak.frieren.item.Catastravia.tick(server);
+            check(Math.abs(z1.getHealth() - 20.0F) < 0.01F, "no further damage after the barrage, hp=" + z1.getHealth());
+
+            // --- 2. cooldown refuses a second barrage for free; no target costs nothing
+            com.mak.frieren.item.Catastravia.cast(c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 55F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "cooldown refuses a second barrage for free");
+            c1.discard(); z1.discard(); zSplash.discard(); zFar.discard();
+            var c2 = probe(world, "catastravia-c2"); casters.add(c2);
+            place(c2, casterSpot, null);
+            c2.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c2.getEyePosition().add(0, 0, 10));
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            com.mak.frieren.item.Catastravia.cast(c2, InteractionHand.MAIN_HAND);
+            check(c2Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "an empty gaze costs no mana and fires nothing");
+            c2.discard();
+
+            // --- 3. a wall hides the target; a target 20 blocks away is beyond level I reach
+            var z3 = toughZombie(world, targetSpot, 40.0); targets.add(z3);
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            var c3 = probe(world, "catastravia-c3"); casters.add(c3);
+            place(c3, casterSpot, targetSpot);
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            check(com.mak.frieren.item.Catastravia.findTarget(c3, world, 18.0) == null, "a wall hides the target from the gaze");
+            com.mak.frieren.item.Catastravia.cast(c3, InteractionHand.MAIN_HAND);
+            check(c3Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "a target behind a wall is not showered with light arrows");
+            for (var b : wall) world.removeBlock(b, false);
+            c3.discard(); z3.discard();
+
+            var farSpot = casterSpot.add(0, 0, -20.0);
+            var z4 = toughZombie(world, farSpot, 60.0); targets.add(z4);
+            var c4 = probe(world, "catastravia-c4"); casters.add(c4);
+            place(c4, casterSpot, farSpot);
+            var c4Magic = MagicData.getPlayerMagicData(c4);
+            c4Magic.setMana(100F);
+            check(com.mak.frieren.item.Catastravia.findTarget(c4, world, 18.0) == null, "a target 20 blocks away is beyond level I reach");
+            com.mak.frieren.item.Catastravia.cast(c4, InteractionHand.MAIN_HAND, 1);
+            check(c4Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "level I cannot reach a target 20 blocks away");
+
+            // --- 4. staff slot level III: 65 mana, reaches 20 blocks, 7 arrows of 6 = 42 damage in all
+            c4.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.CATASTRAVIA.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "catastravia slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:catastravia"),
+                        "migrated staff list on disk contains catastravia");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c4).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff catastravia 3");
+            check(StaffSpellConfig.current(c4) != null && StaffSpellConfig.CATASTRAVIA.equals(StaffSpellConfig.current(c4).id())
+                    && StaffSpellConfig.current(c4).level() == 3,
+                    "staff slot is catastravia level 3 after the command: " + StaffSpellConfig.current(c4));
+            c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
+            c4.stopUsingItem();
+            check(Math.abs(c4Magic.getMana() - 35F) < 0.001F, "level III spends 65 mana, left " + c4Magic.getMana());
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 1, "level III staff cast fires the barrage at 20 blocks");
+            for (int i = 0; i < 20; i++) com.mak.frieren.item.Catastravia.tick(server);
+            check(Math.abs(z4.getHealth() - 18.0F) < 0.01F, "level III seven arrows deal 42 damage, hp=" + z4.getHealth());
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 0, "level III barrage ended");
+            c4.discard(); z4.discard();
+
+            // --- 5. staff slot level I right-click on the zombie in sight
+            var z5 = toughZombie(world, targetSpot, 40.0); targets.add(z5);
+            var c5 = probe(world, "catastravia-c5"); casters.add(c5);
+            place(c5, casterSpot, targetSpot);
+            c5.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var cmd5 = server.createCommandSourceStack().withEntity(c5).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd5, "frieren staff catastravia 1");
+            var c5Magic = MagicData.getPlayerMagicData(c5);
+            c5Magic.setMana(100F);
+            c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
+            c5.stopUsingItem();
+            check(Math.abs(c5Magic.getMana() - 55F) < 0.001F, "staff level I spends 45 mana, left " + c5Magic.getMana());
+            for (int i = 0; i < 16; i++) com.mak.frieren.item.Catastravia.tick(server);
+            check(Math.abs(z5.getHealth() - 20.0F) < 0.01F, "staff level I deals 20 damage, hp=" + z5.getHealth());
+            c5.discard(); z5.discard();
+
+            // --- 6. the caster's own companion is not targeted and is spared by the splash; the zombie behind her is
+            var c6 = probe(world, "catastravia-c6"); casters.add(c6);
+            place(c6, casterSpot, null);
+            var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            mage.setPos(targetSpot.x, targetSpot.y, targetSpot.z);
+            mage.setOwnerUuid(c6.getUUID());
+            mage.setNoAi(true);
+            check(world.addFreshEntity(mage), "companion placed in the line of sight");
+            targets.add(mage);
+            var z6 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z6);
+            aimAt(c6, mage.getBoundingBox().getCenter());
+            var c6Magic = MagicData.getPlayerMagicData(c6);
+            c6Magic.setMana(100F);
+            com.mak.frieren.item.Catastravia.cast(c6, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Catastravia.activeVolleys() == 1 && mage.getHealth() == mage.getMaxHealth(),
+                    "the caster's companion is not chosen as the target");
+            for (int i = 0; i < 16; i++) com.mak.frieren.item.Catastravia.tick(server);
+            check(mage.getHealth() == mage.getMaxHealth(), "the caster's companion is spared by the blast: " + mage.getHealth());
+            check(Math.abs(z6.getHealth() - 20.0F) < 0.01F, "the zombie behind the companion takes the barrage, hp=" + z6.getHealth());
+            c6.discard(); mage.discard(); z6.discard();
+
+            // --- 7. a player in PvP is a valid target
+            if (server.isPvpAllowed()) {
+                var c7 = probe(world, "catastravia-c7"); casters.add(c7);
+                var t7 = probeAt(world, "catastravia-t7", targetSpot); casters.add(t7);
+                place(c7, casterSpot, targetSpot);
+                place(t7, targetSpot, null);
+                var c7Magic = MagicData.getPlayerMagicData(c7);
+                c7Magic.setMana(100F);
+                t7.setHealth(20.0F);
+                com.mak.frieren.item.Catastravia.cast(c7, InteractionHand.MAIN_HAND);
+                check(com.mak.frieren.item.Catastravia.activeVolleys() == 1, "a player in PvP is targeted");
+                // Fake players are invulnerable to every damage source, so only the targeting and the
+                // flight are checked here; the damage itself is checked on mobs above.
+                for (int i = 0; i < 16; i++) com.mak.frieren.item.Catastravia.tick(server);
+                check(com.mak.frieren.item.Catastravia.activeVolleys() == 0, "the barrage on a player ends after five arrows");
+                c7.discard(); t7.discard();
+            }
+
+            // --- 8. a hung caster and a Sorganeil-bound caster cannot cast
+            var c8 = probeAt(world, "catastravia-c8", casterSpot); casters.add(c8);
+            var t8 = probeAt(world, "catastravia-t8", targetSpot); casters.add(t8);
+            place(c8, casterSpot, targetSpot);
+            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.item.SharpWire.cast(c8, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.SharpWire.isHung(t8), "a probe is hung on Sharp Wire for the refusal check");
+            var z8 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z8);
+            t8.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z8.position().add(0, 0.9, 0));
+            var t8Magic = MagicData.getPlayerMagicData(t8);
+            t8Magic.setMana(100F);
+            com.mak.frieren.item.Catastravia.cast(t8, InteractionHand.MAIN_HAND);
+            check(t8Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "a hung caster cannot cast catastravia");
+            int guard = 0;
+            while (com.mak.frieren.item.SharpWire.isHung(t8) && guard++ < 200) com.mak.frieren.item.SharpWire.tick(server);
+            check(!com.mak.frieren.item.SharpWire.isHung(t8), "the hung probe is freed");
+            c8.discard(); t8.discard(); z8.discard();
+
+            var boundFar = targetSpot.add(0, 0, -6.0);
+            var c9 = probeAt(world, "catastravia-c9", targetSpot); casters.add(c9);
+            place(c9, targetSpot, boundFar);
+            var z9 = toughZombie(world, boundFar, 40.0); targets.add(z9);
+            var binder = probeAt(world, "catastravia-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
+            place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
+            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Sorganeil.isBound(c9), "binder holds the probe with Sorganeil: "
+                    + "c9=" + c9.position() + " binder=" + binder.position()
+                    + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c9, world));
+            var c9Magic = MagicData.getPlayerMagicData(c9);
+            c9Magic.setMana(100F);
+            com.mak.frieren.item.Catastravia.cast(c9, InteractionHand.MAIN_HAND);
+            check(c9Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "a Sorganeil-bound caster cannot cast catastravia");
+            com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Sorganeil.isBound(c9), "binder releases");
+            c9.discard(); binder.discard(); z9.discard();
+
+            FrierenMod.LOG.info("CATASTRAVIA_PASS: item, recipe, staff slot, 45 mana, five arrows land at ticks 8/10/12/14/16 for 4 each = 20, no early hit, blast radius 2.2 hits a neighbour and spares a far mob, cooldown, empty gaze free, wall blocks, 20 blocks beyond level I reach, level III 65 mana reaches 20 blocks for 42 damage, staff level I, companion spared by splash, PvP player targeted, hung and Sorganeil-bound casters refused");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("CATASTRAVIA_FAIL", failure);
             throw failure;
         } finally {
             for (var c : casters) c.discard();
