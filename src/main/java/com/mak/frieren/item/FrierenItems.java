@@ -98,6 +98,9 @@ public final class FrierenItems {
     /** Identify Poison as a spell item: names the toxins in a creature in sight. */
     public static final DeferredItem<IdentifyPoisonItem> IDENTIFY_POISON = ITEMS.register("identify_poison", IdentifyPoisonItem::new);
 
+    /** Three Spears of the Goddess as a spell item: three golden light spears at a creature in sight. */
+    public static final DeferredItem<ThreeSpearsItem> THREE_SPEARS = ITEMS.register("three_spears", ThreeSpearsItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -133,6 +136,7 @@ public final class FrierenItems {
                         output.accept(DIAGNOSIS.get());
                         output.accept(SHARP_WIRE.get());
                         output.accept(IDENTIFY_POISON.get());
+                        output.accept(THREE_SPEARS.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

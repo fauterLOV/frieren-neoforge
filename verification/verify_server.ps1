@@ -174,6 +174,9 @@ if ($WithIntegrations -and $log -notmatch 'SHARP_WIRE_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'IDENTIFY_POISON_PASS:') {
     throw "Identify Poison checks did not pass; see $output"
 }
+if ($WithIntegrations -and $log -notmatch 'THREE_SPEARS_PASS:') {
+    throw "Three Spears checks did not pass; see $output"
+}
 if ($SpellsOnly -and $log -notmatch 'SPELLS_SERVER_PASS:') {
     throw "Spells-only run did not reach SPELLS_SERVER_PASS; see $output"
 }

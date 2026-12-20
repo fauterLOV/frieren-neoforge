@@ -49,6 +49,13 @@ inside the installed jar (never copied as-is):
     the ``ray/ribbon_glow.png`` falloff.
   * item/identify_poison.png - Iron's ``scroll.png`` with its rune lines
     cleared to parchment and a cyan droplet stamped in the middle.
+  * three_spears_spear.png - a long golden-white light spear (leaf-shaped head,
+    slim shaft) with the ``ray/ribbon_glow.png`` falloff across its width;
+    three_spears_glow.png - radial golden halo from the same profile;
+    three_spears_burst.png - Iron's white ``lens_flare.png`` recoloured gold in
+    a golden halo (the impact flash of episode 15).
+  * item/three_spears.png - Iron's ``scroll.png`` with three golden diagonal
+    spears stamped in the middle.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -664,6 +671,109 @@ def make_identify_poison_icon(scroll):
     return make_scroll_icon(scroll, IDENTIFY_ICON_EMBLEM, IDENTIFY_ICON_PALETTE, 5, 6)
 
 
+# Golden-white light spears of Sein's Three Spears of the Goddess (episode 15):
+# long shafts with a leaf-shaped head and a white-hot core, amber at the rims.
+THREE_SPEARS_STOPS = [(0.0, (150, 96, 30)), (0.30, (226, 164, 64)), (0.58, (255, 214, 118)),
+                      (0.82, (255, 240, 196)), (1.0, (255, 252, 236))]
+
+
+def make_three_spears_spear(profile, width=32, height=128):
+    """A long golden spear pointing up (tip at the top row): the ribbon_glow
+    falloff across U gives the soft rim, a leaf-shaped head widens over the top
+    third and tapers into a slim shaft with a small flare at the tail."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(height):
+        v = (j + 0.5) / height  # 0 at the tip, 1 at the tail
+        if v < 0.32:
+            t = v / 0.32
+            halfw = 12.5 * (math.sin(t * math.pi * 0.5) ** 0.8) * (1.0 - 0.62 * max(0.0, t - 0.55) / 0.45)
+        else:
+            t = (v - 0.32) / 0.68
+            halfw = 5.6 - 1.2 * t + 1.8 * max(0.0, t - 0.80) / 0.20
+        halfw = max(halfw, 0.6)
+        # fade the tail out softly so the spear seems to trail off
+        tail = 1.0 - max(0.0, (v - 0.90) / 0.10)
+        for i in range(width):
+            d = abs((i + 0.5) / width * 2 - 1) * (width / 2.0)
+            if d >= halfw:
+                continue
+            a = sample_profile(profile, d / halfw) * tail
+            if a <= 0.004:
+                continue
+            col = sample_stops(THREE_SPEARS_STOPS, a)
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.5))))
+    return img
+
+
+def make_three_spears_glow(profile, size=64):
+    """Radial golden halo from the ribbon_glow falloff (the light gathering in Sein's hands)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            if a <= 0.004:
+                continue
+            col = mix((226, 164, 64), (255, 214, 118), min(1.0, a * 1.7))
+            col = mix(col, (255, 250, 228), max(0.0, (a - 0.55) / 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.6))))
+    return img
+
+
+def make_three_spears_burst(lens, profile, size=64):
+    """Impact flash: Iron's white four-point lens_flare.png recoloured gold and
+    seated in a soft golden halo from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = min(1.0, sample_profile(profile, r) * 1.55)
+            if a > 0.004:
+                col = mix((232, 168, 62), (255, 228, 156), min(1.0, a * 1.9))
+                px[i, j] = (*col, int(round(255 * min(1.0, a * 1.3))))
+    lw, lh = lens.size
+    src = lens.load()
+    for j in range(lh):
+        for i in range(lw):
+            r, g, b, a = src[i, j]
+            if a <= 0:
+                continue
+            lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            col = sample_stops(THREE_SPEARS_STOPS, lum)
+            lx = i * size // lw
+            ly = j * size // lh
+            base = px[lx, ly]
+            if a > base[3]:
+                px[lx, ly] = (*col, a)
+    return img
+
+
+# Three golden diagonal spears for the scroll icon.
+THREE_SPEARS_ICON_PALETTE = {
+    "h": (0xff, 0xfa, 0xe0),
+    "g": (0xff, 0xce, 0x60),
+    "d": (0xc4, 0x80, 0x2c),
+}
+THREE_SPEARS_ICON_EMBLEM = [
+    "..h.h.h",
+    ".g.g.g.",
+    "g.g.g..",
+    ".d.d...",
+    "d.d....",
+]
+
+
+def make_three_spears_icon(scroll):
+    return make_scroll_icon(scroll, THREE_SPEARS_ICON_EMBLEM, THREE_SPEARS_ICON_PALETTE, 5, 6)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -679,6 +789,7 @@ def main():
         acid_swirl = load_iron(archive, "acid_orb/acid_orb.png")
         swirls = [load_iron(archive, f"acid_orb/swirl_{k}.png") for k in range(11)]
         scroll = load_iron_item(archive, "scroll.png")
+        lens = load_iron(archive, "lens_flare.png")
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -700,6 +811,9 @@ def main():
         "identify_glow.png": make_identify_glow(profile),
         "identify_ring.png": make_identify_ring(profile),
         "identify_spark.png": make_identify_spark(profile),
+        "three_spears_spear.png": make_three_spears_spear(profile),
+        "three_spears_glow.png": make_three_spears_glow(profile),
+        "three_spears_burst.png": make_three_spears_burst(lens, profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)
@@ -708,6 +822,7 @@ def main():
     os.makedirs(ITEM_OUT, exist_ok=True)
     icons = {
         "identify_poison.png": make_identify_poison_icon(scroll),
+        "three_spears.png": make_three_spears_icon(scroll),
     }
     for name, image in icons.items():
         path = os.path.join(ITEM_OUT, name)

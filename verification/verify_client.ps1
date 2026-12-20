@@ -220,6 +220,9 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'IDENTIFY_POISON_STAFF_PASS:' -Quiet)) {
     throw 'The Identify Poison staff cast, glow or droplet check did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'THREE_SPEARS_STAFF_PASS:' -Quiet)) {
+    throw 'The Three Spears staff cast, spear or burst check did not run.'
+}
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'MIKHEIT_STAFF_PASS:' -Quiet)) {
     throw 'The Mikheit staff cast or seal visual check did not run.'
 }

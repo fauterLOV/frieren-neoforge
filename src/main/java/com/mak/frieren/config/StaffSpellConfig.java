@@ -36,6 +36,7 @@ public final class StaffSpellConfig {
     public static final String DIAGNOSIS = "frieren:diagnosis";
     public static final String SHARP_WIRE = "frieren:sharp_wire";
     public static final String IDENTIFY_POISON = "frieren:identify_poison";
+    public static final String THREE_SPEARS = "frieren:three_spears";
 
     public record Slot(String id, int level, String name) {
         public String label() {
@@ -133,6 +134,10 @@ public final class StaffSpellConfig {
             }
             if (config.spells.stream().noneMatch(slot -> IDENTIFY_POISON.equals(slot.id()))) {
                 config.spells.add(identifyPoisonSlot());
+                migrated = true;
+            }
+            if (config.spells.stream().noneMatch(slot -> THREE_SPEARS.equals(slot.id()))) {
+                config.spells.add(threeSpearsSlot());
                 migrated = true;
             }
             if (migrated) save();
@@ -234,6 +239,8 @@ public final class StaffSpellConfig {
 
     private static Slot identifyPoisonSlot() { return new Slot(IDENTIFY_POISON, 1, "Определение яда"); }
 
+    private static Slot threeSpearsSlot() { return new Slot(THREE_SPEARS, 1, "Три копья Богини"); }
+
     private static void save() {
         try {
             Files.createDirectories(path().getParent());
@@ -264,6 +271,7 @@ public final class StaffSpellConfig {
         c.spells.add(diagnosisSlot());
         c.spells.add(sharpWireSlot());
         c.spells.add(identifyPoisonSlot());
+        c.spells.add(threeSpearsSlot());
         return c;
     }
 

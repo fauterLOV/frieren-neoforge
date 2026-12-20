@@ -103,6 +103,8 @@ public class StaffItem extends SwordItem {
             SharpWire.cast(server, hand, slot.level());
         } else if (StaffSpellConfig.IDENTIFY_POISON.equals(slot.id())) {
             IdentifyPoison.cast(server, hand);
+        } else if (StaffSpellConfig.THREE_SPEARS.equals(slot.id())) {
+            ThreeSpears.cast(server, hand, slot.level());
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

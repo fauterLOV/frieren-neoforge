@@ -85,6 +85,10 @@ public final class FrierenCommands {
                                         .executes(ctx -> selectSharpWire(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("identify_poison")
                                 .executes(FrierenCommands::selectIdentifyPoison))
+                        .then(Commands.literal("three_spears")
+                                .executes(ctx -> selectThreeSpears(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.ThreeSpears.MAX_LEVEL))
+                                        .executes(ctx -> selectThreeSpears(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -252,6 +256,26 @@ public final class FrierenCommands {
                         + (int) com.mak.frieren.item.IdentifyPoison.MANA
                         + " · КД " + com.mak.frieren.item.IdentifyPoison.COOLDOWN_TICKS / 20 + " с"
                         + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.IdentifyPoison.RANGE) + " бл."
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectThreeSpears(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.THREE_SPEARS, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.THREE_SPEARS.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.ThreeSpears.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal("Три копья Богини · уровень " + lv
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.reach(lv)) + " бл."
+                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.damagePerSpear(lv))
+                        + "×3 = " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.totalDamage(lv))
+                        + " · мана " + (int) com.mak.frieren.item.ThreeSpears.mana(lv)
+                        + " · КД " + com.mak.frieren.item.ThreeSpears.cooldownSeconds(lv) + " с"
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

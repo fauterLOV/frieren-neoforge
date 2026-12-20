@@ -40,6 +40,7 @@ public class FrierenMod {
         modBus.addListener(com.mak.frieren.network.DiagnosisFxPayload::register);
         modBus.addListener(com.mak.frieren.network.SharpWireFxPayload::register);
         modBus.addListener(com.mak.frieren.network.IdentifyPoisonFxPayload::register);
+        modBus.addListener(com.mak.frieren.network.ThreeSpearsFxPayload::register);
         modBus.addListener(com.mak.frieren.network.FlowerFieldFxPayload::register);
         modBus.addListener(com.mak.frieren.network.MikheitFxPayload::register);
 

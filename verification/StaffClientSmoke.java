@@ -219,6 +219,17 @@ public final class StaffClientSmoke {
     private static int identifyPoisonGlowsBefore;
     private static int identifyPoisonRingsBefore;
     private static int identifyPoisonSparksBefore;
+    private static int threeSpearsStage;
+    private static int threeSpearsWait;
+    private static volatile int threeSpearsMob = -1;
+    private static volatile double threeSpearsHp = -1;
+    private static volatile String threeSpearsInfo = "";
+    private static int threeSpearsSpearsBefore;
+    private static int threeSpearsGlowsBefore;
+    private static int threeSpearsBurstsBefore;
+    private static volatile boolean threeSpearsDone;
+    private static boolean threeSpearsShotA;
+    private static boolean threeSpearsShotB;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -1281,6 +1292,10 @@ public final class StaffClientSmoke {
                         identifyPoisonStaffProbe(mc);
                         return;
                     }
+                    if (threeSpearsStage < 6) {
+                        threeSpearsStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -1969,6 +1984,144 @@ public final class StaffClientSmoke {
         }
     }
 
+    /** Staff slot casts Three Spears on a zombie four blocks ahead; the client must draw three golden spears and their bursts. */
+    private static void threeSpearsStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (threeSpearsStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 4.0, 0, flat.z * 4.0);
+                threeSpearsSpearsBefore = com.mak.frieren.client.ThreeSpearsVisuals.spearsDrawn;
+                threeSpearsGlowsBefore = com.mak.frieren.client.ThreeSpearsVisuals.glowsDrawn;
+                threeSpearsBurstsBefore = com.mak.frieren.client.ThreeSpearsVisuals.burstsDrawn;
+                threeSpearsDone = false;
+                threeSpearsShotA = false;
+                threeSpearsShotB = false;
+                threeSpearsWait = 0;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.THREE_SPEARS.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.THREE_SPEARS, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                sp.getBoundingBox().inflate(12),
+                                e -> e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG))
+                                .forEach(net.minecraft.world.entity.Entity::discard);
+                        var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        mob.setPos(at.x, spot.y, at.z);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true); // stays on the aim line even on uneven spawn terrain
+                        var maxHp = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                        if (maxHp != null) maxHp.setBaseValue(40.0);
+                        mob.setHealth(40.0F);
+                        level.addFreshEntity(mob);
+                        threeSpearsMob = mob.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                threeSpearsStage = 1;
+            }
+            case 1 -> threeSpearsStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(threeSpearsMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                threeSpearsStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                threeSpearsStage = 4;
+            }
+            case 4 -> {
+                if (++threeSpearsWait < 4) return; // let the use packet reach the server
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = level.getEntity(threeSpearsMob);
+                        if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                            threeSpearsHp = le.getHealth();
+                            threeSpearsInfo = "mob=" + le.getType().toShortString()
+                                    + " hp=" + String.format(java.util.Locale.ROOT, "%.1f", le.getHealth())
+                                    + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                threeSpearsStage = 5;
+                threeSpearsWait = 0;
+            }
+            case 5 -> {
+                threeSpearsWait++;
+                // Time the screenshots and the final read from the volley's own age on the client, so a late
+                // packet or a lagging integrated server cannot catch the spell at the wrong moment.
+                long born = com.mak.frieren.client.ThreeSpearsVisuals.lastBorn;
+                long age = born >= 0 ? mc.level.getGameTime() - born : -1;
+                if (!threeSpearsShotA && age >= 5) {
+                    threeSpearsShotA = true;
+                    extraFrame = "three-spears";
+                } else if (!threeSpearsShotB && age >= 8) {
+                    threeSpearsShotB = true;
+                    extraFrame = "three-spears-burst";
+                }
+                if (threeSpearsWait % 2 == 0 || threeSpearsWait > 80) {
+                    final int waited = threeSpearsWait;
+                    final long seenAge = age;
+                    server.execute(() -> {
+                        try {
+                            var level = server.overworld();
+                            boolean idle = com.mak.frieren.item.ThreeSpears.activeVolleys() == 0;
+                            if ((idle && seenAge >= 12) || waited > 100) {
+                                var mob = level.getEntity(threeSpearsMob);
+                                if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                                    threeSpearsHp = le.getHealth();
+                                    var sp = server.getPlayerList().getPlayer(uuid);
+                                    threeSpearsInfo = "mob=" + le.getType().toShortString()
+                                            + " hp=" + String.format(java.util.Locale.ROOT, "%.1f", le.getHealth())
+                                            + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                                }
+                                threeSpearsDone = true;
+                            }
+                        } catch (Throwable t) { serverFailure = t; }
+                    });
+                }
+                if (!threeSpearsDone) return;
+                int spears = com.mak.frieren.client.ThreeSpearsVisuals.spearsDrawn - threeSpearsSpearsBefore;
+                int glows = com.mak.frieren.client.ThreeSpearsVisuals.glowsDrawn - threeSpearsGlowsBefore;
+                int bursts = com.mak.frieren.client.ThreeSpearsVisuals.burstsDrawn - threeSpearsBurstsBefore;
+                boolean fx = spears > 0 && glows > 0 && bursts > 0
+                        && Math.abs(com.mak.frieren.client.ThreeSpearsVisuals.lastScale - 1.0F) < 0.001F
+                        && com.mak.frieren.client.ThreeSpearsVisuals.lastLevel == 1
+                        && com.mak.frieren.client.ThreeSpearsVisuals.lastTicks == 26;
+                FrierenMod.LOG.info("THREE_SPEARS_STAFF_PASS: staff slot cast fx={} spears={} glows={} bursts={} scale={} level={} ticks={} dist={} hp={} {}",
+                        fx, spears, glows, bursts, com.mak.frieren.client.ThreeSpearsVisuals.lastScale,
+                        com.mak.frieren.client.ThreeSpearsVisuals.lastLevel, com.mak.frieren.client.ThreeSpearsVisuals.lastTicks,
+                        String.format(java.util.Locale.ROOT, "%.2f", com.mak.frieren.client.ThreeSpearsVisuals.lastDistance),
+                        String.format(java.util.Locale.ROOT, "%.1f", threeSpearsHp), threeSpearsInfo);
+                if (!fx) throw new AssertionError("Three Spears volley was not drawn: " + threeSpearsInfo);
+                if (threeSpearsHp > 28.01) throw new AssertionError("three spears did not deal 12 damage: " + threeSpearsInfo);
+                threeSpearsStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** Staff slot casts Identify Poison on a poisoned zombie four blocks ahead; the client must draw the cyan reading glow. */
     private static void identifyPoisonStaffProbe(Minecraft mc) {
         var server = mc.getSingleplayerServer();
@@ -2359,6 +2512,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.IDENTIFY_POISON.get())) {
                 if (!sprite.toString().equals("frieren:item/identify_poison"))
                     throw new AssertionError("identify poison icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.THREE_SPEARS.get())) {
+                if (!sprite.toString().equals("frieren:item/three_spears"))
+                    throw new AssertionError("three spears icon not baked: " + sprite);
                 own++;
                 continue;
             }

@@ -154,7 +154,7 @@
         <div class="hero__cta" data-reveal style="--d:.2s">
           <a class="btn btn--primary btn--lg" href="#download">
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Скачать 1.5.0-beta.28
+            Скачать 1.5.0-beta.29
           </a>
           <a class="btn btn--ghost btn--lg" href="#features">
             Что умеет Фрирен
@@ -410,6 +410,13 @@
           <p>ПКМ — и над существом в прицеле (до 12 блоков, прямая видимость) или над тобой, если в прицеле никого нет, вспыхивает бледно-голубой свет. Метка над целью называет яд («Яд: Яд II» или «Яда нет») и здоровье, а в чат приходит сводка: все токсины — те же эффекты, что снимает «Детоксикация» (яд, иссушение, тошнота, голод и тег <code>frieren:detox</code>), — с уровнем и оставшимся временем, прочие вредные эффекты отдельной строкой «Не яд», и подсказка «Снимается „Детоксикацией“». Цель не меняется. Мана 12, перезарядка 2 секунды.</p>
           <p>Визуал — голубой ореол с бело-голубой сердцевиной на ближней к кастеру стороне груди, четыре поднимающиеся капли света и две расходящиеся ряби-кольца. Текстуры переделаны из ассетов Iron’s (<code>ray/ribbon_glow.png</code> → <code>identify_glow.png</code>, <code>identify_ring.png</code>, <code>identify_spark.png</code>), иконка — свиток <code>scroll.png</code> с голубой каплей; ванильных партиклов нет.</p>
           <a class="card__link" href="#commands">Команда /frieren staff identify_poison <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </article>
+        <article class="card card--wide" data-reveal style="--d:.72s">
+          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
+          <h3>Три копья Богини — залп света Зайна</h3>
+          <p>ПКМ — и в поднятой руке вспыхивает золотой свет, а три длинных копья одно за другим слетают в существо под прицелом (прямая видимость, без стен). Копья вонзаются на 4-м, 7-м и 10-м тиках — по 4/6/8 магического урона каждое (12/18/24 всего), броня не спасает, и следующее копьё не глотает неуязвимость после удара. Уровни I–III масштабируют дальность (20–28 блоков), урон, ману (30–50), перезарядку (8–10 с) и толщину копий. Цель ушла дальше дальности + 6 блоков или погибла — залп сгорает; спутница и питомцы не задеты, игроки — только при PvP.</p>
+          <p>Визуал: золотой ореол в руке, копья летят от ладони веером к цели, каждое попадание — золотая звезда-вспышка на 8 тиков. Текстуры переделаны из ассетов Iron’s (<code>ray/ribbon_glow.png</code> → <code>three_spears_spear.png</code> и <code>three_spears_glow.png</code>, <code>lens_flare.png</code> → <code>three_spears_burst.png</code>), иконка — свиток <code>scroll.png</code> с тремя золотыми копьями; ванильных партиклов нет.</p>
+          <a class="card__link" href="#commands">Команда /frieren staff three_spears 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </article>
       </div>
     </div>
@@ -737,6 +744,7 @@
               <li><button class="cmd" type="button" data-copy="/frieren staff diagnosis" aria-label="Скопировать /frieren staff diagnosis"><code>/frieren staff diagnosis</code><span>Определение болезни: диагностика существа в прицеле или себя</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff sharp_wire 3" aria-label="Скопировать /frieren staff sharp_wire 3"><code>/frieren staff sharp_wire 3</code><span>Острая проволока: подвесить существо в прицеле на режущей нити (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff identify_poison" aria-label="Скопировать /frieren staff identify_poison"><code>/frieren staff identify_poison</code><span>Определение яда: назвать токсины существа в прицеле или себя</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
+              <li><button class="cmd" type="button" data-copy="/frieren staff three_spears 3" aria-label="Скопировать /frieren staff three_spears 3"><code>/frieren staff three_spears 3</code><span>Три копья Богини: залп из трёх копий света по цели в прицеле (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff" aria-label="Скопировать /frieren staff"><code>/frieren staff</code><span>Список заклинаний и текущий выбор</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff select 1" aria-label="Скопировать /frieren staff select 1"><code>/frieren staff select 1</code><span>Слот 1 — Зольтраак</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
               <li><button class="cmd" type="button" data-copy="/frieren staff select 2" aria-label="Скопировать /frieren staff select 2"><code>/frieren staff select 2</code><span>Слот 2 — Полёт Фрирен</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
@@ -808,31 +816,31 @@
         </div>
         <div class="download-card__main">
           <p class="sec-eyebrow"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg> Актуальный релиз</p>
-          <h2 id="install-title">Скачать <em>1.5.0-beta.28</em></h2>
-          <p>Предварительный релиз: новое заклинание «Определение яда» из 13-й серии. Бледно-голубой свет над укусом называет токсины в крови существа в прицеле (или самого кастера), отделяет яд от прочих вредных эффектов и подсказывает, что поможет «Детоксикация». Один JAR подходит и клиенту, и серверу.</p>
-          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.28">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>«Определение яда»</strong> — предмет <code>frieren:identify_poison</code> и слот посоха, команда <code>/frieren staff identify_poison</code>. Читает существо в прицеле (до 12 блоков) или себя: метка «Яд: …» или «Яда нет», в чате — токсины с уровнем и временем, «Не яд» отдельно. Мана 12, КД 2 с.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Визуал из аниме-кадра</strong> — голубой ореол с бело-голубой сердцевиной, четыре поднимающиеся капли света и две ряби-кольца. Текстуры — переработанные ассеты Iron’s (<code>ray/ribbon_glow.png</code>), иконка — свиток с голубой каплей; ванильных партиклов нет.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Проверки только заклинаний</strong> — сервер <code>SPELLS_SERVER_PASS</code> (564 проверки) и клиент <code>SPELLS_CLIENT_PASS</code>; <code>IDENTIFY_POISON_PASS</code> и <code>IDENTIFY_POISON_STAFF_PASS</code> (<code>fx=true glows=42 rings=17 sparks=84</code>), кадр <code>identify-poison.png</code>.</span></li>
+          <h2 id="install-title">Скачать <em>1.5.0-beta.29</em></h2>
+          <p>Предварительный релиз: новое заклинание «Три копья Богини» из 15-й серии. В руке Зайна вспыхивает золотой свет, и три длинных копья одно за другим вонзаются в цель под прицелом — 12/18/24 магического урона на трёх уровнях. Один JAR подходит и клиенту, и серверу.</p>
+          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.29">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>«Три копья Богини»</strong> — предмет <code>frieren:three_spears</code> и слот посоха, команда <code>/frieren staff three_spears 1–3</code>. Три копья света на 4-м, 7-м и 10-м тиках: 4/6/8 урона каждое (12/18/24 всего), броня не спасает. Дальность 20–28 блоков, мана 30–50, КД 8–10 с.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Визуал из аниме-кадра</strong> — золотой ореол в руке, три копья с бело-золотым остриём летят веером к цели, каждое попадание — золотая звезда-вспышка. Текстуры — переработанные ассеты Iron’s (<code>ray/ribbon_glow.png</code>, <code>lens_flare.png</code>), иконка — свиток с тремя копьями; ванильных партиклов нет.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Проверки только заклинаний</strong> — сервер <code>SPELLS_SERVER_PASS</code> (607 проверок) и клиент <code>SPELLS_CLIENT_PASS</code>; <code>THREE_SPEARS_PASS</code> и <code>THREE_SPEARS_STAFF_PASS</code> (<code>fx=true spears=14 glows=35 bursts=27</code>), кадры <code>three-spears.png</code> и <code>three-spears-burst.png</code>.</span></li>
           </ul>
           <div class="download-card__chips">
             <span>Minecraft Java 1.21.1</span>
             <span>NeoForge 21.1.268</span>
             <span>Java 21</span>
-            <span>JAR · 734 КБ</span>
+            <span>JAR · 767 КБ</span>
           </div>
           <p class="download-card__authors">Авторы мода: <strong>FauterLOV1</strong> и <strong>Y_U_S_M_A_N</strong></p>
           <div class="download-card__actions">
-            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.28/frieren-1.5.0-beta.28.jar">
+            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.29/frieren-1.5.0-beta.29.jar">
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-              Скачать frieren-1.5.0-beta.28.jar
+              Скачать frieren-1.5.0-beta.29.jar
             </a>
             <a class="btn btn--ghost-light btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases">
               Все релизы
               <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
             </a>
           </div>
-          <p class="fineprint">SHA-256 <code>1c3732e2c5c60f9515485c3e58fde2ba80ef0fef8b2d1c9c4d6f7089ffab2502</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.28" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
+          <p class="fineprint">SHA-256 <code>0f71d54f2ab7c5a546b3dfdb4ae005e3d375d1c9ea572ea2c60b9cc02340da9d</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.29" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
         </div>
       </div>
 
@@ -972,7 +980,7 @@
           <summary>Как собрать мод из исходников?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
           <div class="faq__body">
             <p>Нужен JDK 21. Gradle Wrapper и тесты входят в проект: выполните <code>.\gradlew.bat build</code> в Windows или <code>./gradlew build</code> в Linux и macOS. Первый запуск требует доступа к репозиториям зависимостей.</p>
-            <p>Результат — <code>build/libs/frieren-1.5.0-beta.28.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
+            <p>Результат — <code>build/libs/frieren-1.5.0-beta.29.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
           </div>
         </details>
       </div>
@@ -995,7 +1003,7 @@
         </a>
         <p>Неофициальный фанатский мод по мотивам аниме «Провожающая в последний путь Фрирен». Minecraft Java 1.21.1 на NeoForge: Фрирен путешествует рядом, помнит приключения и бережёт в бою.</p>
         <div class="footer__meta">
-          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.28 · 20.12.2026</span>
+          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.29 · 20.12.2026</span>
         </div>
         <div class="footer__authors">
           <span class="footer__authors-label">Авторы</span>
@@ -1033,7 +1041,7 @@
       <nav class="footer__col" aria-label="Материалы">
         <h4>Материалы</h4>
         <ul>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.28" target="_blank" rel="noopener">Скачать beta.28 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
+          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.29" target="_blank" rel="noopener">Скачать beta.29 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
           <li><a href="models/Frieren-3D.html" target="_blank" rel="noopener">3D-просмотрщик <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
           <li><a href="models/viewer.html" target="_blank" rel="noopener">3D-вьюер на сайте <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
           <li><a href="https://github.com/fauterLOV/frieren-neoforge/tree/main/docs/models" target="_blank" rel="noopener">Модели для Blender <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
