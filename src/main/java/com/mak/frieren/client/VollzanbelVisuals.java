@@ -27,10 +27,11 @@ import java.util.List;
  *
  * All art is reworked from Iron's Spells assets (see tools/spell_textures.py):
  * {@code vollzanbel_orb.png} is a white-pink core with a lavender halo built
- * from {@code ray/ribbon_glow.png}; {@code vollzanbel_tongue.png} recolours and
- * smoothly upscales Iron's {@code flame.png} frames into crimson, indigo and
- * dark-hearted flame licks; {@code vollzanbel_puff.png} does the same for
- * Iron's {@code fireball/fire_4..7.png} clusters (96x48 frames);
+ * from {@code ray/ribbon_glow.png}; {@code vollzanbel_tongue.png} recolours
+ * Iron's {@code flame.png} frames into crimson, indigo and dark-hearted flame
+ * licks at their native 16x32 size; {@code vollzanbel_puff.png} does the same
+ * for Iron's {@code fireball/fire_4..7.png} clusters (native 48x24 frames, no
+ * blurring upscale);
  * {@code vollzanbel_streak.png} is a white-pink slash carried by the falloff of
  * {@code ribbon_glow.png} and the droplet profile of {@code fire_riptide.png}.
  *

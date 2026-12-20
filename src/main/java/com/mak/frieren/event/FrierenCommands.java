@@ -77,6 +77,8 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectDetox(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Detox.MAX_LEVEL))
                                         .executes(ctx -> selectDetox(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("diagnosis")
+                                .executes(FrierenCommands::selectDiagnosis))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -193,6 +195,22 @@ public final class FrierenCommands {
                         + " · " + (lv == 1 ? "только себя" : lv == 2 ? "себя и союзника по взгляду до "
                                 + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Detox.REACH) + " бл."
                                 : "всех союзников в радиусе " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Detox.GROUP_RADIUS) + " бл.")
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectDiagnosis(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.DIAGNOSIS.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                ctx.getSource().sendSuccess(() -> Component.literal("Определение болезни · мана "
+                        + (int) com.mak.frieren.item.Diagnosis.MANA
+                        + " · КД " + com.mak.frieren.item.Diagnosis.COOLDOWN_TICKS / 20 + " с"
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Diagnosis.RANGE) + " бл."
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

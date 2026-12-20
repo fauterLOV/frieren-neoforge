@@ -95,6 +95,8 @@ public class StaffItem extends SwordItem {
             Vollzanbel.cast(server, hand, slot.level());
         } else if (StaffSpellConfig.DETOX.equals(slot.id())) {
             Detox.cast(server, hand, slot.level());
+        } else if (StaffSpellConfig.DIAGNOSIS.equals(slot.id())) {
+            Diagnosis.cast(server, hand);
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

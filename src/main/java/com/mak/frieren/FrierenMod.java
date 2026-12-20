@@ -37,6 +37,7 @@ public class FrierenMod {
         modBus.addListener(com.mak.frieren.network.JudradjimFxPayload::register);
         modBus.addListener(com.mak.frieren.network.VollzanbelFxPayload::register);
         modBus.addListener(com.mak.frieren.network.DetoxFxPayload::register);
+        modBus.addListener(com.mak.frieren.network.DiagnosisFxPayload::register);
         modBus.addListener(com.mak.frieren.network.FlowerFieldFxPayload::register);
         modBus.addListener(com.mak.frieren.network.MikheitFxPayload::register);
 

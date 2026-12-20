@@ -89,6 +89,9 @@ public final class FrierenItems {
     /** Detoxification as a spell item: lifts poison, wither, nausea and hunger from the caster. */
     public static final DeferredItem<DetoxItem> DETOX = ITEMS.register("detox", DetoxItem::new);
 
+    /** Diagnosis as a spell item: reads the illness and effects of a creature in sight. */
+    public static final DeferredItem<DiagnosisItem> DIAGNOSIS = ITEMS.register("diagnosis", DiagnosisItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -121,6 +124,7 @@ public final class FrierenItems {
                         output.accept(JUDRAJIM.get());
                         output.accept(VOLLZANBEL.get());
                         output.accept(DETOX.get());
+                        output.accept(DIAGNOSIS.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

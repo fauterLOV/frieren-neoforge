@@ -18,6 +18,7 @@ param(
     [switch]$PreviewOnly,
     [switch]$MovementOnly,
     [switch]$AimOnly,
+    [switch]$SpellsOnly,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
@@ -119,6 +120,7 @@ $previewFlag = $PreviewOnly.IsPresent.ToString().ToLowerInvariant()
 $movementFlag = $MovementOnly.IsPresent.ToString().ToLowerInvariant()
 $aimFlag = $AimOnly.IsPresent.ToString().ToLowerInvariant()
 $benchmarkFlag = $Benchmark.IsPresent.ToString().ToLowerInvariant()
+$spellsFlag = $SpellsOnly.IsPresent.ToString().ToLowerInvariant()
 $init = Join-Path $run 'verify.gradle'
 $scriptText = @"
 allprojects {
@@ -139,6 +141,7 @@ allprojects {
             systemProperty 'frieren.movementOnly', '$movementFlag'
             systemProperty 'frieren.aimOnly', '$aimFlag'
             systemProperty 'frieren.benchmark', '$benchmarkFlag'
+            systemProperty 'frieren.spellsOnly', '$spellsFlag'
             systemProperty 'frieren.modelSkinReference', '$dir/config/frieren/frieren.png'
             systemProperty 'frieren.modelAtlasReference', '$atlasReference'
         }
@@ -159,7 +162,7 @@ try {
     $ErrorActionPreference = 'Continue'
     & '.\gradlew.bat' runClient @extra --console=plain -I $init 2>&1 |
         Tee-Object -FilePath (Join-Path $run 'gradle-run.log') |
-        Select-String 'JUMP_PASS|MOVEMENT_PASS|SHADER_PASS|SHIFT_FRAME|SHIFT_PASS|COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|TELEPORT_CLIENT_PASS|FLOWERS_FX_PASS|MIKHEIT_STAFF_PASS|JUDRADJIM_STAFF_PASS|VOLLZANBEL_STAFF_PASS|DETOX_STAFF_PASS|SORGANEIL_STAFF_PASS|REELSEIDEN_STAFF_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
+        Select-String 'JUMP_PASS|MOVEMENT_PASS|SHADER_PASS|SHIFT_FRAME|SHIFT_PASS|COMPANION_WORK_PASS|WALK_RANGE|CLIENT_AUTO_CONFIRM|CLIENT_PROBE|CLIENT_PREVIEW_PASS|CLIENT_PASS|CLIENT_FAIL|SCROLLS_PASS|TELEPORT_CLIENT_PASS|FLOWERS_FX_PASS|MIKHEIT_STAFF_PASS|JUDRADJIM_STAFF_PASS|VOLLZANBEL_STAFF_PASS|DETOX_STAFF_PASS|DIAGNOSIS_STAFF_PASS|SORGANEIL_STAFF_PASS|REELSEIDEN_STAFF_PASS|ELF_\w+_PASS|Companion Fresh|Honeycomb ward|error:|^Caused by:|^FAILURE:|^BUILD |^\* What went wrong:|^> (?!Task)|^Execution failed|^Could not|^Exception in thread|/FATAL|[Mm]ixin apply failed'
     $result = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
@@ -172,7 +175,7 @@ if ($Benchmark) {
 } elseif ($PreviewOnly) {
     $marker = 'CLIENT_PREVIEW_PASS:'
 } else {
-    $marker = ']: CLIENT_PASS:'
+    $marker = if ($SpellsOnly) { 'SPELLS_CLIENT_PASS:' } else { ']: CLIENT_PASS:' }
 }
 if ($result -ne 0 -or !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch $marker -Quiet)) {
     throw "Client probe did not pass. See $run\gradle-run.log"
@@ -190,7 +193,7 @@ if ($MovementOnly) {
     Write-Output "Movement frames: $run\screenshots"
     return
 }
-if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'Honeycomb ward:' -Quiet)) {
+if (!$PreviewOnly -and !$SpellsOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'Honeycomb ward:' -Quiet)) {
     throw 'The new ward renderer did not run.'
 }
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'SORGANEIL_STAFF_PASS:' -Quiet)) {
@@ -208,17 +211,20 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'DETOX_STAFF_PASS:' -Quiet)) {
     throw 'The Detoxification staff cast, mint aura or radius check did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'DIAGNOSIS_STAFF_PASS:' -Quiet)) {
+    throw 'The Diagnosis staff reading, label or orb check did not run.'
+}
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'MIKHEIT_STAFF_PASS:' -Quiet)) {
     throw 'The Mikheit staff cast or seal visual check did not run.'
 }
-if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'FLOWERS_FX_PASS:' -Quiet)) {
+if (!$PreviewOnly -and !$SpellsOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'FLOWERS_FX_PASS:' -Quiet)) {
     throw 'The flower field wave and petal visual check did not run.'
 }
-if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'TELEPORT_CLIENT_PASS:' -Quiet)) {
+if (!$PreviewOnly -and !$SpellsOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'TELEPORT_CLIENT_PASS:' -Quiet)) {
     throw 'The teleport seal visual check did not run.'
 }
 Write-Output "Client frames: $run\screenshots"
-if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest and rescue verification' }
+if (!$SpellsOnly -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest and rescue verification' }
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'MIMIC_PASS:' -Quiet)) { throw 'Missing mimic, player escape and creative tab verification' }
 if ($PreviewOnly -and !(Test-Path -LiteralPath (Join-Path $run 'screenshots\stand.png'))) { throw 'Missing Minecraft stand render.' }
 if ($FreshPlayer -and !(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'Companion Fresh Player Port: active' -Quiet)) { throw 'Missing companion Fresh layer' }

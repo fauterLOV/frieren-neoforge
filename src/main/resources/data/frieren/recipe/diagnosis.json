@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:glass_bottle" },
+    { "item": "minecraft:glowstone_dust" }
+  ],
+  "result": {
+    "id": "frieren:diagnosis",
+    "count": 1
+  }
+}

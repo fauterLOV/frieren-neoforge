@@ -2,12 +2,15 @@ param(
     [switch]$WithIntegrations,
     [switch]$AiAudit,
     [switch]$Seasons,
+    [switch]$SpellsOnly,
     [string]$Minecraft = "$env:APPDATA\.minecraft",
     [string]$EulaFile = (Join-Path $PSScriptRoot '..\run\eula.txt'),
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
 if ($AiAudit -and !$WithIntegrations) { throw 'Use -AiAudit with -WithIntegrations.' }
+if ($SpellsOnly -and !$WithIntegrations) { throw 'Use -SpellsOnly with -WithIntegrations.' }
+$spellsFlag = $SpellsOnly.IsPresent.ToString().ToLowerInvariant()
 if ($Seasons -and !$WithIntegrations) { throw 'Use -Seasons with -WithIntegrations.' }
 $seasonCommands = ''
 $auditFlag = $AiAudit.IsPresent.ToString().ToLowerInvariant()
@@ -62,6 +65,7 @@ allprojects {
         }
         neoForge.runs.named('server') {
             systemProperty 'frieren.aiAudit', '$auditFlag'
+            systemProperty 'frieren.spellsOnly', '$spellsFlag'
             gameDirectory.set(file('$runGradle'))
         }
         tasks.matching { it.name == 'runServer' }.configureEach {
@@ -127,20 +131,20 @@ if ($Seasons) {
     Write-Output 'SEASONS PASS: winter -> spring -> summer -> autumn -> winter'
 }
 if ($AiAudit -and $log -notmatch 'AI_AUDIT: complete') { throw "Incomplete AI probe; see $output" }
-if ($WithIntegrations -and $log -notmatch 'SUITCASE_PASS:') { throw "Suitcase verification failed; see $output" }
+if ($WithIntegrations -and !$SpellsOnly -and $log -notmatch 'SUITCASE_PASS:') { throw "Suitcase verification failed; see $output" }
 if ($WithIntegrations -and $log -notmatch 'irons_spellbooks') {
     throw "Optional mods were not loaded; see $output"
 }
-if ($WithIntegrations -and $log -notmatch 'STAFF_RUNTIME_PASS:') {
+if ($WithIntegrations -and !$SpellsOnly -and $log -notmatch 'STAFF_RUNTIME_PASS:') {
     throw "Staff runtime checks did not pass; see $output"
 }
-if ($WithIntegrations -and $log -notmatch 'FLIGHT_RUNTIME_PASS:') {
+if ($WithIntegrations -and !$SpellsOnly -and $log -notmatch 'FLIGHT_RUNTIME_PASS:') {
     throw "Flight scroll/mana runtime checks did not pass; see $output"
 }
-if ($WithIntegrations -and $log -notmatch 'DEFENSE_RUNTIME_PASS:') {
+if ($WithIntegrations -and !$SpellsOnly -and $log -notmatch 'DEFENSE_RUNTIME_PASS:') {
     throw "Defense runtime checks did not pass; see $output"
 }
-if ($WithIntegrations -and $log -notmatch 'TELEPORT_RUNTIME_PASS:') {
+if ($WithIntegrations -and !$SpellsOnly -and $log -notmatch 'TELEPORT_RUNTIME_PASS:') {
     throw "Staff teleport checks did not pass; see $output"
 }
 if ($WithIntegrations -and $log -notmatch 'MIKHEIT_PASS:') {
@@ -161,7 +165,13 @@ if ($WithIntegrations -and $log -notmatch 'VOLLZANBEL_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'DETOX_PASS:') {
     throw "Detoxification checks did not pass; see $output"
 }
-if ($WithIntegrations -and ($log -notmatch 'MOB_AIM_PASS: [1-9]\d* cases' -or $log -notmatch 'MOB_CAST_PASS: [1-9]\d* stationary')) {
+if ($WithIntegrations -and $log -notmatch 'DIAGNOSIS_PASS:') {
+    throw "Diagnosis checks did not pass; see $output"
+}
+if ($SpellsOnly -and $log -notmatch 'SPELLS_SERVER_PASS:') {
+    throw "Spells-only run did not reach SPELLS_SERVER_PASS; see $output"
+}
+if ($WithIntegrations -and !$SpellsOnly -and ($log -notmatch 'MOB_AIM_PASS: [1-9]\d* cases' -or $log -notmatch 'MOB_CAST_PASS: [1-9]\d* stationary')) {
     throw "Aim or cast matrix failed; see $output"
 }
 Write-Output "SERVER PASS: $mode; registered commands, loaded fresh world, summoned Frieren, clean shutdown."

@@ -15,13 +15,12 @@ inside the installed jar (never copied as-is):
     ``blood_slash/slash.png`` with a white-to-pink gradient.
   * vollzanbel_tongue.png - Iron's 4-frame ``flame.png`` recoloured into the
     anime hellfire palette (crimson body, near-black indigo heart, pale
-    pink-lavender rims) and smoothly upscaled 4x to 64x128 frames so the
-    sprite is not a wall of giant pixels in world space.
+    pink-lavender rims) at its native 16x32 frame size (64x32 sheet), no
+    blurring upscale - crisp pixels like Iron's own effects.
   * vollzanbel_puff.png - Iron's ``fireball/fire_4.png``..``fire_7.png``
-    clusters (4 frames of 96x48, side by side) recoloured in the same palette
-    (dark-heart frames 0/2, crimson frames 1/3) and smoothly upscaled 2x so
-    the sprite stays soft in world space instead of giant pixels. No new
-    artwork is drawn - only Iron's pixels are rearranged, reshaped and tinted.
+    clusters (4 frames of 48x24, side by side) recoloured in the same palette
+    (dark-heart frames 0/2, crimson frames 1/3), native resolution. No new
+    artwork is drawn - only Iron's pixels are rearranged and tinted.
   * vollzanbel_streak.png - a white-pink slash strip: soft ribbon falloff
     across U and the broken droplet profile sampled from ``fire_riptide.png``
     along V.
@@ -34,6 +33,11 @@ inside the installed jar (never copied as-is):
     ``ray/ribbon_glow.png`` falloff profile (the soft sphere around Sein's
     praying hands).
   * detox_ring.png - a mint-jade ground ring strip with the same glow falloff.
+  * diagnosis_swirl.png - Iron's animated ``acid_orb/swirl_0.png``..``swirl_10.png``
+    (11 frames of 16x16, native resolution) recoloured to the lime-green
+    diagnostic orb of the episode 17 scene.
+  * diagnosis_glow.png - a radial lime-green halo built from the
+    ``ray/ribbon_glow.png`` falloff profile behind that orb.
 
 Usage:
     python tools/spell_textures.py [--irons <irons_spellbooks.jar>] [--out <dir>]
@@ -323,38 +327,22 @@ def recolor_flame(img, style):
     return out
 
 
-def smooth_scale(img, size, resample=Image.LANCZOS):
-    """Resizes RGBA through premultiplied alpha so soft edges get no dark fringe."""
-    return img.convert("RGBa").resize(size, resample).convert("RGBA")
-
-
-def rotate_rgba(img, angle):
-    """Rotates around the centre through premultiplied alpha, keeping a tight box."""
-    return img.convert("RGBa").rotate(angle, resample=Image.BICUBIC, expand=True).convert("RGBA")
-
-
-def make_vollzanbel_tongue(flame, styles=("crimson", "dark", "indigo", "dark"), scale=4):
-    """Iron's flame.png frames recoloured and smoothly upscaled to 64x128 each."""
+def make_vollzanbel_tongue(flame, styles=("crimson", "dark", "indigo", "dark")):
+    """Iron's flame.png frames recoloured at their native 16x32 size (64x32 sheet)."""
     fw, fh = 16, 32
-    out = Image.new("RGBA", (fw * scale * len(styles), fh * scale), (0, 0, 0, 0))
+    out = Image.new("RGBA", (fw * len(styles), fh), (0, 0, 0, 0))
     for k, style in enumerate(styles):
         frame = flame.crop((k * fw, 0, (k + 1) * fw, fh))
-        big = smooth_scale(frame, (fw * scale, fh * scale))
-        out.paste(recolor_flame(big, style), (k * fw * scale, 0))
+        out.paste(recolor_flame(frame, style), (k * fw, 0))
     return out
 
 
-def make_vollzanbel_puff(fires, styles=("dark", "crimson", "indigo", "crimson"), size=96):
-    """Iron's fire_4..7 clusters recoloured and smoothly upscaled 2x to 96x48 frames.
-
-    The sprite layout stays Iron's: each frame is one fireball cluster. The
-    upscale is done through premultiplied alpha (LANCZOS) so the edges stay
-    soft when a billboard is several blocks wide."""
-    out = Image.new("RGBA", (size * len(styles), size // 2), (0, 0, 0, 0))
+def make_vollzanbel_puff(fires, styles=("dark", "crimson", "indigo", "crimson")):
+    """Iron's fire_4..7 clusters recoloured at their native 48x24 size (192x24 sheet)."""
+    w, h = fires[0].size
+    out = Image.new("RGBA", (w * len(fires), h), (0, 0, 0, 0))
     for k, (fire, style) in enumerate(zip(fires, styles)):
-        w, h = fire.size
-        big = smooth_scale(fire, (size, int(round(size * h / w))))
-        out.paste(recolor_flame(big, style), (k * size, 0))
+        out.paste(recolor_flame(fire, style), (k * w, 0))
     return out
 
 
@@ -469,6 +457,46 @@ def make_detox_ring(profile, width=128, height=8):
     return img
 
 
+# Lime-green diagnostic orb of the illness-identification scene (episode 17).
+DIAGNOSIS_STOPS = [(0.0, (36, 128, 52)), (0.35, (98, 206, 74)), (0.62, (176, 244, 104)),
+                   (0.85, (224, 255, 178)), (1.0, (244, 255, 224))]
+
+
+def make_diagnosis_swirl(swirls):
+    """Iron's animated acid swirl frames (native 16x16 each) recoloured lime-green."""
+    w, h = swirls[0].size
+    out = Image.new("RGBA", (w * len(swirls), h), (0, 0, 0, 0))
+    for k, swirl in enumerate(swirls):
+        src = swirl.load()
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = src[x, y]
+                if a <= 0:
+                    continue
+                lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+                col = sample_stops(DIAGNOSIS_STOPS, lum)
+                out.putpixel((k * w + x, y), (*col, a))
+    return out
+
+
+def make_diagnosis_glow(profile, size=64):
+    """Radial lime-green halo from the ribbon_glow falloff (soft light, as in the frame)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = sample_profile(profile, r)
+            if a <= 0.004:
+                continue
+            col = mix((88, 196, 70), (170, 240, 100), min(1.0, a * 1.7))
+            col = mix(col, (240, 255, 208), max(0.0, (a - 0.55) / 0.45))
+            px[i, j] = (*col, int(round(255 * min(1.0, a * 1.15))))
+    return img
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -482,6 +510,7 @@ def main():
         fires = [load_iron(archive, f"fireball/fire_{k}.png") for k in (4, 5, 6, 7)]
         riptide = load_iron(archive, "fire_riptide.png")
         acid_swirl = load_iron(archive, "acid_orb/acid_orb.png")
+        swirls = [load_iron(archive, f"acid_orb/swirl_{k}.png") for k in range(11)]
     profile = glow_profile(ribbon)
     outputs = {
         "teleport_seal.png": make_seal(64, profile, "teleport"),
@@ -496,6 +525,8 @@ def main():
         "detox_aura.png": make_detox_aura(acid_swirl, profile),
         "detox_glow.png": make_detox_glow(profile),
         "detox_ring.png": make_detox_ring(profile),
+        "diagnosis_swirl.png": make_diagnosis_swirl(swirls),
+        "diagnosis_glow.png": make_diagnosis_glow(profile),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)

@@ -108,6 +108,8 @@ public final class StaffClientSmoke {
     private static final boolean MOVEMENT_ONLY = Boolean.getBoolean("frieren.movementOnly");
     private static final boolean AIM_ONLY = Boolean.getBoolean("frieren.aimOnly");
     private static final boolean BENCH = Boolean.getBoolean("frieren.benchmark");
+    /** -Dfrieren.spellsOnly=true skips poses, flight, suitcase and movement and runs only the spell probes. */
+    private static final boolean SPELLS_ONLY = Boolean.getBoolean("frieren.spellsOnly");
     private static final long WINDOW = 12_000_000_000L;
     private static final long[] frames = new long[100000];
     private static long benchStart, previousFrame;
@@ -164,6 +166,7 @@ public final class StaffClientSmoke {
     private static volatile long reelseidenBlockA;
     private static volatile long reelseidenBlockB;
     private static volatile String reelseidenInfo = "";
+    private static boolean reelseidenSlicedSeen;
     private static int reelseidenSlashesBefore;
     private static int reelseidenHalvesBefore;
     private static int reelseidenFragmentsBefore;
@@ -192,6 +195,13 @@ public final class StaffClientSmoke {
     private static int detoxAurasBefore;
     private static int detoxRingsBefore;
     private static int detoxSparksBefore;
+    private static int diagnosisStage;
+    private static int diagnosisWait;
+    private static volatile int diagnosisMob = -1;
+    private static volatile boolean diagnosisLabeled;
+    private static volatile String diagnosisInfo = "";
+    private static int diagnosisOrbsBefore;
+    private static int diagnosisGlowsBefore;
     private static int mikheitStage;
     private static int mikheitWait;
     private static int mikheitSealsBefore;
@@ -913,6 +923,12 @@ public final class StaffClientSmoke {
                 throw new AssertionError("wrong test world");
             }
             if (serverFailure != null) throw new AssertionError(serverFailure);
+            if (SPELLS_ONLY && stage == 0 && ready == -1) {
+                // Jump straight to the spell-probe phase (phase 14): creative mode, staff probes, scrolls.
+                stage = VIEWS.length + 14;
+                ready = stage;
+                age = 0;
+            }
             if (stage==0 && !BENCH && mc.getWindow().getWidth()<100) {
                 org.lwjgl.glfw.GLFW.glfwRestoreWindow(mc.getWindow().getWindow());
                 return;
@@ -1236,6 +1252,10 @@ public final class StaffClientSmoke {
                         detoxStaffProbe(mc);
                         return;
                     }
+                    if (diagnosisStage < 6) {
+                        diagnosisStaffProbe(mc);
+                        return;
+                    }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
                         return;
@@ -1434,6 +1454,7 @@ public final class StaffClientSmoke {
                 flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
                 var at = spot.add(flat.x * 4.6, 0, flat.z * 4.6);
                 reelseidenSlashesBefore = com.mak.frieren.client.ReelseidenVisuals.slashesDrawn;
+                reelseidenSlicedSeen = false;
                 reelseidenHalvesBefore = com.mak.frieren.client.ReelseidenSlices.halvesDrawn;
                 reelseidenFragmentsBefore = com.mak.frieren.client.ReelseidenSlices.fragmentsDrawn;
                 server.execute(() -> {
@@ -1508,6 +1529,9 @@ public final class StaffClientSmoke {
                 reelseidenWait = 0;
             }
             case 5 -> {
+                // The slice marker disappears once the corpse is removed or the halves finish,
+                // so remember whether it was seen on any tick of the wait.
+                if (com.mak.frieren.client.ReelseidenSlices.isSliced(reelseidenMobId)) reelseidenSlicedSeen = true;
                 if (++reelseidenWait < 8) {
                     // Capture the cut mid-flight for visual review.
                     if (reelseidenWait == 6) extraFrame = "reelseiden-cut";
@@ -1516,7 +1540,7 @@ public final class StaffClientSmoke {
                 int drawn = com.mak.frieren.client.ReelseidenVisuals.slashesDrawn - reelseidenSlashesBefore;
                 int halves = com.mak.frieren.client.ReelseidenSlices.halvesDrawn - reelseidenHalvesBefore;
                 int fragments = com.mak.frieren.client.ReelseidenSlices.fragmentsDrawn - reelseidenFragmentsBefore;
-                boolean sliced = com.mak.frieren.client.ReelseidenSlices.isSliced(reelseidenMobId);
+                boolean sliced = reelseidenSlicedSeen || com.mak.frieren.client.ReelseidenSlices.isSliced(reelseidenMobId);
                 boolean fx = drawn > 0;
                 FrierenMod.LOG.info("REELSEIDEN_STAFF_PASS: staff slot cast killed={} health={} sliced={} halves={} fragments={} blocksCut={} fx={} slashes={} embers={} {}",
                         reelseidenHit, reelseidenHealth, sliced, halves, fragments, reelseidenBlocksCut, fx, drawn,
@@ -1819,6 +1843,107 @@ public final class StaffClientSmoke {
         }
     }
 
+    /**
+     * Real client input path for the Diagnosis staff slot: the server selects the
+     * slot, hands the real player a staff and puts a poisoned, weakened creeper
+     * four blocks ahead. The client aims at it, calls the same useItem() the
+     * right-click calls, and the test waits for the label above the patient and
+     * the lime-green orb pass.
+     */
+    private static void diagnosisStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (diagnosisStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 4.0, 0, flat.z * 4.0);
+                diagnosisOrbsBefore = com.mak.frieren.client.DiagnosisVisuals.orbsDrawn;
+                diagnosisGlowsBefore = com.mak.frieren.client.DiagnosisVisuals.glowsDrawn;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.DIAGNOSIS.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        var mob = net.minecraft.world.entity.EntityType.CREEPER.create(level);
+                        mob.setPos(at.x, spot.y, at.z);
+                        mob.setNoAi(true);
+                        mob.setNoGravity(true); // stays on the aim line even on uneven spawn terrain
+                        level.addFreshEntity(mob);
+                        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.POISON, 400, 1));
+                        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.WEAKNESS, 600, 0));
+                        diagnosisMob = mob.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                diagnosisStage = 1;
+            }
+            case 1 -> diagnosisStage = 2; // hand and slot reach the client
+            case 2 -> {
+                if (mc.level.getEntity(diagnosisMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                diagnosisStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                diagnosisStage = 4;
+            }
+            case 4 -> {
+                if (++diagnosisWait < 4) return; // let the use packet reach the server
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = level.getEntity(diagnosisMob);
+                        if (mob instanceof net.minecraft.world.entity.LivingEntity le) {
+                            int labels = level.getEntitiesOfClass(net.minecraft.world.entity.Display.TextDisplay.class,
+                                    le.getBoundingBox().inflate(3.0D),
+                                    e -> e.getTags().contains(com.mak.frieren.item.Mikheit.LABEL_TAG)).size();
+                            diagnosisLabeled = labels > 0;
+                            diagnosisInfo = "mob=" + le.getType().toShortString()
+                                    + " labels=" + labels
+                                    + " ill=" + le.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                                    + " weakness=" + le.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)
+                                    + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                        }
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                diagnosisStage = 5;
+                diagnosisWait = 0;
+            }
+            case 5 -> {
+                if (++diagnosisWait < 14) {
+                    if (diagnosisWait == 4) extraFrame = "diagnosis-orb";
+                    return;
+                }
+                int orbs = com.mak.frieren.client.DiagnosisVisuals.orbsDrawn - diagnosisOrbsBefore;
+                int glows = com.mak.frieren.client.DiagnosisVisuals.glowsDrawn - diagnosisGlowsBefore;
+                boolean fx = orbs > 0 && glows > 0 && com.mak.frieren.client.DiagnosisVisuals.lastIll;
+                FrierenMod.LOG.info("DIAGNOSIS_STAFF_PASS: staff slot reading labeled={} fx={} orbs={} glows={} lastIll={} {}",
+                        diagnosisLabeled, fx, orbs, glows, com.mak.frieren.client.DiagnosisVisuals.lastIll, diagnosisInfo);
+                if (!diagnosisLabeled) throw new AssertionError("diagnosis label did not appear above the patient: " + diagnosisInfo);
+                if (!fx) throw new AssertionError("Diagnosis orb was not drawn as an illness reading: " + diagnosisInfo);
+                diagnosisStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     /** A zombie with 60 health so the level V torrent (20 damage) leaves a readable health value. */
     private static net.minecraft.world.entity.monster.Zombie toughZombie(net.minecraft.server.level.ServerLevel level, Vec3 at, double y) {
         var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
@@ -1973,6 +2098,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.DETOX.get())) {
                 if (!sprite.toString().equals("frieren:item/detox"))
                     throw new AssertionError("detox icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.DIAGNOSIS.get())) {
+                if (!sprite.toString().equals("frieren:item/diagnosis"))
+                    throw new AssertionError("diagnosis icon not baked: " + sprite);
                 own++;
                 continue;
             }
@@ -2148,6 +2279,12 @@ public final class StaffClientSmoke {
                 return;
             }
             if (stage == VIEWS.length + 15) {
+                if (SPELLS_ONLY) {
+                    finished = true;
+                    FrierenMod.LOG.info("SPELLS_CLIENT_PASS: {} frames, {} shots, spell probes only", captured, shots);
+                    mc.stop();
+                    return;
+                }
                 if (groundViews != 5 || flightViews != 5) throw new AssertionError("direction coverage " + groundViews + "/" + flightViews);
                 if (contactFrames != 6) throw new AssertionError("contact checks incomplete");
                 verifyMovement();

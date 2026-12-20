@@ -42,8 +42,13 @@ public final class StaffServerSmoke {
                         "expected stock Frieren Spells 1.11.7 levels after sync: " + id + " max=" + spell.getMaxLevel());
             }
             int previous = checks;
-            verifySuitcase(event);
-            FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, shift-use pickup, save, drop and reopen",checks-previous);
+            // -Dfrieren.spellsOnly=true checks only the spells (all Frieren spell tests),
+            // skipping the suitcase, outfit, flight, staff pipeline, defense, teleport and AI suites.
+            boolean spellsOnly = Boolean.getBoolean("frieren.spellsOnly");
+            if (!spellsOnly) {
+                verifySuitcase(event);
+                FrierenMod.LOG.info("SUITCASE_PASS: {} checks; 40 slots, shift click, nesting, placement, shift-use pickup, save, drop and reopen",checks-previous);
+            }
             verifyFlowers(event);
             verifyFlowerItem(event);
             verifyMikheit(event);
@@ -52,6 +57,11 @@ public final class StaffServerSmoke {
             verifyJudradjim(event);
             verifyVollzanbel(event);
             verifyDetox(event);
+            verifyDiagnosis(event);
+            if (spellsOnly) {
+                FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
+                return;
+            }
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -536,8 +546,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 13,
-                    "old config migrates to 13 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 14,
+                    "old config migrates to 14 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -1404,6 +1414,186 @@ public final class StaffServerSmoke {
             throw failure;
         } finally {
             for (var e : spawned) e.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    private static void verifyDiagnosis(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(92);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var poison = net.minecraft.world.effect.MobEffects.POISON;
+        var weakness = net.minecraft.world.effect.MobEffects.WEAKNESS;
+        var regen = net.minecraft.world.effect.MobEffects.REGENERATION;
+        try {
+            var stack = new ItemStack(FrierenItems.DIAGNOSIS.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.diagnosis"), "diagnosis item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.UNCOMMON, "diagnosis rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.DIAGNOSIS.equals(s.id())), "diagnosis staff slot");
+            check(com.mak.frieren.item.Diagnosis.MANA == 15F && com.mak.frieren.item.Diagnosis.COOLDOWN_TICKS == 60
+                    && com.mak.frieren.item.Diagnosis.RANGE == 12.0D && com.mak.frieren.item.Diagnosis.LABEL_TICKS == 100
+                    && com.mak.frieren.item.Diagnosis.FX_TICKS == 26, "diagnosis constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "diagnosis")).isPresent(),
+                    "diagnosis recipe registered");
+
+            for (int dx = -4; dx <= 12; dx++) for (int dz = -16; dz <= 4; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 3; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. reads illnesses and effects of the creature in sight, changes nothing on it
+            var patient = probe(world, "diag-patient"); casters.add(patient);
+            place(patient, casterSpot.add(0, 0, -4), null);
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 400, 1));
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 1200, 0));
+            patient.addEffect(new net.minecraft.world.effect.MobEffectInstance(regen, 200, 0));
+            var c1 = probe(world, "diag-c1"); casters.add(c1);
+            place(c1, casterSpot, casterSpot.add(0, 0, -4));
+            int before1 = mikheitLabels(world).size();
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 85F) < 0.001F, "diagnosis spends 15 mana, left " + c1Magic.getMana());
+            var labels1 = mikheitLabels(world);
+            check(labels1.size() == before1 + 1, "one diagnosis label appears above the patient");
+            var label1 = labels1.get(labels1.size() - 1);
+            check(label1.distanceToSqr(patient.position()) < 9.0, "label sits above the patient");
+            check(labelText(label1).contains("frieren.diagnosis.label.ill"), "label carries the illness verdict: " + labelText(label1));
+            check(labelText(label1).contains("frieren.diagnosis.label.health"), "label carries the health line");
+            var report = com.mak.frieren.item.Diagnosis.diagnose(patient);
+            check(!report.healthy() && report.illnesses().size() == 2 && report.effects().size() == 1,
+                    "report: 2 illnesses, 1 effect, got " + report.illnesses().size() + "/" + report.effects().size());
+            check(report.illnesses().get(0).getAmplifier() == 1 && report.illnesses().get(0).getEffect().is(poison),
+                    "worst illness listed first: Poison II");
+            check(report.health() == patient.getHealth() && report.maxHealth() == patient.getMaxHealth(), "report carries health");
+            check(com.mak.frieren.item.Diagnosis.shortNames(report.illnesses()).contains("II"), "short names carry the amplifier");
+            check(com.mak.frieren.item.Diagnosis.detailed(report.illnesses()).contains("0:20"),
+                    "detailed list carries remaining time: " + com.mak.frieren.item.Diagnosis.detailed(report.illnesses()));
+            check(com.mak.frieren.item.Diagnosis.chatText(report).getString().contains(patient.getName().getString()),
+                    "chat text names the patient");
+            check(patient.hasEffect(poison) && patient.hasEffect(weakness) && patient.hasEffect(regen),
+                    "diagnosis changes nothing on the target");
+            stack.use(world, c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 85F && mikheitLabels(world).size() == labels1.size(),
+                    "cooldown refuses a second reading for free");
+            c1.discard(); patient.discard();
+
+            // --- 2. a healthy creature reads as healthy
+            var healthy = probe(world, "diag-healthy"); casters.add(healthy);
+            place(healthy, casterSpot.add(0, 0, -4), null);
+            var c2 = probe(world, "diag-c2"); casters.add(c2);
+            place(c2, casterSpot, casterSpot.add(0, 0, -4));
+            var c2Magic = MagicData.getPlayerMagicData(c2);
+            c2Magic.setMana(100F);
+            int before2 = mikheitLabels(world).size();
+            com.mak.frieren.item.Diagnosis.cast(c2, InteractionHand.MAIN_HAND);
+            var labels2 = mikheitLabels(world);
+            check(labels2.size() == before2 + 1
+                    && labelText(labels2.get(labels2.size() - 1)).contains("frieren.diagnosis.label.healthy"),
+                    "healthy target gets the healthy verdict: " + labelText(labels2.get(labels2.size() - 1)));
+            var r2 = com.mak.frieren.item.Diagnosis.diagnose(healthy);
+            check(r2.healthy() && r2.illnesses().isEmpty() && r2.effects().isEmpty(), "healthy report has no illnesses or effects");
+            check(com.mak.frieren.item.Diagnosis.chatText(r2).getString().contains(healthy.getName().getString()),
+                    "healthy chat text names the target");
+            c2.discard(); healthy.discard();
+
+            // --- 3. nobody in sight: the caster reads themselves
+            var c3 = probe(world, "diag-c3"); casters.add(c3);
+            place(c3, casterSpot, null);
+            aimHorizontal(c3);
+            c3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c3Magic = MagicData.getPlayerMagicData(c3);
+            c3Magic.setMana(100F);
+            int before3 = mikheitLabels(world).size();
+            com.mak.frieren.item.Diagnosis.cast(c3, InteractionHand.MAIN_HAND);
+            var labels3 = mikheitLabels(world);
+            check(labels3.size() == before3 + 1, "self reading adds one label");
+            var label3 = labels3.get(labels3.size() - 1);
+            check(label3.distanceToSqr(c3.position()) < 9.0, "self label sits above the caster");
+            check(labelText(label3).contains("frieren.diagnosis.label.ill"), "self reading reports the illness");
+            check(c3.hasEffect(poison) && Math.abs(c3Magic.getMana() - 85F) < 0.001F,
+                    "self reading costs 15 mana and does not cure");
+            c3.discard();
+
+            // --- 4. a wall or distance hides the patient: the caster reads themselves instead
+            var hidden = probe(world, "diag-hidden"); casters.add(hidden);
+            place(hidden, casterSpot.add(0, 0, -4), null);
+            hidden.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            var c4 = probe(world, "diag-c4"); casters.add(c4);
+            place(c4, casterSpot, casterSpot.add(0, 0, -4));
+            MagicData.getPlayerMagicData(c4).setMana(100F);
+            check(com.mak.frieren.item.Diagnosis.lookedAt(c4, world) == null, "a wall hides the patient from the gaze");
+            com.mak.frieren.item.Diagnosis.cast(c4, InteractionHand.MAIN_HAND);
+            var labels4 = mikheitLabels(world);
+            check(labelText(labels4.get(labels4.size() - 1)).contains("frieren.diagnosis.label.healthy")
+                    && labels4.get(labels4.size() - 1).distanceToSqr(c4.position()) < 9.0,
+                    "the caster reads themselves when the patient is behind a wall");
+            for (var b : wall) world.removeBlock(b, false);
+            c4.discard(); hidden.discard();
+            var far = probe(world, "diag-far"); casters.add(far);
+            place(far, casterSpot.add(0, 0, -14), null);
+            far.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
+            var c5 = probe(world, "diag-c5"); casters.add(c5);
+            place(c5, casterSpot, casterSpot.add(0, 0, -14));
+            check(com.mak.frieren.item.Diagnosis.lookedAt(c5, world) == null, "a patient 14 blocks away is beyond the 12-block range");
+            com.mak.frieren.item.Diagnosis.cast(c5, InteractionHand.MAIN_HAND);
+            var labels5 = mikheitLabels(world);
+            check(labelText(labels5.get(labels5.size() - 1)).contains("frieren.diagnosis.label.healthy"),
+                    "out-of-range patient is not read");
+            c5.discard(); far.discard();
+
+            // --- 5. the staff slot reads without any scroll in hand
+            var patient6 = probe(world, "diag-p6"); casters.add(patient6);
+            place(patient6, casterSpot.add(0, 0, -4), null);
+            patient6.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 200, 0));
+            var c6 = probe(world, "diag-c6"); casters.add(c6);
+            place(c6, casterSpot, casterSpot.add(0, 0, -4));
+            c6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int slot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.DIAGNOSIS.equals(slots.get(i).id())) slot = i;
+            check(slot >= 0, "diagnosis slot in the staff list: " + slots);
+            try {
+                check(java.nio.file.Files.readString(StaffSpellConfig.path()).contains("frieren:diagnosis"),
+                        "migrated staff list on disk contains diagnosis");
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var cmdSource = server.createCommandSourceStack().withEntity(c6).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff diagnosis");
+            check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.DIAGNOSIS.equals(StaffSpellConfig.current(c6).id()),
+                    "current staff slot is diagnosis after the command: " + StaffSpellConfig.current(c6));
+            var c6Magic = MagicData.getPlayerMagicData(c6);
+            c6Magic.setMana(100F);
+            int before6 = mikheitLabels(world).size();
+            c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
+            c6.stopUsingItem();
+            check(Math.abs(c6Magic.getMana() - 85F) < 0.001F, "staff cast spends 15 mana, left " + c6Magic.getMana());
+            check(mikheitLabels(world).size() == before6 + 1
+                    && labelText(mikheitLabels(world).get(before6)).contains("frieren.diagnosis.label.ill"),
+                    "staff right-click reads the patient in sight");
+            check(patient6.hasEffect(weakness), "staff reading changes nothing on the patient");
+            c6.discard(); patient6.discard();
+
+            FrierenMod.LOG.info("DIAGNOSIS_PASS: item, recipe, reads 2 illnesses + 1 effect with amplifier and time, target untouched, healthy verdict, self reading when nobody in sight, wall and 14-block distance fall back to self, cooldown, staff slot");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("DIAGNOSIS_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : mikheitLabels(world)) e.discard();
             for (var c : casters) c.discard();
             for (var b : floor) world.removeBlock(b, false);
         }
