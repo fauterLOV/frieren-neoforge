@@ -77,6 +77,9 @@ public final class FrierenItems {
     /** Sorganeil as a spell item: binds a creature whose whole body is in view. */
     public static final DeferredItem<SorganeilItem> SORGANEIL = ITEMS.register("sorganeil", SorganeilItem::new);
 
+    /** Reelseiden as a spell item: one razor cut along the line of sight. */
+    public static final DeferredItem<ReelseidenItem> REELSEIDEN = ITEMS.register("reelseiden", ReelseidenItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -105,6 +108,7 @@ public final class FrierenItems {
                         output.accept(FlowerFieldItem.of(3));
                         output.accept(MIKHEIT.get());
                         output.accept(SORGANEIL.get());
+                        output.accept(REELSEIDEN.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

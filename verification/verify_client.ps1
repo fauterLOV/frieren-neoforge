@@ -196,6 +196,9 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'SORGANEIL_STAFF_PASS:' -Quiet)) {
     throw 'The Sorganeil staff cast or mob visual check did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'REELSEIDEN_STAFF_PASS:' -Quiet)) {
+    throw 'The Reelseiden staff cast or cut visual check did not run.'
+}
 Write-Output "Client frames: $run\screenshots"
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'COMPANION_WORK_PASS:' -Quiet)) { throw 'Missing chest and rescue verification' }
 if (!(Select-String -LiteralPath "$run\logs\latest.log" -SimpleMatch 'MIMIC_PASS:' -Quiet)) { throw 'Missing mimic, player escape and creative tab verification' }

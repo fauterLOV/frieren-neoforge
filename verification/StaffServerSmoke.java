@@ -48,6 +48,7 @@ public final class StaffServerSmoke {
             verifyFlowerItem(event);
             verifyMikheit(event);
             verifySorganeil(event);
+            verifyReelseiden(event);
             verifyOutfitCommands(event);
             previous = checks;
             verifyFlight(event);
@@ -532,8 +533,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 9,
-                    "old config migrates to 9 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 10,
+                    "old config migrates to 10 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -592,6 +593,171 @@ public final class StaffServerSmoke {
             for (var c : casters) c.discard();
             for (var t : targets) t.discard();
         }
+    }
+
+    private static void verifyReelseiden(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(24);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var spawned = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var lineSpot = casterSpot.add(0, 0, -3.0);
+        try {
+            var stack = new ItemStack(FrierenItems.REELSEIDEN.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.reelseiden"), "reelseiden item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.RARE, "reelseiden rarity");
+            check(StaffSpellConfig.spells().stream().anyMatch(s -> StaffSpellConfig.REELSEIDEN.equals(s.id())), "reelseiden staff slot");
+            check(com.mak.frieren.item.Reelseiden.MANA == 40F && com.mak.frieren.item.Reelseiden.COOLDOWN_TICKS == 160
+                    && com.mak.frieren.item.Reelseiden.RANGE == 6.0D && com.mak.frieren.item.Reelseiden.DAMAGE == 12.0F
+                    && com.mak.frieren.item.Reelseiden.CUT_RADIUS == 0.35D, "reelseiden balance constants");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "reelseiden")).isPresent(),
+                    "reelseiden recipe registered");
+
+            for (int dx = -3; dx <= 8; dx++) for (int dz = -11; dz <= 4; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                world.removeBlock(at.above(), false);
+                world.removeBlock(at.above(2), false);
+            }
+
+            // --- 1. one cut: 12 magic damage, 40 mana, cooldown blocks a free second cut
+            var c1 = probe(world, "reel-c1"); casters.add(c1);
+            place(c1, casterSpot, null);
+            var z1 = zombie(world, lineSpot);
+            spawned.add(z1);
+            aimAt(c1, z1.getBoundingBox().getCenter());
+            var c1Magic = MagicData.getPlayerMagicData(c1);
+            c1Magic.setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(c1Magic.getMana() - 60F) < 0.001F, "cut spends 40 mana, left " + c1Magic.getMana());
+            check(Math.abs(z1.getHealth() - 8.0F) < 0.001F, "cut deals 12 magic damage, health " + z1.getHealth());
+            float afterCut = z1.getHealth();
+            com.mak.frieren.item.Reelseiden.cast(c1, InteractionHand.MAIN_HAND);
+            check(c1Magic.getMana() == 60F && z1.getHealth() == afterCut, "cooldown refuses a second cut for free");
+            c1.discard(); z1.discard();
+
+            // --- 2. the cut ignores armour: full iron gear does not reduce the 12 damage
+            var c2 = probe(world, "reel-c2"); casters.add(c2);
+            place(c2, casterSpot, null);
+            var armored = zombie(world, lineSpot);
+            spawned.add(armored);
+            armored.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            armored.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            armored.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+            armored.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(net.minecraft.world.item.Items.IRON_BOOTS));
+            armored.tick(); // equipment changes reach the armour attribute on the next tick
+            check(armored.getArmorValue() >= 15, "armoured zombie has iron armour: " + armored.getArmorValue());
+            aimAt(c2, armored.getBoundingBox().getCenter());
+            MagicData.getPlayerMagicData(c2).setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c2, InteractionHand.MAIN_HAND);
+            check(Math.abs(armored.getHealth() - 8.0F) < 0.001F, "iron armour does not reduce the cut: " + armored.getHealth());
+            c2.discard(); armored.discard();
+
+            // --- 3. every creature on the line is cut at once; off-line, behind and out of range are not
+            var c3 = probe(world, "reel-c3"); casters.add(c3);
+            place(c3, casterSpot, null);
+            var near = zombie(world, casterSpot.add(0, 0, -2.5)); spawned.add(near);
+            var far = zombie(world, casterSpot.add(0, 0, -4.5)); spawned.add(far);
+            var side = zombie(world, casterSpot.add(1.5, 0, -3.0)); spawned.add(side);
+            var behind = zombie(world, casterSpot.add(0, 0, 1.5)); spawned.add(behind);
+            var tooFar = zombie(world, casterSpot.add(0, 0, -7.5)); spawned.add(tooFar);
+            aimAt(c3, near.getBoundingBox().getCenter());
+            MagicData.getPlayerMagicData(c3).setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c3, InteractionHand.MAIN_HAND);
+            check(near.getHealth() == 8.0F && far.getHealth() == 8.0F,
+                    "both creatures on the line are cut: " + near.getHealth() + "/" + far.getHealth());
+            check(side.getHealth() == 20.0F && behind.getHealth() == 20.0F && tooFar.getHealth() == 20.0F,
+                    "off-line, behind and beyond 6 blocks are untouched: " + side.getHealth() + "/" + behind.getHealth() + "/" + tooFar.getHealth());
+            c3.discard(); near.discard(); far.discard(); side.discard(); behind.discard(); tooFar.discard();
+
+            // --- 4. cover does not stop the cut: a two-block stone wall is sliced through
+            var c4 = probe(world, "reel-c4"); casters.add(c4);
+            place(c4, casterSpot, null);
+            var hidden = zombie(world, lineSpot); spawned.add(hidden);
+            var wall = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) {
+                var b = base.offset(dx, dy, -1);
+                world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+                wall.add(b);
+            }
+            aimAt(c4, hidden.getBoundingBox().getCenter());
+            MagicData.getPlayerMagicData(c4).setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c4, InteractionHand.MAIN_HAND);
+            check(hidden.getHealth() == 8.0F, "cut passes through a stone wall: " + hidden.getHealth());
+            for (var b : wall) world.removeBlock(b, false);
+            c4.discard(); hidden.discard();
+
+            // --- 5. the caster's own companion is spared
+            var c5 = probe(world, "reel-c5"); casters.add(c5);
+            place(c5, casterSpot, null);
+            var mage = com.mak.frieren.entity.FrierenEntities.FRIEREN.get().create(world);
+            mage.setPos(lineSpot.x, lineSpot.y, lineSpot.z);
+            mage.setOwnerUuid(c5.getUUID());
+            mage.setNoAi(true);
+            check(world.addFreshEntity(mage), "companion placed on the line");
+            spawned.add(mage);
+            var behindMage = zombie(world, casterSpot.add(0, 0, -4.5)); spawned.add(behindMage);
+            aimAt(c5, mage.getBoundingBox().getCenter());
+            MagicData.getPlayerMagicData(c5).setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c5, InteractionHand.MAIN_HAND);
+            check(mage.getHealth() == mage.getMaxHealth(), "caster's companion is not cut: " + mage.getHealth());
+            check(behindMage.getHealth() == 8.0F, "the line goes on past the companion: " + behindMage.getHealth());
+            c5.discard(); mage.discard(); behindMage.discard();
+
+            // --- 6. no mana, no cut
+            var c6 = probe(world, "reel-c6"); casters.add(c6);
+            place(c6, casterSpot, null);
+            var poor = zombie(world, lineSpot); spawned.add(poor);
+            aimAt(c6, poor.getBoundingBox().getCenter());
+            var c6Magic = MagicData.getPlayerMagicData(c6);
+            c6Magic.setMana(10F);
+            com.mak.frieren.item.Reelseiden.cast(c6, InteractionHand.MAIN_HAND);
+            check(c6Magic.getMana() == 10F && poor.getHealth() == 20.0F, "not enough mana: no cut, no charge");
+            c6.discard(); poor.discard();
+
+            // --- 7. the staff slot casts Reelseiden without any scroll in hand
+            var c7 = probe(world, "reel-c7"); casters.add(c7);
+            place(c7, casterSpot, null);
+            var z7 = zombie(world, lineSpot); spawned.add(z7);
+            aimAt(c7, z7.getBoundingBox().getCenter());
+            c7.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var slots = StaffSpellConfig.spells();
+            int reelSlot = -1;
+            for (int i = 0; i < slots.size(); i++) if (StaffSpellConfig.REELSEIDEN.equals(slots.get(i).id())) reelSlot = i;
+            check(reelSlot >= 0, "reelseiden slot in the staff list: " + slots);
+            var cmdSource = server.createCommandSourceStack().withEntity(c7).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmdSource, "frieren staff reelseiden");
+            check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.REELSEIDEN.equals(StaffSpellConfig.current(c7).id()),
+                    "current staff slot is reelseiden after the command: " + StaffSpellConfig.current(c7));
+            var c7Magic = MagicData.getPlayerMagicData(c7);
+            c7Magic.setMana(100F);
+            c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
+            c7.stopUsingItem();
+            check(Math.abs(c7Magic.getMana() - 60F) < 0.001F, "staff cast spends 40 mana, left " + c7Magic.getMana());
+            check(z7.getHealth() == 8.0F, "staff right-click casts Reelseiden: " + z7.getHealth());
+            c7.discard(); z7.discard();
+
+            FrierenMod.LOG.info("REELSEIDEN_PASS: item, recipe, 12 magic damage through iron armour, multi-target line, wall pierce, companion spared, mana, cooldown, staff slot");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("REELSEIDEN_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var e : spawned) e.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    private static net.minecraft.world.entity.monster.Zombie zombie(net.minecraft.server.level.ServerLevel world, Vec3 at) {
+        var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+        z.setPos(at.x, at.y, at.z);
+        z.setNoAi(true);
+        world.addFreshEntity(z);
+        return z;
     }
 
     private static void aimAt(net.minecraft.server.level.ServerPlayer player, Vec3 target) {

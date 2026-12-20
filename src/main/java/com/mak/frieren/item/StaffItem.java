@@ -87,6 +87,8 @@ public class StaffItem extends SwordItem {
             Mikheit.cast(server, hand);
         } else if (StaffSpellConfig.SORGANEIL.equals(slot.id())) {
             Sorganeil.cast(server, hand);
+        } else if (StaffSpellConfig.REELSEIDEN.equals(slot.id())) {
+            Reelseiden.cast(server, hand);
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

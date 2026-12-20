@@ -140,6 +140,8 @@ public final class StaffClientSmoke {
     private static int shiftFrames;
     private static int jumpFrames, jumps, landings;
     private static boolean airborne;
+    /** Jumps counted before the current jump's key press, so a low frame rate cannot fake a miss. */
+    private static int jumpsBeforePress;
     private static float socketError;
     private static float standingEye, standingBody;
     private static int renderedAt = -1;
@@ -153,6 +155,13 @@ public final class StaffClientSmoke {
     private static volatile boolean sorganeilStaffBound;
     private static volatile int sorganeilMobId = -1;
     private static volatile String sorganeilStaffInfo = "";
+    private static int reelseidenStage;
+    private static int reelseidenWait;
+    private static volatile boolean reelseidenHit;
+    private static volatile float reelseidenHealth = -1F;
+    private static volatile int reelseidenMobId = -1;
+    private static volatile String reelseidenInfo = "";
+    private static int reelseidenSlashesBefore;
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -732,6 +741,7 @@ public final class StaffClientSmoke {
         int step = t % 26;
         mc.options.setCameraType(combined ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT);
         mc.options.keyShift.setDown(combined && step < 21);
+        if (step == 5) jumpsBeforePress = jumps;
         mc.options.keyJump.setDown(step == 6 || step == 7);
         if (step >= 4 && step <= 24)
             extraFrame = "jump-" + (stage == VIEWS.length ? "rest-" : "cast-") + (combined ? "shift-" : "solo-") + step;
@@ -754,7 +764,9 @@ public final class StaffClientSmoke {
             airborne = !airborne;
             if (airborne) ++jumps; else ++landings;
         }
-        if ((step == 4 || step == 24) && airborne || step == 12 && !airborne)
+        // At low frame rates a whole jump can finish between steps 7 and 12;
+        // the jump still happened as long as one was observed after the press.
+        if ((step == 4 || step == 24) && airborne || step == 12 && !airborne && jumps == jumpsBeforePress)
             throw new AssertionError("missed jump or landing " + name);
         ++jumpFrames;
     }
@@ -1152,6 +1164,10 @@ public final class StaffClientSmoke {
                         sorganeilStaffProbe(mc);
                         return;
                     }
+                    if (reelseidenStage < 6) {
+                        reelseidenStaffProbe(mc);
+                        return;
+                    }
                     scrolls(mc);
                     pending = "scrolls";
                 }
@@ -1327,6 +1343,97 @@ public final class StaffClientSmoke {
         }
     }
 
+    /**
+     * Real client input path for the Reelseiden staff slot: the server selects the
+     * slot and hands the real player a staff, the client aims at a zombie three
+     * blocks ahead and calls the same useItem() the right-click calls, then waits
+     * for the cut packet and the world-space ribbon pass to draw it.
+     */
+    private static void reelseidenStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (reelseidenStage) {
+            case 0 -> {
+                var spot = mc.player.position();
+                var look = mc.player.getLookAngle();
+                var flat = new Vec3(look.x, 0, look.z);
+                flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                var at = spot.add(flat.x * 3.2, 0, flat.z * 3.2);
+                reelseidenSlashesBefore = com.mak.frieren.client.ReelseidenVisuals.slashesDrawn;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.REELSEIDEN.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        var pos = net.minecraft.core.BlockPos.containing(at.x, spot.y, at.z);
+                        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+                        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        zombie.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                        zombie.setNoAi(true);
+                        level.addFreshEntity(zombie);
+                        reelseidenMobId = zombie.getId();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                reelseidenStage = 1;
+            }
+            case 1 -> reelseidenStage = 2; // hand and slot reach the client
+            case 2 -> {
+                // Stand in front of the caster so the cut comes toward the camera
+                // instead of receding behind the player's body.
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                if (mc.level.getEntity(reelseidenMobId) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                reelseidenStage = 3; // one tick for the new rotation to reach the server
+            }
+            case 3 -> {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                reelseidenStage = 4;
+            }
+            case 4 -> {
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = server.overworld().getEntity(reelseidenMobId);
+                        reelseidenHit = mob instanceof net.minecraft.world.entity.LivingEntity le && le.getHealth() < 19.9F;
+                        reelseidenHealth = mob instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1F;
+                        reelseidenInfo = "mob=" + (mob != null) + " dist=" + (mob == null ? -1 : sp.distanceTo(mob))
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " hand=" + sp.getMainHandItem().getItem()
+                                + " mana=" + MagicData.getPlayerMagicData(sp).getMana();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                reelseidenStage = 5;
+                reelseidenWait = 0;
+            }
+            case 5 -> {
+                if (++reelseidenWait < 8) {
+                    // Capture the cut mid-flight for visual review.
+                    if (reelseidenWait == 2) extraFrame = "reelseiden-cut";
+                    return;
+                }
+                int drawn = com.mak.frieren.client.ReelseidenVisuals.slashesDrawn - reelseidenSlashesBefore;
+                boolean fx = drawn > 0;
+                FrierenMod.LOG.info("REELSEIDEN_STAFF_PASS: staff slot cast hit={} health={} fx={} slashes={} embers={} {}",
+                        reelseidenHit, reelseidenHealth, fx, drawn,
+                        com.mak.frieren.client.ReelseidenVisuals.embersDrawn, reelseidenInfo);
+                if (!reelseidenHit) throw new AssertionError("staff right-click did not cut the mob: " + reelseidenInfo);
+                if (!fx) throw new AssertionError("Reelseiden cut was not drawn: " + reelseidenInfo);
+                reelseidenStage = 6;
+            }
+            default -> { }
+        }
+    }
+
     private static void scrolls(Minecraft mc) throws ReflectiveOperationException {
         var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
                 mc.level.enabledFeatures(), false);
@@ -1358,6 +1465,12 @@ public final class StaffClientSmoke {
             if (row.get(i).is(FrierenItems.SORGANEIL.get())) {
                 if (!sprite.toString().equals("frieren:item/sorganeil"))
                     throw new AssertionError("sorganeil icon not baked: " + sprite);
+                own++;
+                continue;
+            }
+            if (row.get(i).is(FrierenItems.REELSEIDEN.get())) {
+                if (!sprite.toString().equals("frieren:item/reelseiden"))
+                    throw new AssertionError("reelseiden icon not baked: " + sprite);
                 own++;
                 continue;
             }

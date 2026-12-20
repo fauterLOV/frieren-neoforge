@@ -65,6 +65,8 @@ public final class FrierenCommands {
                                 .executes(FrierenCommands::selectMikheit))
                         .then(Commands.literal("sorganeil")
                                 .executes(FrierenCommands::selectSorganeil))
+                        .then(Commands.literal("reelseiden")
+                                .executes(FrierenCommands::selectReelseiden))
                         .then(Commands.literal("reload")
                                 .executes(FrierenCommands::staffReload))
                         .then(Commands.literal("next")
@@ -117,6 +119,19 @@ public final class FrierenCommands {
                 StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "Сорганель · ПКМ с посохом по цели, пока она целиком в поле зрения"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectReelseiden(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (StaffSpellConfig.REELSEIDEN.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                ctx.getSource().sendSuccess(() -> Component.literal(
+                        "Рейльзайден · ПКМ с посохом — разрез по линии взгляда"), false);
                 return 1;
             }
         }
