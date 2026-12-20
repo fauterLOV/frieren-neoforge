@@ -741,7 +741,80 @@ public final class StaffServerSmoke {
             check(z7.getHealth() == 8.0F, "staff right-click casts Reelseiden: " + z7.getHealth());
             c7.discard(); z7.discard();
 
-            FrierenMod.LOG.info("REELSEIDEN_PASS: item, recipe, 12 magic damage through iron armour, multi-target line, wall pierce, companion spared, mana, cooldown, staff slot");
+            // --- 8. blocks on the line are cut for real: logs break and drop, bedrock, chests and off-line blocks survive
+            var c8 = probe(world, "reel-c8"); casters.add(c8);
+            place(c8, casterSpot, null);
+            aimHorizontal(c8);
+            var logPositions = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+            var logA = base.offset(0, 2, -1);
+            var bedrock = base.offset(0, 2, -2);
+            var chest = base.offset(0, 2, -3);
+            var logB = base.offset(0, 2, -4);
+            var logC = base.offset(0, 2, -5);
+            var offLine = base.offset(2, 2, -4);
+            world.setBlockAndUpdate(logA, Blocks.OAK_LOG.defaultBlockState());
+            world.setBlockAndUpdate(bedrock, Blocks.BEDROCK.defaultBlockState());
+            world.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            world.setBlockAndUpdate(logB, Blocks.OAK_LOG.defaultBlockState());
+            world.setBlockAndUpdate(logC, Blocks.OAK_LOG.defaultBlockState());
+            world.setBlockAndUpdate(offLine, Blocks.OAK_LOG.defaultBlockState());
+            logPositions.addAll(java.util.List.of(logA, bedrock, chest, logB, logC, offLine));
+            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c8, InteractionHand.MAIN_HAND);
+            check(world.getBlockState(logA).isAir() && world.getBlockState(logB).isAir() && world.getBlockState(logC).isAir(),
+                    "logs on the cut are broken: " + world.getBlockState(logA) + "/" + world.getBlockState(logB) + "/" + world.getBlockState(logC));
+            check(world.getBlockState(bedrock).is(Blocks.BEDROCK), "bedrock is not cut");
+            check(world.getBlockState(chest).is(Blocks.CHEST), "a chest on the line keeps its contents");
+            check(world.getBlockState(offLine).is(Blocks.OAK_LOG), "a block off the line is untouched");
+            int logDrops = world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(base).inflate(8), e -> e.getItem().is(net.minecraft.world.item.Items.OAK_LOG)).size();
+            check(logDrops >= 3, "cut logs drop their loot: " + logDrops);
+            for (var e : world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(base).inflate(8), e -> true)) e.discard();
+            for (var b : logPositions) world.removeBlock(b, false);
+            c8.discard();
+
+            // --- 9. another mod's BreakEvent veto is respected
+            var c9 = probe(world, "reel-c9"); casters.add(c9);
+            place(c9, casterSpot, null);
+            aimHorizontal(c9);
+            var guarded = base.offset(0, 2, -1);
+            var free = base.offset(0, 2, -2);
+            world.setBlockAndUpdate(guarded, Blocks.OAK_PLANKS.defaultBlockState());
+            world.setBlockAndUpdate(free, Blocks.OAK_PLANKS.defaultBlockState());
+            BreakGuard.protectedPos = guarded;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(BreakGuard.INSTANCE);
+            try {
+                MagicData.getPlayerMagicData(c9).setMana(100F);
+                com.mak.frieren.item.Reelseiden.cast(c9, InteractionHand.MAIN_HAND);
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(BreakGuard.INSTANCE);
+                BreakGuard.protectedPos = null;
+            }
+            check(world.getBlockState(guarded).is(Blocks.OAK_PLANKS), "a block protected by BreakEvent survives the cut");
+            check(world.getBlockState(free).isAir(), "the next unprotected block on the line is still cut");
+            world.removeBlock(guarded, false);
+            world.removeBlock(free, false);
+            c9.discard();
+
+            // --- 10. a creature that dies on the cut is reported for splitting; the cut plane is well formed
+            var n1 = com.mak.frieren.item.Reelseiden.sliceNormal(new Vec3(0, 0, -1));
+            check(Math.abs(n1.length() - 1.0) < 1.0E-6 && Math.abs(n1.dot(new Vec3(0, 0, -1))) < 1.0E-6
+                    && Math.abs(Math.abs(n1.x) - 1.0) < 1.0E-6, "horizontal cut plane normal: " + n1);
+            var n2 = com.mak.frieren.item.Reelseiden.sliceNormal(new Vec3(0, -1, 0));
+            check(Math.abs(n2.length() - 1.0) < 1.0E-6 && Math.abs(n2.y) < 1.0E-6, "vertical cut plane normal: " + n2);
+            var c10 = probe(world, "reel-c10"); casters.add(c10);
+            place(c10, casterSpot, null);
+            aimHorizontal(c10);
+            var weak = zombie(world, casterSpot.add(0, 0, -3.0));
+            weak.setHealth(6.0F);
+            spawned.add(weak);
+            MagicData.getPlayerMagicData(c10).setMana(100F);
+            com.mak.frieren.item.Reelseiden.cast(c10, InteractionHand.MAIN_HAND);
+            check(!weak.isAlive(), "a creature with 6 HP dies on the cut and is queued for slicing: " + weak.getHealth());
+            c10.discard(); weak.discard();
+
+            FrierenMod.LOG.info("REELSEIDEN_PASS: item, recipe, 12 magic damage through iron armour, multi-target line, wall pierce, companion spared, mana, cooldown, staff slot, logs cut with drops, bedrock/chest/off-line kept, BreakEvent veto, dead target slicing");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("REELSEIDEN_FAIL", failure);
             throw failure;
@@ -752,12 +825,29 @@ public final class StaffServerSmoke {
         }
     }
 
-    private static net.minecraft.world.entity.monster.Zombie zombie(net.minecraft.server.level.ServerLevel world, Vec3 at) {
-        var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
+    private static net.minecraft.world.entity.monster.Zombie zombie(net.minecraft.server.level.ServerLevel world, Vec3 at) {        var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(world);
         z.setPos(at.x, at.y, at.z);
         z.setNoAi(true);
         world.addFreshEntity(z);
         return z;
+    }
+
+    /** Looks straight ahead along -Z, so the cut ray stays at eye height. */
+    private static void aimHorizontal(net.minecraft.server.level.ServerPlayer player) {
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                player.getEyePosition().add(0, 0, -10));
+    }
+
+    /** A stand-in for a protection mod that vetoes breaking one chosen block. */
+    public static final class BreakGuard {
+        public static final BreakGuard INSTANCE = new BreakGuard();
+        static volatile net.minecraft.core.BlockPos protectedPos;
+
+        @SubscribeEvent
+        public void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+            net.minecraft.core.BlockPos pos = protectedPos;
+            if (pos != null && pos.equals(event.getPos())) event.setCanceled(true);
+        }
     }
 
     private static void aimAt(net.minecraft.server.level.ServerPlayer player, Vec3 target) {

@@ -33,6 +33,7 @@ public class FrierenMod {
         modBus.addListener(com.mak.frieren.network.StaffTeleportPayload::register);
         modBus.addListener(com.mak.frieren.network.SorganeilSyncPayload::register);
         modBus.addListener(com.mak.frieren.network.ReelseidenFxPayload::register);
+        modBus.addListener(com.mak.frieren.network.ReelseidenSlicePayload::register);
 
         container.registerConfig(ModConfig.Type.COMMON, FrierenConfig.SPEC);
 

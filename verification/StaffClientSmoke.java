@@ -158,10 +158,15 @@ public final class StaffClientSmoke {
     private static int reelseidenStage;
     private static int reelseidenWait;
     private static volatile boolean reelseidenHit;
+    private static volatile boolean reelseidenBlocksCut;
     private static volatile float reelseidenHealth = -1F;
     private static volatile int reelseidenMobId = -1;
+    private static volatile long reelseidenBlockA;
+    private static volatile long reelseidenBlockB;
     private static volatile String reelseidenInfo = "";
     private static int reelseidenSlashesBefore;
+    private static int reelseidenHalvesBefore;
+    private static int reelseidenFragmentsBefore;
 
     // Animation mods can restore model parts after a draw. Observe the arm during the render.
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -1355,12 +1360,15 @@ public final class StaffClientSmoke {
         var uuid = mc.player.getUUID();
         switch (reelseidenStage) {
             case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
                 var spot = mc.player.position();
                 var look = mc.player.getLookAngle();
                 var flat = new Vec3(look.x, 0, look.z);
                 flat = flat.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : flat.normalize();
-                var at = spot.add(flat.x * 3.2, 0, flat.z * 3.2);
+                var at = spot.add(flat.x * 4.6, 0, flat.z * 4.6);
                 reelseidenSlashesBefore = com.mak.frieren.client.ReelseidenVisuals.slashesDrawn;
+                reelseidenHalvesBefore = com.mak.frieren.client.ReelseidenSlices.halvesDrawn;
+                reelseidenFragmentsBefore = com.mak.frieren.client.ReelseidenSlices.fragmentsDrawn;
                 server.execute(() -> {
                     try {
                         var level = server.overworld();
@@ -1370,6 +1378,12 @@ public final class StaffClientSmoke {
                             if (StaffSpellConfig.REELSEIDEN.equals(slots.get(i).id())) StaffSpellConfig.select(sp, i);
                         }
                         sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        // Clear the zombie left bound by the Sorganeil probe and any loose items
+                        // from earlier scenarios so they do not sit on the cut.
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(8), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
                         var pos = net.minecraft.core.BlockPos.containing(at.x, spot.y, at.z);
                         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                         level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
@@ -1378,17 +1392,24 @@ public final class StaffClientSmoke {
                         var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
                         zombie.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
                         zombie.setNoAi(true);
+                        zombie.setHealth(6.0F); // 12 damage kills it, so the model must split
                         level.addFreshEntity(zombie);
                         reelseidenMobId = zombie.getId();
+                        // Two oak planks on the ray: the cut must break them and throw fragments.
+                        var eye = sp.getEyePosition();
+                        var dir = zombie.getBoundingBox().getCenter().subtract(eye).normalize();
+                        var b1 = net.minecraft.core.BlockPos.containing(eye.add(dir.scale(2.4)));
+                        var b2 = net.minecraft.core.BlockPos.containing(eye.add(dir.scale(3.3)));
+                        level.setBlockAndUpdate(b1, Blocks.OAK_PLANKS.defaultBlockState());
+                        level.setBlockAndUpdate(b2, Blocks.OAK_PLANKS.defaultBlockState());
+                        reelseidenBlockA = b1.asLong();
+                        reelseidenBlockB = b2.asLong();
                     } catch (Throwable t) { serverFailure = t; }
                 });
                 reelseidenStage = 1;
             }
             case 1 -> reelseidenStage = 2; // hand and slot reach the client
             case 2 -> {
-                // Stand in front of the caster so the cut comes toward the camera
-                // instead of receding behind the player's body.
-                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                 if (mc.level.getEntity(reelseidenMobId) instanceof net.minecraft.world.entity.LivingEntity mob) {
                     mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                             mob.getBoundingBox().getCenter());
@@ -1403,12 +1424,16 @@ public final class StaffClientSmoke {
                 server.execute(() -> {
                     try {
                         var sp = server.getPlayerList().getPlayer(uuid);
-                        var mob = server.overworld().getEntity(reelseidenMobId);
-                        reelseidenHit = mob instanceof net.minecraft.world.entity.LivingEntity le && le.getHealth() < 19.9F;
+                        var level = server.overworld();
+                        var mob = level.getEntity(reelseidenMobId);
+                        reelseidenHit = mob instanceof net.minecraft.world.entity.LivingEntity le && !le.isAlive();
                         reelseidenHealth = mob instanceof net.minecraft.world.entity.LivingEntity le ? le.getHealth() : -1F;
+                        reelseidenBlocksCut = level.getBlockState(net.minecraft.core.BlockPos.of(reelseidenBlockA)).isAir()
+                                && level.getBlockState(net.minecraft.core.BlockPos.of(reelseidenBlockB)).isAir();
                         reelseidenInfo = "mob=" + (mob != null) + " dist=" + (mob == null ? -1 : sp.distanceTo(mob))
                                 + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
                                 + " hand=" + sp.getMainHandItem().getItem()
+                                + " blocksCut=" + reelseidenBlocksCut
                                 + " mana=" + MagicData.getPlayerMagicData(sp).getMana();
                     } catch (Throwable t) { serverFailure = t; }
                 });
@@ -1418,16 +1443,23 @@ public final class StaffClientSmoke {
             case 5 -> {
                 if (++reelseidenWait < 8) {
                     // Capture the cut mid-flight for visual review.
-                    if (reelseidenWait == 2) extraFrame = "reelseiden-cut";
+                    if (reelseidenWait == 6) extraFrame = "reelseiden-cut";
                     return;
                 }
                 int drawn = com.mak.frieren.client.ReelseidenVisuals.slashesDrawn - reelseidenSlashesBefore;
+                int halves = com.mak.frieren.client.ReelseidenSlices.halvesDrawn - reelseidenHalvesBefore;
+                int fragments = com.mak.frieren.client.ReelseidenSlices.fragmentsDrawn - reelseidenFragmentsBefore;
+                boolean sliced = com.mak.frieren.client.ReelseidenSlices.isSliced(reelseidenMobId);
                 boolean fx = drawn > 0;
-                FrierenMod.LOG.info("REELSEIDEN_STAFF_PASS: staff slot cast hit={} health={} fx={} slashes={} embers={} {}",
-                        reelseidenHit, reelseidenHealth, fx, drawn,
+                FrierenMod.LOG.info("REELSEIDEN_STAFF_PASS: staff slot cast killed={} health={} sliced={} halves={} fragments={} blocksCut={} fx={} slashes={} embers={} {}",
+                        reelseidenHit, reelseidenHealth, sliced, halves, fragments, reelseidenBlocksCut, fx, drawn,
                         com.mak.frieren.client.ReelseidenVisuals.embersDrawn, reelseidenInfo);
-                if (!reelseidenHit) throw new AssertionError("staff right-click did not cut the mob: " + reelseidenInfo);
+                if (!reelseidenHit) throw new AssertionError("staff right-click did not kill the mob: " + reelseidenInfo);
+                if (!reelseidenBlocksCut) throw new AssertionError("cut did not break the blocks on the line: " + reelseidenInfo);
                 if (!fx) throw new AssertionError("Reelseiden cut was not drawn: " + reelseidenInfo);
+                if (halves <= 0) throw new AssertionError("sliced mob was not drawn as two halves: " + reelseidenInfo);
+                if (fragments <= 0) throw new AssertionError("cut blocks produced no fragments: " + reelseidenInfo);
+                if (!sliced) throw new AssertionError("sliced mob has no slice marker: " + reelseidenInfo);
                 reelseidenStage = 6;
             }
             default -> { }
