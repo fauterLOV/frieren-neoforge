@@ -14,6 +14,7 @@ import com.mak.frieren.item.SharpWire;
 import com.mak.frieren.item.Sorganeil;
 import com.mak.frieren.item.ThreeSpears;
 import com.mak.frieren.item.Vollzanbel;
+import com.mak.frieren.item.Zoltraak;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 
@@ -61,10 +62,10 @@ public final class SpellRegistry {
         implemented(FlowerField.SPELL_ID, SpellChannel.HAND, FlowerField.MAX_LEVEL, (p, h, lv) -> FlowerField.cast(p, lv));
         implemented(Defense.SPELL_ID, SpellChannel.STAFF, Defense.MAX_LEVEL, Defense::cast);
         implemented(Defense.HEX_SPELL_ID, SpellChannel.STAFF, Defense.MAX_LEVEL, Defense::castHexes);
+        implemented(Zoltraak.SPELL_ID, SpellChannel.STAFF, Zoltraak.MAX_LEVEL, Zoltraak::cast);
+        implemented(Zoltraak.BLACK_SPELL_ID, SpellChannel.STAFF, Zoltraak.MAX_LEVEL, Zoltraak::castBlack);
 
         // Own-IP reworks in docs/OWN-IP.md.
-        planned(SpellIds.ZOLTRAAK, SpellChannel.STAFF, 3);
-        planned(SpellIds.BLACK_ZOLTRAAK, SpellChannel.STAFF, 1);
         planned(SpellIds.SINGULARITY, SpellChannel.STAFF, 1);
         planned(SpellIds.AUSERLESE, SpellChannel.HAND, 1);
 

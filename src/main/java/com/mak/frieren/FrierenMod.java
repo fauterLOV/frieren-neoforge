@@ -46,6 +46,7 @@ public class FrierenMod {
         modBus.addListener(com.mak.frieren.network.ManaSyncPayload::register);
         modBus.addListener(com.mak.frieren.network.LearnedSpellsPayload::register);
         modBus.addListener(com.mak.frieren.network.DefenseFxPayload::register);
+        modBus.addListener(com.mak.frieren.network.ZoltraakFxPayload::register);
         modBus.addListener(com.mak.frieren.network.FlowerFieldFxPayload::register);
         modBus.addListener(com.mak.frieren.network.MikheitFxPayload::register);
 

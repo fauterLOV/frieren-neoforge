@@ -149,6 +149,15 @@ public final class StaffClientSmoke {
     private static int defenseBarriersBefore;
     private static double defenseRatioHit;
     private static int defensePlatesBefore;
+    private static int zoltraakStage;
+    private static int zoltraakWait;
+    private static volatile int zoltraakMob = -1;
+    private static volatile boolean zoltraakRead;
+    private static volatile String zoltraakInfo = "";
+    private static int zoltraakCirclesBefore;
+    private static int zoltraakBeamsBefore;
+    private static int zoltraakLensesBefore;
+    private static int zoltraakImpactsBefore;
     private static ItemStack original;
     private static volatile int animalId;
     private static volatile BlockPos contact;
@@ -1038,7 +1047,8 @@ public final class StaffClientSmoke {
             // the thread. Do not snap the view back while either of them controls the aim.
             boolean keepAim = stage - VIEWS.length == 14
                     && ((mikheitStage >= 2 && mikheitStage <= 4) || (sharpWireStage >= 2 && sharpWireStage <= 10)
-                    || (sorganeilStaffStage >= 2 && sorganeilStaffStage <= 5));
+                    || (sorganeilStaffStage >= 2 && sorganeilStaffStage <= 5)
+                    || (zoltraakStage >= 1 && zoltraakStage <= 3));
             if (!keepAim) {
                 mc.player.setYRot(0);
                 mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
@@ -1389,6 +1399,10 @@ public final class StaffClientSmoke {
                         defenseStaffProbe(mc);
                         return;
                     }
+                    if (zoltraakStage < 14) {
+                        zoltraakStaffProbe(mc);
+                        return;
+                    }
                     scrolls(mc);
                     pending = "scrolls";
                 }
@@ -1530,13 +1544,16 @@ public final class StaffClientSmoke {
                 // Wait until the zombie and the staff slot have reached the client before aiming.
                 if (mc.level.getEntity(sorganeilMobId) == null) return;
                 sorganeilStaffStage = 2;
+                sorganeilStaffWait = 0;
             }
             case 2 -> {
+                // Aim for a couple of ticks so the server rotation is settled, then right-click.
                 if (mc.level.getEntity(sorganeilMobId) instanceof net.minecraft.world.entity.LivingEntity mob) {
                     mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
                             mob.getBoundingBox().getCenter());
-                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 }
+                if (++sorganeilStaffWait < 3) return;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                 sorganeilStaffStage = 3;
             }
             case 3 -> {
@@ -3124,6 +3141,223 @@ public final class StaffClientSmoke {
                             + com.mak.frieren.client.DefenseVisuals.lastForm + " plates=" + plates);
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 defenseStage = 12;
+            }
+            default -> { }
+        }
+    }
+
+    /**
+     * Staff slot casts the own Zoltraak at the real client: level III white
+     * (five rune circles, five curved beams) and level I black. Frames:
+     * zoltraak-circles, zoltraak-fire, zoltraak-impact, zoltraak-black.
+     */
+    private static void zoltraakStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (zoltraakStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                zoltraakCirclesBefore = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn;
+                zoltraakBeamsBefore = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn;
+                zoltraakLensesBefore = com.mak.frieren.client.ZoltraakVisuals.lensesDrawn;
+                zoltraakImpactsBefore = com.mak.frieren.client.ZoltraakVisuals.impactsDrawn;
+                zoltraakRead = false;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.OWN_ZOLTRAAK.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.OWN_ZOLTRAAK, 3);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(12), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        var look = sp.getViewVector(1F);
+                        var flat = new Vec3(look.x, 0, look.z).normalize();
+                        var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        mob.setPos(sp.getX() + flat.x * 4.5, sp.getY(), sp.getZ() + flat.z * 4.5);
+                        mob.setNoAi(true);
+                        var attr = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                        if (attr != null) attr.setBaseValue(60.0);
+                        mob.setHealth(60.0F);
+                        level.addFreshEntity(mob);
+                        zoltraakMob = mob.getId();
+                        zoltraakInfo = "slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " level=" + (StaffSpellConfig.current(sp) == null ? -1 : StaffSpellConfig.current(sp).level());
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                zoltraakStage = 1;
+                zoltraakWait = 0;
+            }
+            case 1 -> {
+                if (++zoltraakWait < 3) return;
+                if (mc.level.getEntity(zoltraakMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                zoltraakStage = 2;
+            }
+            case 2 -> {
+                if (++zoltraakWait < 2) return;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                zoltraakStage = 3;
+                zoltraakWait = 0;
+            }
+            case 3 -> {
+                zoltraakWait++;
+                boolean shown = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn > zoltraakCirclesBefore
+                        && com.mak.frieren.client.ZoltraakVisuals.lastLevel == 3;
+                if (!shown && zoltraakWait < 30) return;
+                extraFrame = "zoltraak-circles";
+                zoltraakStage = 4;
+                zoltraakWait = 0;
+            }
+            case 4 -> {
+                zoltraakWait++;
+                boolean firing = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn > zoltraakBeamsBefore
+                        && com.mak.frieren.client.ZoltraakVisuals.impactsDrawn > zoltraakImpactsBefore;
+                if (!firing && zoltraakWait < 40) return;
+                extraFrame = "zoltraak-fire";
+                zoltraakStage = 5;
+                zoltraakWait = 0;
+            }
+            case 5 -> {
+                if (++zoltraakWait < 2) return;
+                extraFrame = "zoltraak-impact";
+                zoltraakStage = 6;
+                zoltraakWait = 0;
+            }
+            case 6 -> {
+                if (++zoltraakWait < 4) return;
+                int circles = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn - zoltraakCirclesBefore;
+                int beams = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn - zoltraakBeamsBefore;
+                int lenses = com.mak.frieren.client.ZoltraakVisuals.lensesDrawn - zoltraakLensesBefore;
+                int impacts = com.mak.frieren.client.ZoltraakVisuals.impactsDrawn - zoltraakImpactsBefore;
+                if (circles <= 0 || beams <= 0 || lenses <= 0 || impacts <= 0)
+                    throw new AssertionError("zoltraak visuals missing: circles=" + circles + " beams=" + beams
+                            + " lenses=" + lenses + " impacts=" + impacts + " " + zoltraakInfo);
+                if (com.mak.frieren.client.ZoltraakVisuals.lastBeams != 5
+                        || com.mak.frieren.client.ZoltraakVisuals.lastLevel != 3
+                        || com.mak.frieren.client.ZoltraakVisuals.lastDark
+                        || Math.abs(com.mak.frieren.client.ZoltraakVisuals.lastScale - 1.3F) > 0.01F)
+                    throw new AssertionError("zoltraak geometry from server wrong: beams="
+                            + com.mak.frieren.client.ZoltraakVisuals.lastBeams + " level="
+                            + com.mak.frieren.client.ZoltraakVisuals.lastLevel + " scale="
+                            + com.mak.frieren.client.ZoltraakVisuals.lastScale + " dark="
+                            + com.mak.frieren.client.ZoltraakVisuals.lastDark);
+                zoltraakInfo = zoltraakInfo + " whiteCircles=" + circles + " whiteBeams=" + beams
+                        + " lenses=" + lenses + " impacts=" + impacts;
+                zoltraakCirclesBefore = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn;
+                zoltraakBeamsBefore = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn;
+                // Now Qual's black Zoltraak at level I through the staff slot.
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        com.mak.frieren.item.Zoltraak.clearCooldown(sp);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.OWN_BLACK_ZOLTRAAK.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.OWN_BLACK_ZOLTRAAK, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                zoltraakStage = 7;
+                zoltraakWait = 0;
+            }
+            case 7 -> {
+                if (++zoltraakWait < 3) return;
+                if (mc.level.getEntity(zoltraakMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                zoltraakStage = 8;
+            }
+            case 8 -> {
+                zoltraakWait++;
+                boolean shown = com.mak.frieren.client.ZoltraakVisuals.lastDark
+                        && com.mak.frieren.client.ZoltraakVisuals.circlesDrawn > zoltraakCirclesBefore;
+                // retry the right-click while the slot switch / cooldown reset reaches the server
+                if (!shown && zoltraakWait >= 2 && zoltraakWait % 2 == 0 && zoltraakWait <= 28) {
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                if (!shown && zoltraakWait < 34) return;
+                extraFrame = "zoltraak-black";
+                zoltraakStage = 9;
+                zoltraakWait = 0;
+            }
+            case 9 -> {
+                if (++zoltraakWait < 4) return;
+                int circles = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn - zoltraakCirclesBefore;
+                int beams = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn - zoltraakBeamsBefore;
+                boolean dark = com.mak.frieren.client.ZoltraakVisuals.lastDark;
+                if (!dark || circles <= 0 || beams <= 0)
+                    throw new AssertionError("black Zoltraak visuals missing: dark=" + dark + " circles=" + circles + " beams=" + beams);
+                zoltraakInfo = zoltraakInfo + " darkCircles=" + circles + " darkBeams=" + beams
+                        + " darkBeamsN=" + com.mak.frieren.client.ZoltraakVisuals.lastBeams;
+                zoltraakCirclesBefore = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn;
+                zoltraakBeamsBefore = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn;
+                // Third cast method: the great Zoltraak — one huge circle and a wide beam (level I keeps the mob alive).
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        com.mak.frieren.item.Zoltraak.setMode(sp, com.mak.frieren.item.Zoltraak.Mode.GREAT);
+                        com.mak.frieren.item.Zoltraak.clearCooldown(sp);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.OWN_ZOLTRAAK.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.OWN_ZOLTRAAK, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                zoltraakStage = 10;
+                zoltraakWait = 0;
+            }
+            case 10 -> {
+                if (++zoltraakWait < 3) return;
+                if (mc.level.getEntity(zoltraakMob) instanceof net.minecraft.world.entity.LivingEntity mob) {
+                    mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            mob.getBoundingBox().getCenter());
+                }
+                zoltraakStage = 11;
+                zoltraakWait = 0;
+            }
+            case 11 -> {
+                zoltraakWait++;
+                boolean shown = com.mak.frieren.client.ZoltraakVisuals.lastBeams == 1
+                        && Math.abs(com.mak.frieren.client.ZoltraakVisuals.lastScale - 1.8F) < 0.02F
+                        && com.mak.frieren.client.ZoltraakVisuals.beamsDrawn > zoltraakBeamsBefore;
+                if (!shown && zoltraakWait >= 2 && zoltraakWait % 2 == 0 && zoltraakWait <= 28) {
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                }
+                if (!shown && zoltraakWait < 34) return;
+                extraFrame = "zoltraak-great";
+                zoltraakStage = 12;
+                zoltraakWait = 0;
+            }
+            case 12 -> {
+                if (++zoltraakWait < 4) return;
+                int circles = com.mak.frieren.client.ZoltraakVisuals.circlesDrawn - zoltraakCirclesBefore;
+                int beams = com.mak.frieren.client.ZoltraakVisuals.beamsDrawn - zoltraakBeamsBefore;
+                boolean great = com.mak.frieren.client.ZoltraakVisuals.lastBeams == 1
+                        && Math.abs(com.mak.frieren.client.ZoltraakVisuals.lastScale - 1.8F) < 0.02F
+                        && !com.mak.frieren.client.ZoltraakVisuals.lastDark;
+                FrierenMod.LOG.info("ZOLTRAAK_STAFF_PASS: staff slot cast great={} greatCircles={} greatBeams={} {}",
+                        great, circles, beams, zoltraakInfo);
+                if (!great || circles <= 0 || beams <= 0)
+                    throw new AssertionError("great Zoltraak visuals missing: great=" + great + " circles=" + circles + " beams=" + beams);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                zoltraakStage = 14;
             }
             default -> { }
         }

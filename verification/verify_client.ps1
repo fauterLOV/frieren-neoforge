@@ -226,6 +226,9 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'NEPHTYR_STAFF_PASS:' -Quiet)) {
     throw 'The Nephtyr staff cast, swarm or shatter check did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'ZOLTRAAK_STAFF_PASS:' -Quiet)) {
+    throw "Own Zoltraak check did not pass; see $log"
+}
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'DEFENSE_STAFF_PASS:' -Quiet)) {
     throw "Own defensive magic check did not pass; see $log"
 }

@@ -100,8 +100,8 @@
 
 - **Кто кастует:** Qual, Frieren, Fern, Denken, various human mages
 - **Сцена:** Кваль выпускает чёрный Зольтраак (эп. 3); белую версию кастуют Фрирен, Ферн и Денкен
-- **В моде:** ✅
-- **Iron's Spells / аддоны:** `frierenvoid:zoltraak`, `frierenvoid:black_zoltraak` — белая версия — в аддоне; чёрная (Кваль) — отдельным заклинанием
+- **В моде:** ✅ `frieren:zoltraak` и `frieren:black_zoltraak` — свои: веер 3–5 рунных кругов, способы каста single/rapid/great, гнущиеся лучи, круг 2048×2048 в стиле Frieren Spells ([ТЗ](spells/ZOLTRAAK.md))
+- **Iron's Spells / аддоны:** `frierenvoid:zoltraak`, `frierenvoid:black_zoltraak` (для старых конфигов)
 
 ## Барьерная магия — Barrier magic · эп. 4
 

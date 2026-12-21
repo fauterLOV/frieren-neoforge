@@ -32,7 +32,7 @@
 | Бабочки из маны | 2 | ❌ | `firefly_swarm`, `wisp` | 🔵 близкий | декоративные эффекты |
 | Левитация предметов | 2 | ❌ | `telekinesis` | 🟢 прямой | telekinesis поднимает и швыряет предметы |
 | Защитная магия | 3 | ✅ | `frieren:defense`, `frieren:defense_hex` | ✅ мод | своё заклинание: сфера из голубых сот или 6 отдельных гексов-щитов, прочность 40/70/110 и 6×8/12/16, прочность × maxMana/150, избыток после раскола; в Iron's — только щит-бафф `shield`/`fortify` (см. [spells/DEFENSE.md](spells/DEFENSE.md)) |
-| Зольтраак | 3 | ✅ | `frierenvoid:zoltraak`, `frierenvoid:black_zoltraak` | ✅ мод | белая версия — в аддоне; чёрная (Кваль) — отдельным заклинанием |
+| Зольтраак | 3 | ✅ | `frieren:zoltraak` | ✅ мод | своё заклинание: веер 3–5 рунных кругов, способы single/rapid/great, лучи гнутся и масштабируются; в Iron's — только аддонный `frierenvoid:zoltraak` (см. [spells/ZOLTRAAK.md](spells/ZOLTRAAK.md)) |
 | Барьерная магия | 4 | ❌ | `shield`, `fortify`, `pocket_dimension` | 🟡 частично | боевой щит есть; изолирующего купола нет |
 | Разжечь огонь | 4 | ❌ | `firebolt`, `fireball` | 🔵 близкий | огненный снаряд поджигает |
 | Фантомная магия | 5 | ❌ | `scapegoat`, `wololo` | 🟡 частично | иллюзий умерших нет |

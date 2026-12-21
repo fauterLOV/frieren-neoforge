@@ -110,6 +110,12 @@ public final class FrierenItems {
     /** Own defensive magic (beta.34): the hexagonal barrier. */
     public static final DeferredItem<DefenseItem> DEFENSE = ITEMS.register("defense", DefenseItem::new);
 
+    /** Own Zoltraak (beta.35): the white mages' beam and Qual's black version. */
+    public static final DeferredItem<ZoltraakItem> ZOLTRAAK = ITEMS.register("zoltraak",
+            () -> new ZoltraakItem(Zoltraak.SPELL_ID, net.minecraft.world.item.Rarity.RARE));
+    public static final DeferredItem<ZoltraakItem> BLACK_ZOLTRAAK = ITEMS.register("black_zoltraak",
+            () -> new ZoltraakItem(Zoltraak.BLACK_SPELL_ID, net.minecraft.world.item.Rarity.EPIC));
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -149,6 +155,8 @@ public final class FrierenItems {
                         output.accept(NEPHTYR.get());
                         output.accept(CATASTRAVIA.get());
                         output.accept(DEFENSE.get());
+                        output.accept(ZOLTRAAK.get());
+                        output.accept(BLACK_ZOLTRAAK.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

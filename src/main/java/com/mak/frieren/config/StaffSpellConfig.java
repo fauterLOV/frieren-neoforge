@@ -30,6 +30,9 @@ public final class StaffSpellConfig {
     public static final String OWN_DEFENSE = "frieren:defense";
     /** Second form of the own defensive magic: separate hexagon plates. */
     public static final String OWN_DEFENSE_HEX = "frieren:defense_hex";
+    /** Own Zoltraak (beta.35): white and black versions; the addon ZOLTRAAK stays for old configs. */
+    public static final String OWN_ZOLTRAAK = "frieren:zoltraak";
+    public static final String OWN_BLACK_ZOLTRAAK = "frieren:black_zoltraak";
     public static final String FLOWERS = "frieren:flower_field";
     public static final String MIKHEIT = "frieren:mikheit";
     public static final String SORGANEIL = "frieren:sorganeil";
@@ -162,6 +165,14 @@ public final class StaffSpellConfig {
                 config.spells.add(ownDefenseHexSlot());
                 migrated = true;
             }
+            if (config.spells.stream().noneMatch(slot -> OWN_ZOLTRAAK.equals(slot.id()))) {
+                config.spells.add(ownZoltraakSlot());
+                migrated = true;
+            }
+            if (config.spells.stream().noneMatch(slot -> OWN_BLACK_ZOLTRAAK.equals(slot.id()))) {
+                config.spells.add(ownBlackZoltraakSlot());
+                migrated = true;
+            }
             if (migrated) save();
 
         } catch (Exception e) {
@@ -245,6 +256,10 @@ public final class StaffSpellConfig {
 
     private static Slot ownDefenseHexSlot() { return new Slot(OWN_DEFENSE_HEX, 1, "Защитная магия: хексы"); }
 
+    private static Slot ownZoltraakSlot() { return new Slot(OWN_ZOLTRAAK, 1, "Зольтраак (свой)"); }
+
+    private static Slot ownBlackZoltraakSlot() { return new Slot(OWN_BLACK_ZOLTRAAK, 1, "Чёрный Зольтраак"); }
+
     private static Slot flowerSlot() { return new Slot(FLOWERS, 1, "Цветочное поле"); }
 
     private static Slot mikheitSlot() { return new Slot(MIKHEIT, 1, "Микхайт"); }
@@ -306,6 +321,8 @@ public final class StaffSpellConfig {
         c.spells.add(catastraviaSlot());
         c.spells.add(ownDefenseSlot());
         c.spells.add(ownDefenseHexSlot());
+        c.spells.add(ownZoltraakSlot());
+        c.spells.add(ownBlackZoltraakSlot());
         return c;
     }
 

@@ -1267,6 +1267,194 @@ def make_defense_plate(size=64):
     return img.resize((size, size), Image.LANCZOS)
 
 
+# Zoltraak (beta.35): white-line magic circle (tinted per version), beam strip,
+# lens flare and impact burst in the Frieren Spells style.
+def make_zoltraak_circle(size=2048):
+    """Filled pale-blue magic circle in the Frieren Spells language: a wide
+    rune-band annulus with glyph cut-outs, a six-fold rosette of rings on
+    petals merging into the centre medallion — one solid silhouette with
+    transparent cut lines, 2048x2048 like the addon's circle."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    W = (240, 251, 255, 255)
+    T = (0, 0, 0, 0)
+    cx = cy = size * 0.5
+    R = size * 0.48
+
+    def disc(r, fill):
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
+
+    def ring(ro, ri, fill=W):
+        disc(ro, fill)
+        disc(ri, T)
+
+    # wide outer rune band with a thin inner cut line and glyph cut-outs
+    ring(R, R * 0.800, W)
+    ring(R * 0.975, R * 0.952, T)
+    ring(R * 0.820, R * 0.800, T)
+    for k in range(32):
+        a = 2 * math.pi * k / 32
+        rr = R * 0.888
+        px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr
+        kind = k % 4
+        if kind == 0:
+            s2 = R * 0.036
+            pts = [(px + math.cos(a) * s2, py + math.sin(a) * s2),
+                   (px - math.sin(a) * s2 * 0.75, py + math.cos(a) * s2 * 0.75),
+                   (px - math.cos(a) * s2, py - math.sin(a) * s2),
+                   (px + math.sin(a) * s2 * 0.75, py - math.cos(a) * s2 * 0.75)]
+            d.polygon(pts, fill=T)
+        elif kind == 1:
+            s2 = R * 0.030
+            d.line((px - math.cos(a) * s2 * 0.4, py - math.sin(a) * s2 * 0.4,
+                    px + math.cos(a) * s2 * 0.9, py + math.sin(a) * s2 * 0.9), fill=T, width=max(2, int(R * 0.014)))
+        elif kind == 2:
+            s2 = R * 0.020
+            d.ellipse((px - s2, py - s2, px + s2, py + s2), fill=T)
+        else:
+            s2 = R * 0.026
+            for sgn in (-1, 1):
+                ox = -math.sin(a) * s2 * sgn
+                oy = math.cos(a) * s2 * sgn
+                d.line((px + ox, py + oy, px + ox + math.cos(a) * s2 * 0.9, py + oy + math.sin(a) * s2 * 0.9),
+                       fill=T, width=max(2, int(R * 0.012)))
+
+    # six-fold rosette: petals (wide leaves) from the centre to six rings
+    for k in range(6):
+        a = 2 * math.pi * k / 6 - math.pi / 2
+        pcx, pcy = cx + math.cos(a) * R * 0.30, cy + math.sin(a) * R * 0.30
+        rx, ry = R * 0.36, R * 0.125
+        pts = []
+        for t in range(0, 360, 5):
+            tt = math.radians(t)
+            ex, ey = rx * math.cos(tt), ry * math.sin(tt)
+            pts.append((pcx + ex * math.cos(a) - ey * math.sin(a), pcy + ex * math.sin(a) + ey * math.cos(a)))
+        d.polygon(pts, fill=W)
+        rcx, rcy = cx + math.cos(a) * R * 0.565, cy + math.sin(a) * R * 0.565
+        ro, ri = R * 0.245, R * 0.125
+        d.ellipse((rcx - ro, rcy - ro, rcx + ro, rcy + ro), fill=W)
+        d.ellipse((rcx - ri, rcy - ri, rcx + ri, rcy + ri), fill=T)
+        # small hole in the petal mid-way
+        hx, hy = cx + math.cos(a) * R * 0.37, cy + math.sin(a) * R * 0.37
+        hs = R * 0.024
+        d.ellipse((hx - hs, hy - hs, hx + hs, hy + hs), fill=T)
+    # thin cut lines between neighbouring petals
+    for k in range(6):
+        a = 2 * math.pi * k / 6 - math.pi / 2 + math.pi / 6
+        x0, y0 = cx + math.cos(a) * R * 0.24, cy + math.sin(a) * R * 0.24
+        x1, y1 = cx + math.cos(a) * R * 0.78, cy + math.sin(a) * R * 0.78
+        d.line((x0, y0, x1, y1), fill=T, width=max(2, int(R * 0.014)))
+    # thin cut ring separating the petals from the centre medallion
+    ring(R * 0.215, R * 0.195, T)
+    # centre medallion: solid disc with a ring cut and a small star cut
+    disc(R * 0.175, W)
+    ring(R * 0.128, R * 0.108, T)
+    disc(R * 0.088, W)
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + math.pi / 4
+        s2 = R * 0.078
+        d.line((cx, cy, cx + math.cos(a) * s2, cy + math.sin(a) * s2), fill=T, width=max(2, int(R * 0.016)))
+    disc(R * 0.018, T)
+    return img
+
+
+def make_zoltraak_beam(width=64, height=32):
+    """Beam strip: bright white core, pale-blue edge, soft halo and travelling streaks across U."""
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(height):
+        v = abs((j + 0.5) / height * 2 - 1)  # 0 at the centre line, 1 at the edges
+        for i in range(width):
+            u = (i + 0.5) / width
+            core = max(0.0, 1.0 - v / 0.26)
+            edge = math.exp(-((v / 0.52) ** 2)) * 0.78
+            halo = math.exp(-((v / 0.95) ** 2)) * 0.32
+            streak = (0.5 + 0.5 * math.sin(u * 46.0 + v * 9.0)) ** 6 * math.exp(-v * 3.2) * 0.22
+            a = min(1.0, core + edge + halo + streak)
+            if a <= 0.004:
+                continue
+            cr, cg, cb = mix((150, 198, 255), (255, 255, 255), min(1.0, core * 1.15 + edge * 0.35))
+            px[i, j] = (cr, cg, cb, int(round(255 * a)))
+    return img
+
+
+def make_zoltraak_lens(size=64):
+    """Lens flare at the muzzle: hot core, four spikes and a thin ring."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = math.atan2(y, x)
+            if r >= 1.0:
+                continue
+            core = math.exp(-r * r * 38.0) * 1.7
+            spikes = (abs(math.cos(2 * a)) ** 26) * math.exp(-r * 3.2) * 0.95
+            ring = math.exp(-abs(r - 0.34) * 42.0) * 0.45
+            v = min(1.0, core + spikes + ring)
+            if v <= 0.004:
+                continue
+            cr, cg, cb = mix((130, 185, 255), (255, 255, 255), min(1.0, v * 1.1))
+            px[i, j] = (cr, cg, cb, int(round(255 * v)))
+    return img
+
+
+def make_zoltraak_impact(size=64):
+    """Impact burst: eight-point star flash inside a soft ring."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            a = math.atan2(y, x)
+            if r >= 1.0:
+                continue
+            core = math.exp(-r * r * 26.0) * 1.6
+            star = (abs(math.cos(4 * a)) ** 10) * math.exp(-r * 4.2) * 0.9
+            ring = math.exp(-abs(r - 0.52) * 26.0) * 0.5
+            v = min(1.0, core + star + ring)
+            if v <= 0.004:
+                continue
+            cr, cg, cb = mix((130, 185, 255), (255, 255, 255), min(1.0, v * 1.1))
+            px[i, j] = (cr, cg, cb, int(round(255 * v)))
+    return img
+
+
+# Scroll emblems: a four-pointed beam star (white and black Zoltraak).
+ZOLTRAAK_ICON_PALETTE = {"W": (240, 250, 255), "B": (150, 205, 255), "D": (90, 150, 235)}
+ZOLTRAAK_ICON_EMBLEM = [
+    "...B...",
+    "...W...",
+    ".B.W.B.",
+    "BWWWWWB",
+    ".B.W.B.",
+    "...W...",
+    "...B...",
+]
+BLACK_ZOLTRAAK_ICON_PALETTE = {"W": (120, 80, 170), "B": (70, 40, 110), "D": (40, 20, 70)}
+BLACK_ZOLTRAAK_ICON_EMBLEM = [
+    "...B...",
+    "...W...",
+    ".B.W.B.",
+    "BWWWWWB",
+    ".B.W.B.",
+    "...W...",
+    "...B...",
+]
+
+
+def make_zoltraak_icon(scroll):
+    return make_scroll_icon(scroll, ZOLTRAAK_ICON_EMBLEM, ZOLTRAAK_ICON_PALETTE, 5, 5)
+
+
+def make_black_zoltraak_icon(scroll):
+    return make_scroll_icon(scroll, BLACK_ZOLTRAAK_ICON_EMBLEM, BLACK_ZOLTRAAK_ICON_PALETTE, 5, 5)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -1323,6 +1511,11 @@ def main():
         "defense_glow.png": make_defense_glow(profile),
         "defense_shard.png": make_defense_shard(32),
         "defense_plate.png": make_defense_plate(64),
+        "zoltraak_circle.png": make_zoltraak_circle(2048),
+        "zoltraak_glow.png": make_defense_glow(profile, 256),
+        "zoltraak_beam.png": make_zoltraak_beam(64, 32),
+        "zoltraak_lens.png": make_zoltraak_lens(64),
+        "zoltraak_impact.png": make_zoltraak_impact(64),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)
@@ -1335,6 +1528,8 @@ def main():
         "nephtyr.png": make_nephtyr_icon(scroll),
         "catastravia.png": make_catastravia_icon(scroll),
         "defense.png": make_defense_icon(scroll),
+        "zoltraak.png": make_zoltraak_icon(scroll),
+        "black_zoltraak.png": make_black_zoltraak_icon(scroll),
     }
     for name, image in icons.items():
         path = os.path.join(ITEM_OUT, name)
@@ -1347,7 +1542,7 @@ def main():
     cleaned = make_scroll_icon(scroll, [], {}, 0, 0)
     own_spells = ["flower_field", "mikheit", "sorganeil", "reelseiden", "judradjim", "vollzanbel",
                   "detox", "diagnosis", "sharp_wire", "identify_poison", "three_spears", "nephtyr",
-                  "catastravia", "defense"]
+                  "catastravia", "defense", "zoltraak", "black_zoltraak"]
     for spell in own_spells:
         icon_path = os.path.join(ITEM_OUT, spell + ".png")
         if not os.path.exists(icon_path):

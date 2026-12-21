@@ -67,6 +67,15 @@ public final class FrierenCommands {
                         .then(Commands.literal("max")
                                 .then(Commands.argument("value", DoubleArgumentType.doubleArg(1.0, 100000.0))
                                         .executes(ctx -> manaMax(ctx, DoubleArgumentType.getDouble(ctx, "value"))))))
+                .then(Commands.literal("zoltraak")
+                        .executes(ctx -> zoltraakMode(ctx, null))
+                        .then(Commands.literal("single").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.SINGLE)))
+                        .then(Commands.literal("rapid").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.RAPID)))
+                        .then(Commands.literal("great").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.GREAT)))
+                        .then(Commands.literal("mode")
+                                .then(Commands.literal("single").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.SINGLE)))
+                                .then(Commands.literal("rapid").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.RAPID)))
+                                .then(Commands.literal("great").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.GREAT)))))
                 .then(Commands.literal("learn")
                         .then(Commands.argument("spell", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
@@ -125,6 +134,14 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectOwnDefense(ctx, -1, StaffSpellConfig.OWN_DEFENSE_HEX, "Защитная магия: хексы"))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Defense.MAX_LEVEL))
                                         .executes(ctx -> selectOwnDefense(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_DEFENSE_HEX, "Защитная магия: хексы"))))
+                        .then(Commands.literal("zoltraak")
+                                .executes(ctx -> selectOwnZoltraak(ctx, -1, StaffSpellConfig.OWN_ZOLTRAAK, "Зольтраак (свой)"))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Zoltraak.MAX_LEVEL))
+                                        .executes(ctx -> selectOwnZoltraak(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_ZOLTRAAK, "Зольтраак (свой)"))))
+                        .then(Commands.literal("black_zoltraak")
+                                .executes(ctx -> selectOwnZoltraak(ctx, -1, StaffSpellConfig.OWN_BLACK_ZOLTRAAK, "Чёрный Зольтраак"))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Zoltraak.MAX_LEVEL))
+                                        .executes(ctx -> selectOwnZoltraak(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_BLACK_ZOLTRAAK, "Чёрный Зольтраак"))))
                         .then(Commands.literal("catastravia")
                                 .executes(ctx -> selectCatastravia(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Catastravia.MAX_LEVEL))
@@ -317,6 +334,17 @@ public final class FrierenCommands {
         return 1;
     }
 
+    /** /frieren zoltraak [single|rapid|great]: shows or picks Zoltraak's cast method for the staff. */
+    private static int zoltraakMode(CommandContext<CommandSourceStack> ctx, com.mak.frieren.item.Zoltraak.Mode mode) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        com.mak.frieren.item.Zoltraak.Mode current = mode == null
+                ? com.mak.frieren.item.Zoltraak.mode(player)
+                : com.mak.frieren.item.Zoltraak.setMode(player, mode);
+        Component label = Component.translatable("frieren.zoltraak.mode." + current.name().toLowerCase(java.util.Locale.ROOT));
+        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.zoltraak.mode", label), false);
+        return 1;
+    }
+
     /** /frieren learn <spell|all>: studies the spell(s) as if the scroll had been studied. */
     private static int learnSpell(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -409,6 +437,28 @@ public final class FrierenCommands {
                         + " · охлаждение " + com.mak.frieren.item.Nephtyr.chillSeconds(lv) + " с"
                         + " · мана " + (int) com.mak.frieren.item.Nephtyr.mana(lv)
                         + " · КД " + com.mak.frieren.item.Nephtyr.cooldownSeconds(lv) + " с"
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectOwnZoltraak(CommandContext<CommandSourceStack> ctx, int level, String id, String label) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(id, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (id.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.Zoltraak.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal(label + " · уровень " + lv
+                        + " · кругов " + com.mak.frieren.item.Zoltraak.beams(lv)
+                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Zoltraak.damage(lv))
+                        + "×" + com.mak.frieren.item.Zoltraak.beams(lv) + " = "
+                        + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Zoltraak.totalDamage(lv))
+                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Zoltraak.reach(lv)) + " бл."
+                        + " · мана " + (int) com.mak.frieren.item.Zoltraak.mana(lv)
+                        + " · КД " + com.mak.frieren.item.Zoltraak.cooldownSeconds(lv) + " с"
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

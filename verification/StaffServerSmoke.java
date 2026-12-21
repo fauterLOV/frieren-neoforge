@@ -66,6 +66,7 @@ public final class StaffServerSmoke {
             verifySpellLearning(event);
             verifyMana(event);
             verifyOwnDefense(event);
+            verifyOwnZoltraak(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -564,8 +565,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 21,
-                    "old config migrates to 21 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 23,
+                    "old config migrates to 23 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -2729,7 +2730,7 @@ public final class StaffServerSmoke {
         var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
         var targetSpot = casterSpot.add(0, 0, -6.0);
         try {
-            check(com.mak.frieren.item.SpellKnowledge.ownSpells().length == 15
+            check(com.mak.frieren.item.SpellKnowledge.ownSpells().length == 17
                     && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA)
                     && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.FLOWERS)
                     && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.SHARP_WIRE)
@@ -2897,14 +2898,14 @@ public final class StaffServerSmoke {
                 check(com.mak.frieren.item.SpellKnowledge.isOwnSpell(def.id()) && def.channel() != null && def.maxLevel() >= 1,
                         "implemented own spell has a channel, level cap and is study-gated: " + def.id());
             }
-            check(implemented == 15, "15 implemented own spells in the registry, got " + implemented);
+            check(implemented == 17, "17 implemented own spells in the registry, got " + implemented);
             var plannedIds = new java.util.HashSet<String>();
             for (var def : com.mak.frieren.spell.SpellRegistry.plannedSpells()) {
                 check(def.id().startsWith("frieren:") && def.spell() == null && def.maxLevel() >= 1 && def.channel() != null,
                         "planned spell definition well-formed: " + def.id());
                 check(plannedIds.add(def.id()), "duplicate planned spell id: " + def.id());
             }
-            check(plannedIds.size() == 31, "31 planned spell ids reserved, got " + plannedIds.size());
+            check(plannedIds.size() == 29, "29 planned spell ids reserved, got " + plannedIds.size());
 
             for (int dx = -6; dx <= 8; dx++) for (int dz = -14; dz <= 6; dz++) {
                 var at = base.offset(dx, 0, dz);
@@ -2979,7 +2980,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmd, "frieren mana fill");
             check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c3) - 200.0D) < 1.0E-6, "frieren mana fill");
 
-            FrierenMod.LOG.info("MANA_PASS: own pool 150, recovery 1.5/s with a 20-tick pause, rest 4/s, creative full, cap/fill, own spell pays 45 from the own pool and refuses for free without it, /frieren mana commands, 15 implemented own spells with channels, 31 planned spell ids reserved");
+            FrierenMod.LOG.info("MANA_PASS: own pool 150, recovery 1.5/s with a 20-tick pause, rest 4/s, creative full, cap/fill, own spell pays 45 from the own pool and refuses for free without it, /frieren mana commands, 17 implemented own spells with channels, 29 planned spell ids reserved");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("MANA_FAIL", failure);
             throw failure;
@@ -3174,6 +3175,202 @@ public final class StaffServerSmoke {
             FrierenMod.LOG.info("OWN_DEFENSE_PASS: item, recipe, study-gated, 35/45/55 mana, capacity 40/70/110, 80/100/120 ticks, radius 1.35-1.62, absorbs attacks and spells, fall damage passes, excess lands after a shatter, cooldown and active recast refused for free, no-mana refusal, fades after duration, staff slot level III, capacity scales with own max mana, hex form: six plates of 8/12/16, front plate absorbs and shatters, barrier ends with the last plate");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("OWN_DEFENSE_FAIL", failure);
+            throw failure;
+        } finally {
+            for (var t : targets) t.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    /**
+     * Own Zoltraak: a fan of circles, one curved beam from each, hitscan magic
+     * damage that ignores armour, levels I–III and Qual's black version.
+     */
+    private static void verifyOwnZoltraak(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(380);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        try {
+            var white = new ItemStack(FrierenItems.ZOLTRAAK.get());
+            var black = new ItemStack(FrierenItems.BLACK_ZOLTRAAK.get());
+            check(white.getRarity() == net.minecraft.world.item.Rarity.RARE && black.getRarity() == net.minecraft.world.item.Rarity.EPIC,
+                    "zoltraak scroll rarities");
+            check(com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.item.Zoltraak.SPELL_ID)
+                    && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.item.Zoltraak.BLACK_SPELL_ID),
+                    "both Zoltraak versions are study-gated own spells");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "zoltraak")).isPresent()
+                    && server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "black_zoltraak")).isPresent(),
+                    "zoltraak recipes registered");
+            check(com.mak.frieren.item.Zoltraak.mana(1) == 25F && com.mak.frieren.item.Zoltraak.mana(3) == 45F
+                    && com.mak.frieren.item.Zoltraak.cooldownTicks(1) == 120 && com.mak.frieren.item.Zoltraak.cooldownTicks(3) == 160
+                    && com.mak.frieren.item.Zoltraak.reach(1) == 20.0D && com.mak.frieren.item.Zoltraak.reach(3) == 24.0D
+                    && com.mak.frieren.item.Zoltraak.beams(1) == 3 && com.mak.frieren.item.Zoltraak.beams(3) == 5
+                    && com.mak.frieren.item.Zoltraak.damage(1) == 4F && com.mak.frieren.item.Zoltraak.damage(3) == 6F
+                    && com.mak.frieren.item.Zoltraak.totalDamage(1) == 12F && com.mak.frieren.item.Zoltraak.totalDamage(3) == 30F
+                    && Math.abs(com.mak.frieren.item.Zoltraak.scale(3) - 1.3F) < 1.0E-6,
+                    "zoltraak balance constants");
+
+            for (int dx = -4; dx <= 8; dx++) for (int dz = -12; dz <= 6; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. scroll cast: 3 circles, 3 beams of 4 (12 total), staggered every 2 ticks
+            var c1 = probe(world, "zolt-c1"); casters.add(c1);
+            place(c1, casterSpot, targetSpot);
+            var z1 = toughZombie(world, targetSpot, 60.0); targets.add(z1);
+            var own1 = com.mak.frieren.mana.FrierenMana.handle(c1);
+            own1.setMana(100F);
+            var scroll1 = new ItemStack(FrierenItems.ZOLTRAAK.get());
+            c1.setItemInHand(InteractionHand.MAIN_HAND, scroll1);
+            scroll1.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(own1.getMana() - 75F) < 0.001F, "white zoltraak costs 25 mana, left " + own1.getMana());
+            check(com.mak.frieren.item.Zoltraak.activeVolleys() == 1, "a volley of circles is active");
+            for (int i = 0; i < 3; i++) com.mak.frieren.item.Zoltraak.tick(server);
+            check(z1.getHealth() == 60.0F, "no beam has fired before tick 4, hp=" + z1.getHealth());
+            com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z1.getHealth() - 56.0F) < 0.01F, "first beam hits at tick 4 for 4, hp=" + z1.getHealth());
+            com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z1.getHealth() - 56.0F) < 0.01F, "second beam waits for its stagger, hp=" + z1.getHealth());
+            com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z1.getHealth() - 52.0F) < 0.01F, "second beam hits at tick 6, hp=" + z1.getHealth());
+            com.mak.frieren.item.Zoltraak.tick(server);
+            com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z1.getHealth() - 48.0F) < 0.01F, "third beam hits at tick 8: 12 in total, hp=" + z1.getHealth());
+            int guard = 0;
+            while (com.mak.frieren.item.Zoltraak.activeVolleys() > 0 && guard++ < 60) com.mak.frieren.item.Zoltraak.tick(server);
+            check(com.mak.frieren.item.Zoltraak.activeVolleys() == 0, "the volley ends after its lifetime");
+            // cooldown refuses a second cast for free
+            own1.setMana(100F);
+            scroll1.use(world, c1, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Zoltraak.activeVolleys() == 0 && Math.abs(own1.getMana() - 100F) < 0.001F,
+                    "cooldown refuses a second volley for free");
+            z1.discard();
+
+            // --- 2. no target and a wall both refuse for free
+            var c2 = probe(world, "zolt-c2"); casters.add(c2);
+            place(c2, casterSpot, targetSpot);
+            var own2 = com.mak.frieren.mana.FrierenMana.handle(c2);
+            own2.setMana(100F);
+            var scroll2 = new ItemStack(FrierenItems.ZOLTRAAK.get());
+            c2.setItemInHand(InteractionHand.MAIN_HAND, scroll2);
+            scroll2.use(world, c2, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Zoltraak.activeVolleys() == 0 && Math.abs(own2.getMana() - 100F) < 0.001F,
+                    "no target refuses Zoltraak for free");
+            var z2 = toughZombie(world, targetSpot, 60.0); targets.add(z2);
+            var wallAt = net.minecraft.core.BlockPos.containing(casterSpot.x, casterSpot.y + 1, casterSpot.z - 3);
+            world.setBlockAndUpdate(wallAt, Blocks.STONE.defaultBlockState());
+            floor.add(wallAt);
+            scroll2.use(world, c2, InteractionHand.MAIN_HAND);
+            check(com.mak.frieren.item.Zoltraak.activeVolleys() == 0 && Math.abs(own2.getMana() - 100F) < 0.001F,
+                    "a wall between caster and target refuses Zoltraak for free");
+            world.removeBlock(wallAt, false);
+            floor.remove(wallAt);
+            z2.discard();
+
+            // --- 3. staff slot level III: 5 circles, 6 damage each (30 total), 45 mana
+            var c3 = probe(world, "zolt-c3"); casters.add(c3);
+            place(c3, casterSpot, targetSpot);
+            var z3 = toughZombie(world, targetSpot, 60.0); targets.add(z3);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c3);
+            c3.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(c3).withPermission(4),
+                    "frieren staff zoltraak 3");
+            var slot3 = StaffSpellConfig.current(c3);
+            check(slot3 != null && StaffSpellConfig.OWN_ZOLTRAAK.equals(slot3.id()) && slot3.level() == 3,
+                    "staff slot selected the own Zoltraak at level 3: " + slot3);
+            var own3 = com.mak.frieren.mana.FrierenMana.handle(c3);
+            own3.setMana(100F);
+            c3.getMainHandItem().use(world, c3, InteractionHand.MAIN_HAND);
+            c3.stopUsingItem();
+            check(Math.abs(own3.getMana() - 55F) < 0.001F, "level III staff cast spends 45 mana, left " + own3.getMana());
+            for (int i = 0; i < 14; i++) com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z3.getHealth() - 30.0F) < 0.01F, "level III: 5 beams of 6 = 30 damage by tick 12, hp=" + z3.getHealth());
+            z3.discard();
+            guard = 0;
+            while (com.mak.frieren.item.Zoltraak.activeVolleys() > 0 && guard++ < 60) com.mak.frieren.item.Zoltraak.tick(server);
+
+            // --- 4. Qual's black version through the staff slot: same geometry, 12 damage at level I
+            var c4 = probe(world, "zolt-c4"); casters.add(c4);
+            place(c4, casterSpot, targetSpot);
+            var z4 = toughZombie(world, targetSpot, 60.0); targets.add(z4);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c4);
+            com.mak.frieren.item.Zoltraak.clearCooldown(c4);
+            c4.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(c4).withPermission(4),
+                    "frieren staff black_zoltraak 1");
+            var slot4 = StaffSpellConfig.current(c4);
+            check(slot4 != null && StaffSpellConfig.OWN_BLACK_ZOLTRAAK.equals(slot4.id()) && slot4.level() == 1,
+                    "staff slot selected the black Zoltraak: " + slot4);
+            var own4 = com.mak.frieren.mana.FrierenMana.handle(c4);
+            own4.setMana(100F);
+            c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
+            c4.stopUsingItem();
+            check(Math.abs(own4.getMana() - 75F) < 0.001F, "black Zoltraak costs 25 mana at level I, left " + own4.getMana());
+            for (int i = 0; i < 10; i++) com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z4.getHealth() - 48.0F) < 0.01F, "black Zoltraak: 3 beams of 4 = 12 damage, hp=" + z4.getHealth());
+            z4.discard();
+            guard = 0;
+            while (com.mak.frieren.item.Zoltraak.activeVolleys() > 0 && guard++ < 60) com.mak.frieren.item.Zoltraak.tick(server);
+
+            // --- 5. cast methods: single beam and great Zoltraak through /frieren zoltraak single|rapid|great
+            var c5 = probe(world, "zolt-c5"); casters.add(c5);
+            place(c5, casterSpot, targetSpot);
+            var z5 = toughZombie(world, targetSpot, 60.0); targets.add(z5);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c5);
+            var cmd5 = server.createCommandSourceStack().withEntity(c5).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd5, "frieren staff zoltraak 1");
+            server.getCommands().performPrefixedCommand(cmd5, "frieren zoltraak single");
+            check(com.mak.frieren.item.Zoltraak.mode(c5) == com.mak.frieren.item.Zoltraak.Mode.SINGLE,
+                    "frieren zoltraak single selects the single-beam method");
+            check(com.mak.frieren.item.Zoltraak.mana(com.mak.frieren.item.Zoltraak.Mode.SINGLE, 1) == 15F
+                    && com.mak.frieren.item.Zoltraak.damage(com.mak.frieren.item.Zoltraak.Mode.SINGLE, 1) == 8F
+                    && com.mak.frieren.item.Zoltraak.beams(com.mak.frieren.item.Zoltraak.Mode.SINGLE, 1) == 1
+                    && com.mak.frieren.item.Zoltraak.cooldownTicks(com.mak.frieren.item.Zoltraak.Mode.SINGLE, 1) == 60,
+                    "single-beam method constants");
+            c5.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            var own5 = com.mak.frieren.mana.FrierenMana.handle(c5);
+            own5.setMana(100F);
+            c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
+            c5.stopUsingItem();
+            check(Math.abs(own5.getMana() - 85F) < 0.001F, "single beam costs 15 mana, left " + own5.getMana());
+            for (int i = 0; i < 4; i++) com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z5.getHealth() - 52.0F) < 0.01F, "single beam hits once for 8 at tick 4, hp=" + z5.getHealth());
+            guard = 0;
+            while (com.mak.frieren.item.Zoltraak.activeVolleys() > 0 && guard++ < 60) com.mak.frieren.item.Zoltraak.tick(server);
+            server.getCommands().performPrefixedCommand(cmd5, "frieren zoltraak great");
+            check(com.mak.frieren.item.Zoltraak.mode(c5) == com.mak.frieren.item.Zoltraak.Mode.GREAT
+                    && com.mak.frieren.item.Zoltraak.mana(com.mak.frieren.item.Zoltraak.Mode.GREAT, 1) == 45F
+                    && com.mak.frieren.item.Zoltraak.damage(com.mak.frieren.item.Zoltraak.Mode.GREAT, 1) == 16F
+                    && com.mak.frieren.item.Zoltraak.beams(com.mak.frieren.item.Zoltraak.Mode.GREAT, 1) == 1
+                    && Math.abs(com.mak.frieren.item.Zoltraak.scale(com.mak.frieren.item.Zoltraak.Mode.GREAT, 1) - 1.8F) < 1.0E-6
+                    && com.mak.frieren.item.Zoltraak.cooldownTicks(com.mak.frieren.item.Zoltraak.Mode.GREAT, 1) == 240,
+                    "great Zoltraak method constants");
+            com.mak.frieren.item.Zoltraak.clearCooldown(c5);
+            own5.setMana(100F);
+            c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
+            c5.stopUsingItem();
+            check(Math.abs(own5.getMana() - 55F) < 0.001F, "great Zoltraak costs 45 mana, left " + own5.getMana());
+            for (int i = 0; i < 4; i++) com.mak.frieren.item.Zoltraak.tick(server);
+            check(Math.abs(z5.getHealth() - 36.0F) < 0.01F, "great Zoltraak hits once for 16 at tick 4, hp=" + z5.getHealth());
+            guard = 0;
+            while (com.mak.frieren.item.Zoltraak.activeVolleys() > 0 && guard++ < 80) com.mak.frieren.item.Zoltraak.tick(server);
+            check(guard > 30 && guard < 40, "great Zoltraak lasts its longer 34-tick lifetime, took " + (guard + 4));
+            server.getCommands().performPrefixedCommand(cmd5, "frieren zoltraak rapid");
+            check(com.mak.frieren.item.Zoltraak.mode(c5) == com.mak.frieren.item.Zoltraak.Mode.RAPID, "back to the rapid fan");
+            z5.discard();
+
+            FrierenMod.LOG.info("OWN_ZOLTRAAK_PASS: white and black items, recipes, study-gated, 25/35/45 mana, 3/4/5 circles and beams, 4/5/6 damage each (12/20/30), 20-24 reach, 6-8 s cooldown, staggered hitscan beams at ticks 4/6/8 (level III by tick 12), cooldown/no-target/wall refuse for free, black version 12 damage at level I, cast methods: single 15 mana/8 dmg/60 ticks, great 45 mana/16 dmg/scale 1.8/240 ticks/34-tick FX, rapid default");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("OWN_ZOLTRAAK_FAIL", failure);
             throw failure;
         } finally {
             for (var t : targets) t.discard();

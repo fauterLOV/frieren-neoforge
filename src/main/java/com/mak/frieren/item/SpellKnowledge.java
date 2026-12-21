@@ -53,7 +53,9 @@ public final class SpellKnowledge {
             StaffSpellConfig.THREE_SPEARS,
             StaffSpellConfig.NEPHTYR,
             StaffSpellConfig.CATASTRAVIA,
-            StaffSpellConfig.OWN_DEFENSE
+            StaffSpellConfig.OWN_DEFENSE,
+            Zoltraak.SPELL_ID,
+            Zoltraak.BLACK_SPELL_ID
     };
 
     /** Client-side mirror of the owner's learned set, filled by {@code frieren:learned_spells}. */
