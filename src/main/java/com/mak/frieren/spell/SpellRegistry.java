@@ -1,6 +1,7 @@
 package com.mak.frieren.spell;
 
 import com.mak.frieren.item.Catastravia;
+import com.mak.frieren.item.Defense;
 import com.mak.frieren.item.Detox;
 import com.mak.frieren.item.Diagnosis;
 import com.mak.frieren.item.FlowerField;
@@ -58,9 +59,10 @@ public final class SpellRegistry {
         implemented(Sorganeil.SPELL_ID, SpellChannel.GAZE, 1, (p, h, lv) -> Sorganeil.cast(p, h));
         implemented(Mikheit.SPELL_ID, SpellChannel.HAND, 1, (p, h, lv) -> Mikheit.cast(p, h));
         implemented(FlowerField.SPELL_ID, SpellChannel.HAND, FlowerField.MAX_LEVEL, (p, h, lv) -> FlowerField.cast(p, lv));
+        implemented(Defense.SPELL_ID, SpellChannel.STAFF, Defense.MAX_LEVEL, Defense::cast);
+        implemented(Defense.HEX_SPELL_ID, SpellChannel.STAFF, Defense.MAX_LEVEL, Defense::castHexes);
 
         // Own-IP reworks in docs/OWN-IP.md.
-        planned(SpellIds.DEFENSE, SpellChannel.STAFF, 3);
         planned(SpellIds.ZOLTRAAK, SpellChannel.STAFF, 3);
         planned(SpellIds.BLACK_ZOLTRAAK, SpellChannel.STAFF, 1);
         planned(SpellIds.SINGULARITY, SpellChannel.STAFF, 1);

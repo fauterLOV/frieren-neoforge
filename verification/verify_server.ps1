@@ -189,6 +189,9 @@ if ($WithIntegrations -and $log -notmatch 'SPELL_LEARNING_PASS:') {
 if ($WithIntegrations -and $log -notmatch 'MANA_PASS:') {
     throw "Own mana checks did not pass; see $output"
 }
+if ($WithIntegrations -and $log -notmatch 'OWN_DEFENSE_PASS:') {
+    throw "Own defensive magic checks did not pass; see $output"
+}
 if ($SpellsOnly -and $log -notmatch 'SPELLS_SERVER_PASS:') {
     throw "Spells-only run did not reach SPELLS_SERVER_PASS; see $output"
 }

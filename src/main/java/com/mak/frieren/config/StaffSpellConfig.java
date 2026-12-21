@@ -26,6 +26,10 @@ public final class StaffSpellConfig {
 
     public static final String ZOLTRAAK = "frierenvoid:zoltraak";
     public static final String DEFENSE = "frierenvoid:defense";
+    /** Own defensive magic (beta.34); the addon id above stays for old configs. */
+    public static final String OWN_DEFENSE = "frieren:defense";
+    /** Second form of the own defensive magic: separate hexagon plates. */
+    public static final String OWN_DEFENSE_HEX = "frieren:defense_hex";
     public static final String FLOWERS = "frieren:flower_field";
     public static final String MIKHEIT = "frieren:mikheit";
     public static final String SORGANEIL = "frieren:sorganeil";
@@ -150,6 +154,14 @@ public final class StaffSpellConfig {
                 config.spells.add(catastraviaSlot());
                 migrated = true;
             }
+            if (config.spells.stream().noneMatch(slot -> OWN_DEFENSE.equals(slot.id()))) {
+                config.spells.add(ownDefenseSlot());
+                migrated = true;
+            }
+            if (config.spells.stream().noneMatch(slot -> OWN_DEFENSE_HEX.equals(slot.id()))) {
+                config.spells.add(ownDefenseHexSlot());
+                migrated = true;
+            }
             if (migrated) save();
 
         } catch (Exception e) {
@@ -229,6 +241,10 @@ public final class StaffSpellConfig {
         return new Slot(DEFENSE, 1, "Защитная магия");
     }
 
+    private static Slot ownDefenseSlot() { return new Slot(OWN_DEFENSE, 1, "Защитная магия (своя)"); }
+
+    private static Slot ownDefenseHexSlot() { return new Slot(OWN_DEFENSE_HEX, 1, "Защитная магия: хексы"); }
+
     private static Slot flowerSlot() { return new Slot(FLOWERS, 1, "Цветочное поле"); }
 
     private static Slot mikheitSlot() { return new Slot(MIKHEIT, 1, "Микхайт"); }
@@ -288,6 +304,8 @@ public final class StaffSpellConfig {
         c.spells.add(threeSpearsSlot());
         c.spells.add(nephtyrSlot());
         c.spells.add(catastraviaSlot());
+        c.spells.add(ownDefenseSlot());
+        c.spells.add(ownDefenseHexSlot());
         return c;
     }
 

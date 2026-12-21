@@ -117,6 +117,14 @@ public final class FrierenCommands {
                                 .executes(ctx -> selectNephtyr(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Nephtyr.MAX_LEVEL))
                                         .executes(ctx -> selectNephtyr(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("defense")
+                                .executes(ctx -> selectOwnDefense(ctx, -1))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Defense.MAX_LEVEL))
+                                        .executes(ctx -> selectOwnDefense(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                        .then(Commands.literal("defense_hex")
+                                .executes(ctx -> selectOwnDefense(ctx, -1, StaffSpellConfig.OWN_DEFENSE_HEX, "Защитная магия: хексы"))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Defense.MAX_LEVEL))
+                                        .executes(ctx -> selectOwnDefense(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_DEFENSE_HEX, "Защитная магия: хексы"))))
                         .then(Commands.literal("catastravia")
                                 .executes(ctx -> selectCatastravia(ctx, -1))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Catastravia.MAX_LEVEL))
@@ -401,6 +409,29 @@ public final class FrierenCommands {
                         + " · охлаждение " + com.mak.frieren.item.Nephtyr.chillSeconds(lv) + " с"
                         + " · мана " + (int) com.mak.frieren.item.Nephtyr.mana(lv)
                         + " · КД " + com.mak.frieren.item.Nephtyr.cooldownSeconds(lv) + " с"
+                        + " · ПКМ с посохом"), false);
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int selectOwnDefense(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+        return selectOwnDefense(ctx, level, StaffSpellConfig.OWN_DEFENSE, "Защитная магия");
+    }
+
+    private static int selectOwnDefense(CommandContext<CommandSourceStack> ctx, int level, String id, String label) throws CommandSyntaxException {
+        if (level > 0) StaffSpellConfig.setLevel(id, level);
+        var slots = StaffSpellConfig.spells();
+        for (int i = 0; i < slots.size(); i++) {
+            if (id.equals(slots.get(i).id())) {
+                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
+                int lv = com.mak.frieren.item.Defense.clampLevel(slots.get(i).level());
+                ctx.getSource().sendSuccess(() -> Component.literal(label + " · уровень " + lv
+                        + " · прочность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Defense.capacity(lv))
+                        + " · удержание " + com.mak.frieren.item.Defense.durationSeconds(lv) + " с"
+                        + " · мана " + (int) com.mak.frieren.item.Defense.mana(lv)
+                        + " · КД " + com.mak.frieren.item.Defense.cooldownSeconds(lv) + " с"
                         + " · ПКМ с посохом"), false);
                 return 1;
             }

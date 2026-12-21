@@ -27,6 +27,7 @@ public final class SpellIds {
 
     // --- own-IP reworks in the plan (docs/OWN-IP.md) ---
     public static final String DEFENSE = "frieren:defense";
+    public static final String DEFENSE_HEX = "frieren:defense_hex";
     public static final String ZOLTRAAK = "frieren:zoltraak";
     public static final String BLACK_ZOLTRAAK = "frieren:black_zoltraak";
     public static final String SINGULARITY = "frieren:singularity";

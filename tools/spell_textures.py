@@ -93,7 +93,7 @@ import sys
 import zipfile
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageDraw
 except ImportError:  # pragma: no cover - dev helper
     sys.exit("Pillow is required: set PYTHONPATH to the frieren-verify-deps folder")
 
@@ -1128,6 +1128,145 @@ def make_catastravia_icon(scroll):
     return make_scroll_icon(scroll, CATASTRAVIA_ICON_EMBLEM, CATASTRAVIA_ICON_PALETTE, 3, 5)
 
 
+# Defensive magic (beta.34): blue honeycomb sphere in the Frieren Spells style —
+# tileable hex cells with bright cyan edges, a crack overlay and a soft glow.
+def make_defense_hex(size=128):
+    """Tileable pointy-top hex honeycomb: deep navy cells, bright cyan edges."""
+    import random
+    ss = 4
+    big = size * ss
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    rows = 8
+    s = big / (1.5 * rows)
+    cols = int(round(big / (math.sqrt(3.0) * s)))
+    hx = math.sqrt(3.0) * s
+    vy = 1.5 * s
+    for row in range(-1, rows + 2):
+        for col in range(-1, cols + 2):
+            cx = hx * (col + 0.5 * (row & 1)) + 0.5 * hx
+            cy = vy * row + 0.5 * s
+            pts = [(cx + s * math.cos(math.radians(90 + 60 * k)), cy + s * math.sin(math.radians(90 + 60 * k)))
+                   for k in range(6)]
+            # soft glowing cell fill (anime: pale ice-blue honeycomb, not dark navy)
+            d.polygon(pts, fill=(122, 196, 238, 122))
+            # outer glow line then crisp bright edge
+            d.line(pts + [pts[0]], fill=(170, 228, 252, 130), width=max(2, int(1.1 * ss)))
+            d.line(pts + [pts[0]], fill=(236, 250, 255, 240), width=max(1, int(0.55 * ss)))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def make_defense_crack(size=128):
+    """Transparent overlay with jagged bright cracks for a damaged barrier."""
+    import random
+    rng = random.Random(7)
+    ss = 4
+    big = size * ss
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    for _ in range(11):
+        ang = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.05, 0.35) * big
+        x = big / 2 + math.cos(ang) * r
+        y = big / 2 + math.sin(ang) * r
+        heading = ang + rng.uniform(-0.6, 0.6)
+        pts = [(x, y)]
+        for _step in range(rng.randint(5, 10)):
+            heading += rng.uniform(-0.7, 0.7)
+            step = rng.uniform(0.05, 0.11) * big
+            x += math.cos(heading) * step
+            y += math.sin(heading) * step
+            pts.append((x, y))
+            if rng.random() < 0.35:
+                # short side branch
+                bh = heading + rng.choice([-1, 1]) * rng.uniform(0.7, 1.3)
+                bx, by = x, y
+                bp = [(bx, by)]
+                for _b in range(rng.randint(2, 4)):
+                    bh += rng.uniform(-0.5, 0.5)
+                    bs = rng.uniform(0.03, 0.06) * big
+                    bx += math.cos(bh) * bs
+                    by += math.sin(bh) * bs
+                    bp.append((bx, by))
+                d.line(bp, fill=(150, 215, 255, 120), width=max(2, int(0.8 * ss)))
+                d.line(bp, fill=(230, 246, 255, 220), width=max(1, int(0.35 * ss)))
+        d.line(pts, fill=(150, 215, 255, 140), width=max(3, int(1.1 * ss)))
+        d.line(pts, fill=(235, 248, 255, 235), width=max(1, int(0.45 * ss)))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def make_defense_glow(profile, size=64):
+    """Soft white-blue halo from the ribbon_glow falloff."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for j in range(size):
+        y = (j + 0.5) / size * 2 - 1
+        for i in range(size):
+            x = (i + 0.5) / size * 2 - 1
+            r = math.hypot(x, y)
+            if r >= 1.0:
+                continue
+            # bright core with a long soft skirt, no hole in the middle
+            a = max((1.0 - r) ** 2.2, math.exp(-r * r * 7.0))
+            if a <= 0.004:
+                continue
+            cr, cg, cb = mix((86, 168, 255), (240, 250, 255), min(1.0, a * 1.2))
+            px[i, j] = (cr, cg, cb, int(round(255 * min(1.0, a))))
+    return img
+
+
+def make_defense_shard(size=32):
+    """A hexagonal shard of the shattered barrier: bright cyan rim, pale core."""
+    ss = 4
+    big = size * ss
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    cx, cy, s = big * 0.5, big * 0.5, big * 0.38
+    pts = [(cx + s * math.cos(math.radians(90 + 60 * k)), cy + s * math.sin(math.radians(90 + 60 * k)))
+           for k in range(6)]
+    d.polygon(pts, fill=(120, 190, 255, 150))
+    d.polygon([(cx + 0.55 * (x - cx), cy + 0.55 * (y - cy)) for x, y in pts], fill=(220, 244, 255, 220))
+    d.line(pts + [pts[0]], fill=(235, 248, 255, 245), width=max(2, int(0.9 * ss)))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+# A blue honeycomb hexagon for the defensive magic scroll icon.
+DEFENSE_ICON_PALETTE = {"B": (170, 235, 255), "L": (120, 196, 250), "D": (56, 128, 214)}
+DEFENSE_ICON_EMBLEM = [
+    "..BBB..",
+    ".BLLLB.",
+    "BLLDLLB",
+    "BLDDDLB",
+    "BLLDLLB",
+    ".BLLLB.",
+    "..BBB..",
+]
+
+
+def make_defense_icon(scroll):
+    return make_scroll_icon(scroll, DEFENSE_ICON_EMBLEM, DEFENSE_ICON_PALETTE, 5, 5)
+
+
+def make_defense_plate(size=64):
+    """One floating hexagon shield plate (the separate-hexes form of defensive magic)."""
+    ss = 4
+    big = size * ss
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    cx, cy, s = big * 0.5, big * 0.5, big * 0.44
+
+    def hexpts(scale):
+        return [(cx + s * scale * math.cos(math.radians(90 + 60 * k)),
+                 cy + s * scale * math.sin(math.radians(90 + 60 * k))) for k in range(6)]
+
+    d.polygon(hexpts(1.0), fill=(96, 178, 232, 128))
+    d.polygon(hexpts(0.86), fill=(150, 214, 248, 120))
+    d.polygon(hexpts(0.52), fill=(208, 238, 255, 110))
+    d.line(hexpts(1.0) + [hexpts(1.0)[0]], fill=(170, 228, 252, 150), width=max(3, int(1.6 * ss)))
+    d.line(hexpts(0.93) + [hexpts(0.93)[0]], fill=(240, 252, 255, 245), width=max(1, int(0.55 * ss)))
+    return img.resize((size, size), Image.LANCZOS)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--irons", default=DEFAULT_JAR)
@@ -1179,6 +1318,11 @@ def main():
         "catastravia_burst.png": make_catastravia_burst(lens, bolt, profile),
         "catastravia_glow.png": make_catastravia_glow(profile),
         "catastravia_ring.png": make_catastravia_ring(profile),
+        "defense_hex.png": make_defense_hex(128),
+        "defense_crack.png": make_defense_crack(128),
+        "defense_glow.png": make_defense_glow(profile),
+        "defense_shard.png": make_defense_shard(32),
+        "defense_plate.png": make_defense_plate(64),
     }
     for name, image in outputs.items():
         path = os.path.join(args.out, name)
@@ -1190,6 +1334,7 @@ def main():
         "three_spears.png": make_three_spears_icon(scroll),
         "nephtyr.png": make_nephtyr_icon(scroll),
         "catastravia.png": make_catastravia_icon(scroll),
+        "defense.png": make_defense_icon(scroll),
     }
     for name, image in icons.items():
         path = os.path.join(ITEM_OUT, name)
@@ -1202,7 +1347,7 @@ def main():
     cleaned = make_scroll_icon(scroll, [], {}, 0, 0)
     own_spells = ["flower_field", "mikheit", "sorganeil", "reelseiden", "judradjim", "vollzanbel",
                   "detox", "diagnosis", "sharp_wire", "identify_poison", "three_spears", "nephtyr",
-                  "catastravia"]
+                  "catastravia", "defense"]
     for spell in own_spells:
         icon_path = os.path.join(ITEM_OUT, spell + ".png")
         if not os.path.exists(icon_path):

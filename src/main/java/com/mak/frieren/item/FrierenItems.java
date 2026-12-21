@@ -107,6 +107,9 @@ public final class FrierenItems {
     /** Catastravia as a spell item: a ring of stars that drops light arrows on a creature in sight. */
     public static final DeferredItem<CatastraviaItem> CATASTRAVIA = ITEMS.register("catastravia", CatastraviaItem::new);
 
+    /** Own defensive magic (beta.34): the hexagonal barrier. */
+    public static final DeferredItem<DefenseItem> DEFENSE = ITEMS.register("defense", DefenseItem::new);
+
     public static final DeferredItem<Item> ZOLTRAAK_CHARGE = ITEMS.register("zoltraak_charge",
             () -> new Item(new Item.Properties().stacksTo(16)));
 
@@ -145,6 +148,7 @@ public final class FrierenItems {
                         output.accept(THREE_SPEARS.get());
                         output.accept(NEPHTYR.get());
                         output.accept(CATASTRAVIA.get());
+                        output.accept(DEFENSE.get());
                         // The addon's spells as ready scrolls, so her magic lives
                         // in her own tab instead of Iron's.
                         com.mak.frieren.compat.Compat.addSpellScrolls(output);

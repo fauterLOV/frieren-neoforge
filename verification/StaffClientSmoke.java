@@ -137,6 +137,18 @@ public final class StaffClientSmoke {
     private static String extraFrame;
     private static boolean manaHudLogged;
     private static boolean manaHudShot;
+    private static int defenseStage;
+    private static int defenseWait;
+    private static volatile boolean defenseActive;
+    private static volatile float defenseRemaining;
+    private static volatile boolean defenseRead;
+    private static volatile String defenseInfo = "";
+    private static int defenseSpheresBefore;
+    private static int defenseFlashesBefore;
+    private static int defenseShardsBefore;
+    private static int defenseBarriersBefore;
+    private static double defenseRatioHit;
+    private static int defensePlatesBefore;
     private static ItemStack original;
     private static volatile int animalId;
     private static volatile BlockPos contact;
@@ -1371,6 +1383,10 @@ public final class StaffClientSmoke {
                     }
                     if (mikheitStage < 6) {
                         mikheitStaffProbe(mc);
+                        return;
+                    }
+                    if (defenseStage < 12) {
+                        defenseStaffProbe(mc);
                         return;
                     }
                     scrolls(mc);
@@ -2898,6 +2914,216 @@ public final class StaffClientSmoke {
                 if (mikheitLabels <= 0) throw new AssertionError("staff right-click did not analyze the chest: " + mikheitInfo);
                 if (!fx) throw new AssertionError("Mikheit seal was not drawn: " + mikheitInfo);
                 mikheitStage = 6;
+            }
+            default -> { }
+        }
+    }
+
+    /**
+     * Staff slot casts the own defensive magic on the real client: the server
+     * raises the barrier, a zombie hit cracks it, a second blow shatters it.
+     * Frames: defense-barrier, defense-crack, defense-shatter.
+     */
+    private static void defenseStaffProbe(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        switch (defenseStage) {
+            case 0 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                defenseBarriersBefore = com.mak.frieren.client.DefenseVisuals.barriersDrawn;
+                defenseSpheresBefore = com.mak.frieren.client.DefenseVisuals.spheresDrawn;
+                defenseFlashesBefore = com.mak.frieren.client.DefenseVisuals.flashesDrawn;
+                defenseShardsBefore = com.mak.frieren.client.DefenseVisuals.shardsDrawn;
+                defenseRead = false;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.OWN_DEFENSE.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.OWN_DEFENSE, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                        level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                                sp.getBoundingBox().inflate(10), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
+                        defenseInfo = "slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id());
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                defenseStage = 1;
+                defenseWait = 0;
+            }
+            case 1 -> {
+                if (++defenseWait < 2) return;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                defenseStage = 2;
+                defenseWait = 0;
+            }
+            case 2 -> {
+                if (++defenseWait < 4) return;
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        defenseActive = com.mak.frieren.item.Defense.isActive(sp);
+                        defenseRemaining = com.mak.frieren.item.Defense.remaining(sp);
+                        defenseInfo = defenseInfo + " active=" + defenseActive + " remaining=" + defenseRemaining
+                                + " hand=" + sp.getMainHandItem().getItem();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                defenseStage = 3;
+                defenseWait = 0;
+            }
+            case 3 -> {
+                // Wait until the barrier sphere is on screen and drawn.
+                defenseWait++;
+                boolean shown = com.mak.frieren.client.DefenseVisuals.activeWards() > 0
+                        && com.mak.frieren.client.DefenseVisuals.barriersDrawn > defenseBarriersBefore
+                        && com.mak.frieren.client.DefenseVisuals.spheresDrawn > defenseSpheresBefore;
+                if (!shown && defenseWait < 40) return;
+                extraFrame = "defense-barrier";
+                defenseStage = 4;
+                defenseWait = 0;
+            }
+            case 4 -> {
+                // Let the barrier frame render, then hit the caster with a zombie for 15 damage.
+                if (++defenseWait < 3) return;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        zombie.setPos(sp.getX(), sp.getY(), sp.getZ() + 1.5);
+                        zombie.setNoAi(true);
+                        level.addFreshEntity(zombie);
+                        var container = new net.neoforged.neoforge.common.damagesource.DamageContainer(
+                                level.damageSources().mobAttack(zombie), 15F);
+                        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(sp, container);
+                        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+                        defenseRemaining = com.mak.frieren.item.Defense.remaining(sp);
+                        defenseInfo = defenseInfo + " hit15=" + defenseRemaining + " canceled=" + hit.isCanceled();
+                        zombie.discard();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                defenseStage = 5;
+                defenseWait = 0;
+            }
+            case 5 -> {
+                defenseWait++;
+                float ratio = com.mak.frieren.client.DefenseVisuals.lastRatio;
+                boolean hit = com.mak.frieren.client.DefenseVisuals.hitPackets > 0 && ratio < 0.9F && ratio > 0.1F;
+                if (!hit && defenseWait < 40) return;
+                defenseRatioHit = ratio;
+                extraFrame = "defense-crack";
+                defenseStage = 6;
+                defenseWait = 0;
+            }
+            case 6 -> {
+                // Let the cracked frame render, then deliver the overpowering blow.
+                if (++defenseWait < 3) return;
+                server.execute(() -> {
+                    try {
+                        var level = server.overworld();
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        zombie.setPos(sp.getX(), sp.getY(), sp.getZ() + 1.5);
+                        zombie.setNoAi(true);
+                        level.addFreshEntity(zombie);
+                        var container = new net.neoforged.neoforge.common.damagesource.DamageContainer(
+                                level.damageSources().mobAttack(zombie), 30F);
+                        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(sp, container);
+                        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+                        boolean activeAfter = com.mak.frieren.item.Defense.isActive(sp);
+                        defenseInfo = defenseInfo + " shatterOverflow=" + hit.getAmount() + " activeAfter=" + activeAfter;
+                        zombie.discard();
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                defenseStage = 7;
+                defenseWait = 0;
+            }
+            case 7 -> {
+                defenseWait++;
+                boolean down = !com.mak.frieren.client.DefenseVisuals.isActive(mc.player.getId())
+                        && com.mak.frieren.client.DefenseVisuals.lastRatio == 0.0F;
+                if (!down && defenseWait < 40) return;
+                extraFrame = "defense-shatter";
+                defenseStage = 8;
+                defenseWait = 0;
+            }
+            case 8 -> {
+                if (++defenseWait < 4) return;
+                int barriers = com.mak.frieren.client.DefenseVisuals.barriersDrawn - defenseBarriersBefore;
+                int spheres = com.mak.frieren.client.DefenseVisuals.spheresDrawn - defenseSpheresBefore;
+                int flashes = com.mak.frieren.client.DefenseVisuals.flashesDrawn - defenseFlashesBefore;
+                int shards = com.mak.frieren.client.DefenseVisuals.shardsDrawn - defenseShardsBefore;
+                boolean fx = barriers > 0 && spheres > 0 && flashes > 0 && shards > 0;
+                if (!defenseActive) throw new AssertionError("staff did not raise the own barrier: " + defenseInfo);
+                if (!fx) throw new AssertionError("barrier visuals missing: barriers=" + barriers + " spheres=" + spheres
+                        + " flashes=" + flashes + " shards=" + shards);
+                if (Math.abs(com.mak.frieren.client.DefenseVisuals.lastRadius - 1.35F) > 0.01F
+                        || com.mak.frieren.client.DefenseVisuals.lastLevel != 1
+                        || com.mak.frieren.client.DefenseVisuals.lastTicks != 80)
+                    throw new AssertionError("barrier geometry from server wrong: radius="
+                            + com.mak.frieren.client.DefenseVisuals.lastRadius
+                            + " level=" + com.mak.frieren.client.DefenseVisuals.lastLevel
+                            + " ticks=" + com.mak.frieren.client.DefenseVisuals.lastTicks);
+                if (!(defenseRatioHit > 0.55F && defenseRatioHit < 0.7F))
+                    throw new AssertionError("15 damage on 40 capacity should leave ratio 0.625, got " + defenseRatioHit);
+                defensePlatesBefore = com.mak.frieren.client.DefenseVisuals.platesDrawn;
+                // Now the second anime form: separate hexagon shields, cast from the staff slot.
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        com.mak.frieren.item.Defense.clearCooldown(sp);
+                        var slots = StaffSpellConfig.spells();
+                        for (int i = 0; i < slots.size(); i++) {
+                            if (StaffSpellConfig.OWN_DEFENSE_HEX.equals(slots.get(i).id())) {
+                                StaffSpellConfig.setLevel(StaffSpellConfig.OWN_DEFENSE_HEX, 1);
+                                StaffSpellConfig.select(sp, i);
+                            }
+                        }
+                        sp.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                defenseStage = 9;
+                defenseWait = 0;
+            }
+            case 9 -> {
+                if (++defenseWait < 3) return;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                defenseStage = 10;
+                defenseWait = 0;
+            }
+            case 10 -> {
+                defenseWait++;
+                boolean shown = com.mak.frieren.client.DefenseVisuals.lastForm == 1
+                        && com.mak.frieren.client.DefenseVisuals.activeWards() > 0
+                        && com.mak.frieren.client.DefenseVisuals.platesDrawn > defensePlatesBefore;
+                if (!shown && defenseWait < 40) return;
+                extraFrame = "defense-hexes";
+                defenseStage = 11;
+                defenseWait = 0;
+            }
+            case 11 -> {
+                if (++defenseWait < 4) return;
+                int plates = com.mak.frieren.client.DefenseVisuals.platesDrawn - defensePlatesBefore;
+                FrierenMod.LOG.info("DEFENSE_STAFF_PASS: staff slot cast barrier={} fx=true barriers={} spheres={} flashes={} shards={} radius={} level={} ticks={} ratioHit={} hexForm={} plates={} {}",
+                        defenseActive,
+                        com.mak.frieren.client.DefenseVisuals.barriersDrawn - defenseBarriersBefore,
+                        com.mak.frieren.client.DefenseVisuals.spheresDrawn - defenseSpheresBefore,
+                        com.mak.frieren.client.DefenseVisuals.flashesDrawn - defenseFlashesBefore,
+                        com.mak.frieren.client.DefenseVisuals.shardsDrawn - defenseShardsBefore,
+                        com.mak.frieren.client.DefenseVisuals.lastRadius, com.mak.frieren.client.DefenseVisuals.lastLevel,
+                        com.mak.frieren.client.DefenseVisuals.lastTicks,
+                        String.format(java.util.Locale.ROOT, "%.2f", defenseRatioHit),
+                        com.mak.frieren.client.DefenseVisuals.lastForm == 1, plates, defenseInfo);
+                if (com.mak.frieren.client.DefenseVisuals.lastForm != 1 || plates <= 0)
+                    throw new AssertionError("hex form visuals missing: form="
+                            + com.mak.frieren.client.DefenseVisuals.lastForm + " plates=" + plates);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                defenseStage = 12;
             }
             default -> { }
         }

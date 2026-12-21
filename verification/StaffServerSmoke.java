@@ -65,6 +65,7 @@ public final class StaffServerSmoke {
             verifyCatastravia(event);
             verifySpellLearning(event);
             verifyMana(event);
+            verifyOwnDefense(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -563,8 +564,8 @@ public final class StaffServerSmoke {
                 throw new java.io.UncheckedIOException(e);
             }
             com.mak.frieren.config.StaffSpellConfig.reload();
-            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 19,
-                    "old config migrates to 19 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
+            check(com.mak.frieren.config.StaffSpellConfig.spells().size() == 21,
+                    "old config migrates to 21 slots: " + com.mak.frieren.config.StaffSpellConfig.spells());
             try {
                 check(java.nio.file.Files.readString(com.mak.frieren.config.StaffSpellConfig.path()).contains("frieren:sorganeil"),
                         "migrated staff list is written back to disk");
@@ -2728,7 +2729,7 @@ public final class StaffServerSmoke {
         var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
         var targetSpot = casterSpot.add(0, 0, -6.0);
         try {
-            check(com.mak.frieren.item.SpellKnowledge.ownSpells().length == 14
+            check(com.mak.frieren.item.SpellKnowledge.ownSpells().length == 15
                     && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA)
                     && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.FLOWERS)
                     && com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.SHARP_WIRE)
@@ -2881,9 +2882,14 @@ public final class StaffServerSmoke {
                     && com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.SORGANEIL).channel() == com.mak.frieren.spell.SpellChannel.GAZE,
                     "sharp wire is a hand spell, sorganeil is a gaze spell");
             check(com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.DEFENSE) != null
-                    && com.mak.frieren.spell.SpellRegistry.isPlanned(com.mak.frieren.spell.SpellIds.DEFENSE)
-                    && com.mak.frieren.spell.SpellRegistry.own(com.mak.frieren.spell.SpellIds.DEFENSE) == null,
-                    "defense id is reserved as planned");
+                    && com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.DEFENSE).implemented()
+                    && com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.DEFENSE).channel()
+                            == com.mak.frieren.spell.SpellChannel.STAFF,
+                    "defense id is implemented as a staff spell");
+            check(com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.AUSERLESE) != null
+                    && com.mak.frieren.spell.SpellRegistry.isPlanned(com.mak.frieren.spell.SpellIds.AUSERLESE)
+                    && com.mak.frieren.spell.SpellRegistry.own(com.mak.frieren.spell.SpellIds.AUSERLESE) == null,
+                    "auserlese id is reserved as planned");
             int implemented = 0;
             for (var def : com.mak.frieren.spell.SpellRegistry.all()) {
                 if (!def.implemented()) continue;
@@ -2891,14 +2897,14 @@ public final class StaffServerSmoke {
                 check(com.mak.frieren.item.SpellKnowledge.isOwnSpell(def.id()) && def.channel() != null && def.maxLevel() >= 1,
                         "implemented own spell has a channel, level cap and is study-gated: " + def.id());
             }
-            check(implemented == 13, "13 implemented own spells in the registry, got " + implemented);
+            check(implemented == 15, "15 implemented own spells in the registry, got " + implemented);
             var plannedIds = new java.util.HashSet<String>();
             for (var def : com.mak.frieren.spell.SpellRegistry.plannedSpells()) {
                 check(def.id().startsWith("frieren:") && def.spell() == null && def.maxLevel() >= 1 && def.channel() != null,
                         "planned spell definition well-formed: " + def.id());
                 check(plannedIds.add(def.id()), "duplicate planned spell id: " + def.id());
             }
-            check(plannedIds.size() == 32, "32 planned spell ids reserved, got " + plannedIds.size());
+            check(plannedIds.size() == 31, "31 planned spell ids reserved, got " + plannedIds.size());
 
             for (int dx = -6; dx <= 8; dx++) for (int dz = -14; dz <= 6; dz++) {
                 var at = base.offset(dx, 0, dz);
@@ -2973,12 +2979,203 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmd, "frieren mana fill");
             check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c3) - 200.0D) < 1.0E-6, "frieren mana fill");
 
-            FrierenMod.LOG.info("MANA_PASS: own pool 150, recovery 1.5/s with a 20-tick pause, rest 4/s, creative full, cap/fill, own spell pays 45 from the own pool and refuses for free without it, /frieren mana commands, 13 implemented own spells with channels, 32 planned spell ids reserved");
+            FrierenMod.LOG.info("MANA_PASS: own pool 150, recovery 1.5/s with a 20-tick pause, rest 4/s, creative full, cap/fill, own spell pays 45 from the own pool and refuses for free without it, /frieren mana commands, 15 implemented own spells with channels, 31 planned spell ids reserved");
         } catch (Throwable failure) {
             FrierenMod.LOG.error("MANA_FAIL", failure);
             throw failure;
         } finally {
             for (int i = 0; i < 40; i++) com.mak.frieren.item.Catastravia.tick(event.getServer());
+            for (var t : targets) t.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    /**
+     * Own defensive magic: the hexagonal barrier absorbs attacks and spells up
+     * to its capacity, cracks as it weakens, passes environmental damage, and
+     * shatters on an overpowering blow with the excess landing in full.
+     */
+    /** Posts the real incoming-damage gate for a player and returns the event after all handlers. */
+    private static net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent incoming(
+            net.minecraft.server.level.ServerPlayer target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        var container = new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount);
+        var event = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(target, container);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return event;
+    }
+
+    private static void verifyOwnDefense(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(340);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        try {
+            var stack = new ItemStack(FrierenItems.DEFENSE.get());
+            check(stack.getItem().getName(stack).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("item.frieren.defense"), "defense item name key");
+            check(stack.getRarity() == net.minecraft.world.item.Rarity.RARE, "defense rarity");
+            check(com.mak.frieren.item.SpellKnowledge.isOwnSpell(com.mak.frieren.config.StaffSpellConfig.OWN_DEFENSE),
+                    "own defense is study-gated like every own spell");
+            check(server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frieren", "defense")).isPresent(),
+                    "defense recipe registered");
+            check(com.mak.frieren.item.Defense.mana(1) == 35F && com.mak.frieren.item.Defense.mana(3) == 55F
+                    && com.mak.frieren.item.Defense.cooldownTicks(1) == 200 && com.mak.frieren.item.Defense.cooldownTicks(3) == 280
+                    && com.mak.frieren.item.Defense.durationTicks(1) == 80 && com.mak.frieren.item.Defense.durationTicks(3) == 120
+                    && com.mak.frieren.item.Defense.capacity(1) == 40F && com.mak.frieren.item.Defense.capacity(3) == 110F
+                    && Math.abs(com.mak.frieren.item.Defense.radius(1) - 1.35) < 1.0E-6
+                    && Math.abs(com.mak.frieren.item.Defense.radius(3) - 1.62) < 1.0E-6,
+                    "own defense balance constants");
+
+            for (int dx = -4; dx <= 8; dx++) for (int dz = -10; dz <= 6; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+
+            // --- 1. scroll cast: 35 mana, capacity 40, absorbs an attack, cracks, passes fall damage
+            var c1 = probe(world, "ward-c1"); casters.add(c1);
+            c1.moveTo(casterSpot.x, casterSpot.y, casterSpot.z, 0, 0);
+            var zombie = zombie(world, casterSpot.add(0, 0, -2.5)); targets.add(zombie);
+            var own1 = com.mak.frieren.mana.FrierenMana.handle(c1);
+            own1.setMana(100F);
+            var scroll1 = new ItemStack(FrierenItems.DEFENSE.get());
+            c1.setItemInHand(InteractionHand.MAIN_HAND, scroll1);
+            scroll1.use(world, c1, InteractionHand.MAIN_HAND);
+            check(Math.abs(own1.getMana() - 65F) < 0.001F, "own defense costs 35 mana from the own pool, left " + own1.getMana());
+            check(com.mak.frieren.item.Defense.isActive(c1)
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c1) - 40F) < 0.001F,
+                    "level I raises a barrier with 40 capacity, remaining " + com.mak.frieren.item.Defense.remaining(c1));
+            // fake players are damage-immune, so drive the real damage gate directly
+            var hit1 = incoming(c1, world.damageSources().mobAttack(zombie), 10F);
+            check(hit1.isCanceled() && hit1.getAmount() == 0.0F, "the barrier absorbs a 10-damage attack fully");
+            check(Math.abs(com.mak.frieren.item.Defense.remaining(c1) - 30F) < 0.001F,
+                    "capacity drops to 30 after a 10-damage hit, remaining " + com.mak.frieren.item.Defense.remaining(c1));
+            var fall1 = incoming(c1, world.damageSources().fall(), 3F);
+            check(!fall1.isCanceled() && fall1.getAmount() == 3F
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c1) - 30F) < 0.001F,
+                    "environmental damage (fall) passes through and does not touch the barrier");
+            // an overpowering blow: 35 damage against 30 capacity -> shatters, 5 overflow lands
+            var over1 = incoming(c1, world.damageSources().mobAttack(zombie), 35F);
+            check(!com.mak.frieren.item.Defense.isActive(c1), "an overpowering blow shatters the barrier");
+            check(!over1.isCanceled() && Math.abs(over1.getAmount() - 5F) < 0.001F,
+                    "only the 5 excess damage lands after the shatter, got " + over1.getAmount());
+            // a second cast is refused by the cooldown for free
+            own1.setMana(100F);
+            scroll1.use(world, c1, InteractionHand.MAIN_HAND);
+            check(!com.mak.frieren.item.Defense.isActive(c1) && Math.abs(own1.getMana() - 100F) < 0.001F,
+                    "cooldown refuses a second barrier for free");
+            zombie.discard();
+
+            // --- 2. active barrier refuses a recast for free; no mana refuses for free
+            var c2 = probe(world, "ward-c2"); casters.add(c2);
+            var own2 = com.mak.frieren.mana.FrierenMana.handle(c2);
+            own2.setMana(100F);
+            com.mak.frieren.item.Defense.cast(c2, InteractionHand.MAIN_HAND, 1);
+            check(com.mak.frieren.item.Defense.isActive(c2) && Math.abs(own2.getMana() - 65F) < 0.001F, "second caster raises a barrier");
+            com.mak.frieren.item.Defense.cast(c2, InteractionHand.MAIN_HAND, 1);
+            check(Math.abs(own2.getMana() - 65F) < 0.001F, "an active barrier refuses a recast for free");
+            var c3 = probe(world, "ward-c3"); casters.add(c3);
+            var own3 = com.mak.frieren.mana.FrierenMana.handle(c3);
+            own3.setMana(10F);
+            com.mak.frieren.item.Defense.cast(c3, InteractionHand.MAIN_HAND, 1);
+            check(!com.mak.frieren.item.Defense.isActive(c3) && Math.abs(own3.getMana() - 10F) < 0.001F,
+                    "not enough own mana refuses the barrier for free");
+
+            // --- 3. the barrier fades after its duration
+            int guard = 0;
+            while (com.mak.frieren.item.Defense.isActive(c2) && guard++ < 200) com.mak.frieren.item.Defense.tick(server);
+            check(guard == 81, "level I barrier holds for 80 ticks, took " + guard);
+            check(!com.mak.frieren.item.Defense.isActive(c2), "the barrier fades after its duration");
+
+            // --- 4. staff slot at level III: 55 mana, capacity 110, 120 ticks, radius 1.62
+            var c4 = probe(world, "ward-c4"); casters.add(c4);
+            c4.moveTo(casterSpot.x, casterSpot.y, casterSpot.z, 0, 0);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c4);
+            c4.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(c4).withPermission(4),
+                    "frieren staff defense 3");
+            var current = StaffSpellConfig.current(c4);
+            check(current != null && StaffSpellConfig.OWN_DEFENSE.equals(current.id()) && current.level() == 3,
+                    "staff slot selected the own defense at level 3: " + current);
+            var own4 = com.mak.frieren.mana.FrierenMana.handle(c4);
+            own4.setMana(100F);
+            c4.getMainHandItem().use(world, c4, InteractionHand.MAIN_HAND);
+            c4.stopUsingItem();
+            check(Math.abs(own4.getMana() - 45F) < 0.001F, "level III staff cast spends 55 mana, left " + own4.getMana());
+            check(com.mak.frieren.item.Defense.isActive(c4)
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c4) - 110F) < 0.001F,
+                    "level III raises a barrier with 110 capacity");
+            var z4 = zombie(world, casterSpot.add(0, 0, -2.5)); targets.add(z4);
+            var hit4 = incoming(c4, world.damageSources().mobAttack(z4), 100F);
+            check(hit4.isCanceled() && com.mak.frieren.item.Defense.isActive(c4)
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c4) - 10F) < 0.001F,
+                    "a 100-damage hit leaves 10 capacity at level III");
+            var over4 = incoming(c4, world.damageSources().mobAttack(z4), 25F);
+            check(!com.mak.frieren.item.Defense.isActive(c4) && !over4.isCanceled()
+                    && Math.abs(over4.getAmount() - 15F) < 0.001F,
+                    "the next 25-damage hit shatters it and passes 15, got " + over4.getAmount());
+            z4.discard();
+
+            // --- 5. lore: the barrier is only as strong as the mana behind it — capacity scales with the own pool
+            var c5 = probe(world, "ward-c5"); casters.add(c5);
+            com.mak.frieren.mana.FrierenMana.setMax(c5, 300.0D);
+            var own5 = com.mak.frieren.mana.FrierenMana.handle(c5);
+            own5.setMana(300F);
+            com.mak.frieren.item.Defense.cast(c5, InteractionHand.MAIN_HAND, 1);
+            check(com.mak.frieren.item.Defense.isActive(c5)
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c5) - 80F) < 0.001F,
+                    "a doubled mana pool doubles the barrier capacity (40 -> 80), got "
+                            + com.mak.frieren.item.Defense.remaining(c5));
+
+            // --- 6. hex-shield form: six separate plates, each blocks the blow from its side and shatters when spent
+            var c6 = probe(world, "ward-c6"); casters.add(c6);
+            c6.moveTo(casterSpot.x, casterSpot.y, casterSpot.z, 0, 0);
+            com.mak.frieren.item.SpellKnowledge.learnAll(c6);
+            c6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(c6).withPermission(4),
+                    "frieren staff defense_hex 1");
+            var hexSlot = StaffSpellConfig.current(c6);
+            check(hexSlot != null && StaffSpellConfig.OWN_DEFENSE_HEX.equals(hexSlot.id()) && hexSlot.level() == 1,
+                    "staff slot selected the hex form: " + hexSlot);
+            var own6 = com.mak.frieren.mana.FrierenMana.handle(c6);
+            own6.setMana(100F);
+            c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
+            c6.stopUsingItem();
+            check(Math.abs(own6.getMana() - 65F) < 0.001F, "hex form costs 35 mana, left " + own6.getMana());
+            check(com.mak.frieren.item.Defense.isActive(c6)
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c6) - 48F) < 0.001F,
+                    "hex form starts with six plates of 8 capacity (48 total), got "
+                            + com.mak.frieren.item.Defense.remaining(c6));
+            var zh = zombie(world, casterSpot.add(0, 0, -2.5)); targets.add(zh);
+            var hexHit1 = incoming(c6, world.damageSources().mobAttack(zh), 5F);
+            check(hexHit1.isCanceled() && Math.abs(com.mak.frieren.item.Defense.remaining(c6) - 43F) < 0.001F,
+                    "a 5-damage hit is absorbed by the front plate (48 -> 43), got "
+                            + com.mak.frieren.item.Defense.remaining(c6));
+            var hexHit2 = incoming(c6, world.damageSources().mobAttack(zh), 10F);
+            check(!hexHit2.isCanceled() && Math.abs(hexHit2.getAmount() - 7F) < 0.001F
+                    && com.mak.frieren.item.Defense.isActive(c6)
+                    && Math.abs(com.mak.frieren.item.Defense.remaining(c6) - 40F) < 0.001F,
+                    "a 10-damage hit spends the front plate (3 left) and passes 7; five plates keep holding, remaining "
+                            + com.mak.frieren.item.Defense.remaining(c6) + " overflow=" + hexHit2.getAmount());
+            int hexHits = 2;
+            while (com.mak.frieren.item.Defense.isActive(c6) && hexHits < 12) {
+                incoming(c6, world.damageSources().mobAttack(zh), 10F);
+                hexHits++;
+            }
+            check(!com.mak.frieren.item.Defense.isActive(c6) && hexHits == 7,
+                    "the hex barrier ends once the sixth plate breaks, hits=" + hexHits);
+            zh.discard();
+
+            FrierenMod.LOG.info("OWN_DEFENSE_PASS: item, recipe, study-gated, 35/45/55 mana, capacity 40/70/110, 80/100/120 ticks, radius 1.35-1.62, absorbs attacks and spells, fall damage passes, excess lands after a shatter, cooldown and active recast refused for free, no-mana refusal, fades after duration, staff slot level III, capacity scales with own max mana, hex form: six plates of 8/12/16, front plate absorbs and shatters, barrier ends with the last plate");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("OWN_DEFENSE_FAIL", failure);
+            throw failure;
+        } finally {
             for (var t : targets) t.discard();
             for (var c : casters) c.discard();
             for (var b : floor) world.removeBlock(b, false);

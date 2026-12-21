@@ -390,5 +390,22 @@
   "frieren.mana.max": "Mana capacity: %s",
   "frieren.mana.fill": "Mana restored: %s / %s",
   "item.frieren.spell.tooltip.studied": "Studied — can be cast through the staff",
-  "item.frieren.spell.tooltip.unstudied": "Not studied — Shift + use to study"
+  "item.frieren.spell.tooltip.unstudied": "Not studied — Shift + use to study",
+  "item.frieren.defense": "Defensive Magic",
+  "item.frieren.defense.tooltip.use": "Right-click to raise a hexagonal barrier (capacity %s, %s s)",
+  "item.frieren.defense.tooltip.staff": "With the staff (after studying the scroll): /frieren staff defense [1-3], then right-click",
+  "item.frieren.defense.tooltip.scaling": "Staff levels I–III strengthen the barrier: capacity %s→%s, duration %s→%s s",
+  "item.frieren.defense.tooltip.mana": "In survival: %s mana (up to %s at level III)",
+  "item.frieren.defense.tooltip.cooldown": "Cooldown: %s s",
+  "spell.frieren.defense": "Defensive Magic",
+  "spell.frieren.defense.guide": "Raises a sphere of blue honeycomb cells in front of you that absorbs incoming attacks and spells until its capacity runs out. Every hit flashes the cells, cracks spread as it weakens, and an overpowering blow shatters it and passes the excess through. Levels I–III raise capacity, duration, mana and cooldown.",
+  "frieren.defense.raised": "Barrier raised: capacity %s",
+  "frieren.defense.active": "The barrier is already active",
+  "frieren.defense.no_mana": "Defensive magic needs %s mana",
+  "frieren.defense.cooldown": "Defensive magic is not ready yet: %s s",
+  "frieren.defense.broken": "The barrier is shattered!",
+  "frieren.defense.faded": "The barrier fades",
+  "spell.frieren.defense_hex": "Defensive Magic: Hexes",
+  "spell.frieren.defense_hex.guide": "Casts defensive magic as six separate hexagon shields floating around you. Each plate absorbs the blow coming from its side and shatters when spent; once the last plate breaks the barrier ends.",
+  "item.frieren.defense.tooltip.staff": "With the staff (after studying the scroll): /frieren staff defense [1-3] for the sphere, /frieren staff defense_hex [1-3] for separate hexes, then right-click"
 }

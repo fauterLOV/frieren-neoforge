@@ -93,8 +93,8 @@
 
 - **Кто кастует:** Utilized widely by human Mages and some Demons
 - **Сцена:** Ферн защищает себя и Фрирен от атаки Кваля (Fern defends herself and Frieren against Qual's attack.)
-- **В моде:** ✅
-- **Iron's Spells / аддоны:** `frierenvoid:defense`; также `shield`, `fortify` — гексагональный щит 4 с
+- **В моде:** ✅ `frieren:defense` — своя защитная магия: сфера из голубых сот (эп. 21) или шесть отдельных гексов-щитов (эп. 3), прочность 40/70/110 и 6×8/12/16, мана 35/45/55, КД 10/12/14 с, 4/5/6 с, прочность зависит от маны кастера; визуал в стиле Frieren Spells ([ТЗ](spells/DEFENSE.md))
+- **Iron's Spells / аддоны:** `frierenvoid:defense` (для старых конфигов); также `shield`, `fortify` — щит-бафф, гексагонального барьера с прочностью нет
 
 ## Зольтраак — Zoltraak · эп. 3
 

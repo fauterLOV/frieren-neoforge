@@ -52,7 +52,8 @@ public final class SpellKnowledge {
             StaffSpellConfig.IDENTIFY_POISON,
             StaffSpellConfig.THREE_SPEARS,
             StaffSpellConfig.NEPHTYR,
-            StaffSpellConfig.CATASTRAVIA
+            StaffSpellConfig.CATASTRAVIA,
+            StaffSpellConfig.OWN_DEFENSE
     };
 
     /** Client-side mirror of the owner's learned set, filled by {@code frieren:learned_spells}. */
@@ -66,6 +67,7 @@ public final class SpellKnowledge {
 
     public static boolean isOwnSpell(String spellId) {
         if (spellId == null) return false;
+        if (Defense.HEX_SPELL_ID.equals(spellId)) return true; // second form of the defense spell
         for (String id : OWN_SPELLS) {
             if (id.equals(spellId)) return true;
         }
@@ -81,6 +83,8 @@ public final class SpellKnowledge {
     public static boolean learned(Player player, String spellId) {
         if (player == null || spellId == null) return false;
         if (StaffFlightSpell.SPELL_ID.equals(spellId) && StaffFlightSpell.learned(player)) return true;
+        // studying the defensive magic scroll teaches both of its forms
+        if (Defense.HEX_SPELL_ID.equals(spellId)) spellId = Defense.SPELL_ID;
         return persisted(player).getCompound(ROOT).getBoolean(spellId);
     }
 
@@ -88,6 +92,7 @@ public final class SpellKnowledge {
     public static boolean learn(Player player, String spellId) {
         if (!(player instanceof ServerPlayer server) || spellId == null) return false;
         if (learned(server, spellId)) return false;
+        if (Defense.HEX_SPELL_ID.equals(spellId)) spellId = Defense.SPELL_ID;
         if (StaffFlightSpell.SPELL_ID.equals(spellId)) StaffFlightSpell.learn(server);
         CompoundTag persisted = persisted(server);
         CompoundTag root = persisted.getCompound(ROOT).copy();
