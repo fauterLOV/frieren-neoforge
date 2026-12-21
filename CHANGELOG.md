@@ -1,5 +1,11 @@
 # История версий
 
+## 1.5.0-beta.35.1 — Круг и ореол Зольтраака — родные текстуры Frieren Spells (MIT)
+
+- **Детализация круга:** `zoltraak_circle.png` (2048×2048) и `zoltraak_glow.png` (256×256) теперь берутся напрямую из аддона Frieren Spells 1.11.7 (`frierenvoid`, лицензия MIT, © 2026 HanHoYoung) — см. `THIRD_PARTY_NOTICES.md`. Раньше круг рисовался нашим скриптом и был заметно беднее по деталям.
+- **Цвета:** белый Зольтраак рисует круг без тонировки (оригинальный бледно-голубой цвет аддона), чёрный — тонирует в тёмно-фиолетовый. Наш луч `zoltraak_beam.png`, блик `zoltraak_lens.png` и вспышка `zoltraak_impact.png` остаются своими (в аддоне луч — шейдер).
+- **Проверки:** клиент `ZOLTRAAK_STAFF_PASS` с родной текстурой (`great=true greatCircles=39 greatBeams=54 … whiteCircles=40 whiteBeams=26 darkCircles=60 darkBeams=38`), `SPELLS_CLIENT_PASS: 29 frames`; кадры обновлены.
+
 ## 1.5.0-beta.35 — Свой Зольтраак: веер рунных кругов, три способа каста и гнущиеся лучи
 
 - **Свой Зольтраак** (эп. 3 и далее; лор: «магия убийства» Кваля, переписанная людьми в белый Зольтраак): предметы `frieren:zoltraak` (`rare`, рецепт: бумага, светокаменная пыль, железный слиток) и `frieren:black_zoltraak` (`epic`, рецепт: бумага, уголь, аметистовый осколок), слоты посоха `frieren:zoltraak` и `frieren:black_zoltraak`, команды `/frieren staff zoltraak [1–3]` и `/frieren staff black_zoltraak [1–3]`. Каст из своего пула маны, изучение свитка (Shift+ПКМ).

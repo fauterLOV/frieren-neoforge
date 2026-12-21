@@ -219,7 +219,7 @@ public final class ZoltraakVisuals {
             float fade = 1F - Mth.clamp((age - fadeStart) / Math.max(1F, v.ticks - fadeStart), 0F, 1F);
             int alpha = (int) (255F * appear * fade);
             if (alpha < 4) continue;
-            int r = v.dark ? 176 : 196, g = v.dark ? 116 : 226, b = v.dark ? 236 : 255;
+            int r = v.dark ? 150 : 255, g = v.dark ? 95 : 255, b = v.dark ? 215 : 255;
             for (int i = 0; i < v.beams; i++) {
                 Vec3 c = circleCenter(f, v, i).subtract(camera);
                 float half = CIRCLE_HALF * v.scale * (0.35F + 0.65F * appear);

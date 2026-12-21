@@ -1271,9 +1271,9 @@ def make_defense_plate(size=64):
 # lens flare and impact burst in the Frieren Spells style.
 def make_zoltraak_circle(size=2048):
     """Filled pale-blue magic circle in the Frieren Spells language: a wide
-    rune-band annulus with glyph cut-outs, a six-fold rosette of rings on
-    petals merging into the centre medallion — one solid silhouette with
-    transparent cut lines, 2048x2048 like the addon's circle."""
+    rune-band annulus with glyph cut-outs, a six-fold rosette of layered rings
+    on petals with smaller leaves between them, and a centre medallion — one
+    solid silhouette with transparent cut lines, 2048x2048 like the addon's."""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
     W = (240, 251, 255, 255)
@@ -1288,73 +1288,116 @@ def make_zoltraak_circle(size=2048):
         disc(ro, fill)
         disc(ri, T)
 
-    # wide outer rune band with a thin inner cut line and glyph cut-outs
-    ring(R, R * 0.800, W)
-    ring(R * 0.975, R * 0.952, T)
-    ring(R * 0.820, R * 0.800, T)
-    for k in range(32):
-        a = 2 * math.pi * k / 32
-        rr = R * 0.888
-        px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr
-        kind = k % 4
+    def at(a, rr):
+        return cx + math.cos(a) * R * rr, cy + math.sin(a) * R * rr
+
+    # outer rune band: wide annulus with cut lines and varied glyph cut-outs
+    ring(R, R * 0.790, W)
+    ring(R * 0.980, R * 0.962, T)
+    ring(R * 0.945, R * 0.932, T)
+    ring(R * 0.812, R * 0.790, T)
+    for k in range(40):
+        a = 2 * math.pi * k / 40
+        px, py = at(a, 0.885)
+        kind = k % 5
         if kind == 0:
-            s2 = R * 0.036
+            s2 = R * 0.034
             pts = [(px + math.cos(a) * s2, py + math.sin(a) * s2),
                    (px - math.sin(a) * s2 * 0.75, py + math.cos(a) * s2 * 0.75),
                    (px - math.cos(a) * s2, py - math.sin(a) * s2),
                    (px + math.sin(a) * s2 * 0.75, py - math.cos(a) * s2 * 0.75)]
             d.polygon(pts, fill=T)
         elif kind == 1:
-            s2 = R * 0.030
+            s2 = R * 0.028
             d.line((px - math.cos(a) * s2 * 0.4, py - math.sin(a) * s2 * 0.4,
-                    px + math.cos(a) * s2 * 0.9, py + math.sin(a) * s2 * 0.9), fill=T, width=max(2, int(R * 0.014)))
+                    px + math.cos(a) * s2 * 0.9, py + math.sin(a) * s2 * 0.9), fill=T, width=max(2, int(R * 0.013)))
         elif kind == 2:
-            s2 = R * 0.020
+            s2 = R * 0.019
             d.ellipse((px - s2, py - s2, px + s2, py + s2), fill=T)
-        else:
-            s2 = R * 0.026
+        elif kind == 3:
+            s2 = R * 0.024
             for sgn in (-1, 1):
                 ox = -math.sin(a) * s2 * sgn
                 oy = math.cos(a) * s2 * sgn
                 d.line((px + ox, py + oy, px + ox + math.cos(a) * s2 * 0.9, py + oy + math.sin(a) * s2 * 0.9),
+                       fill=T, width=max(2, int(R * 0.011)))
+        else:
+            # small chevron
+            s2 = R * 0.026
+            for sgn in (-1, 1):
+                ox = -math.sin(a) * s2 * sgn
+                oy = math.cos(a) * s2 * sgn
+                d.line((px + ox, py + oy, px + math.cos(a) * s2, py + math.sin(a) * s2),
                        fill=T, width=max(2, int(R * 0.012)))
+    # inner ring with twelve bead cut-outs
+    ring(R * 0.768, R * 0.742, W)
+    for k in range(12):
+        a = 2 * math.pi * k / 12 + math.pi / 12
+        px, py = at(a, 0.755)
+        gs = R * 0.030
+        d.ellipse((px - gs, py - gs, px + gs, py + gs), fill=T)
 
-    # six-fold rosette: petals (wide leaves) from the centre to six rings
+    # six-fold rosette: petals (wide filled leaves) from the centre to six layered rings
     for k in range(6):
         a = 2 * math.pi * k / 6 - math.pi / 2
-        pcx, pcy = cx + math.cos(a) * R * 0.30, cy + math.sin(a) * R * 0.30
-        rx, ry = R * 0.36, R * 0.125
+        pcx, pcy = at(a, 0.32)
+        rx, ry = R * 0.37, R * 0.125
         pts = []
-        for t in range(0, 360, 5):
+        for t in range(0, 360, 4):
             tt = math.radians(t)
             ex, ey = rx * math.cos(tt), ry * math.sin(tt)
             pts.append((pcx + ex * math.cos(a) - ey * math.sin(a), pcy + ex * math.sin(a) + ey * math.cos(a)))
         d.polygon(pts, fill=W)
-        rcx, rcy = cx + math.cos(a) * R * 0.565, cy + math.sin(a) * R * 0.565
-        ro, ri = R * 0.245, R * 0.125
+        # inner vein cut along the petal
+        x0, y0 = at(a, 0.14)
+        x1, y1 = at(a, 0.52)
+        d.line((x0, y0, x1, y1), fill=T, width=max(2, int(R * 0.012)))
+        # layered ring: outer annulus, inner annulus, small hub, centre hole
+        rcx, rcy = at(a, 0.575)
+        ro, ri = R * 0.255, R * 0.190
         d.ellipse((rcx - ro, rcy - ro, rcx + ro, rcy + ro), fill=W)
         d.ellipse((rcx - ri, rcy - ri, rcx + ri, rcy + ri), fill=T)
-        # small hole in the petal mid-way
-        hx, hy = cx + math.cos(a) * R * 0.37, cy + math.sin(a) * R * 0.37
+        ro2, ri2 = R * 0.168, R * 0.128
+        d.ellipse((rcx - ro2, rcy - ro2, rcx + ro2, rcy + ro2), fill=W)
+        d.ellipse((rcx - ri2, rcy - ri2, rcx + ri2, rcy + ri2), fill=T)
+        d.ellipse((rcx - R * 0.085, rcy - R * 0.085, rcx + R * 0.085, rcy + R * 0.085), fill=W)
+        d.ellipse((rcx - R * 0.030, rcy - R * 0.030, rcx + R * 0.030, rcy + R * 0.030), fill=T)
+        # small petal hole mid-way
+        hx, hy = at(a, 0.37)
         hs = R * 0.024
         d.ellipse((hx - hs, hy - hs, hx + hs, hy + hs), fill=T)
+
+    # smaller leaves between the main petals, with their own little rings
+    for k in range(6):
+        a = 2 * math.pi * k / 6 - math.pi / 2 + math.pi / 6
+        pcx, pcy = at(a, 0.42)
+        rx, ry = R * 0.20, R * 0.062
+        pts = []
+        for t in range(0, 360, 6):
+            tt = math.radians(t)
+            ex, ey = rx * math.cos(tt), ry * math.sin(tt)
+            pts.append((pcx + ex * math.cos(a) - ey * math.sin(a), pcy + ex * math.sin(a) + ey * math.cos(a)))
+        d.polygon(pts, fill=W)
+        rcx, rcy = at(a, 0.615)
+        d.ellipse((rcx - R * 0.058, rcy - R * 0.058, rcx + R * 0.058, rcy + R * 0.058), fill=W)
+        d.ellipse((rcx - R * 0.028, rcy - R * 0.028, rcx + R * 0.028, rcy + R * 0.028), fill=T)
     # thin cut lines between neighbouring petals
     for k in range(6):
         a = 2 * math.pi * k / 6 - math.pi / 2 + math.pi / 6
-        x0, y0 = cx + math.cos(a) * R * 0.24, cy + math.sin(a) * R * 0.24
-        x1, y1 = cx + math.cos(a) * R * 0.78, cy + math.sin(a) * R * 0.78
+        x0, y0 = at(a, 0.20)
+        x1, y1 = at(a, 0.56)
         d.line((x0, y0, x1, y1), fill=T, width=max(2, int(R * 0.014)))
-    # thin cut ring separating the petals from the centre medallion
-    ring(R * 0.215, R * 0.195, T)
-    # centre medallion: solid disc with a ring cut and a small star cut
-    disc(R * 0.175, W)
+    # cut ring separating the petals from the centre medallion
+    ring(R * 0.225, R * 0.205, T)
+    # centre medallion: ring, hub, star cut and hole
+    ring(R * 0.185, R * 0.140, W)
     ring(R * 0.128, R * 0.108, T)
-    disc(R * 0.088, W)
-    for k in range(4):
-        a = 2 * math.pi * k / 4 + math.pi / 4
-        s2 = R * 0.078
-        d.line((cx, cy, cx + math.cos(a) * s2, cy + math.sin(a) * s2), fill=T, width=max(2, int(R * 0.016)))
-    disc(R * 0.018, T)
+    disc(R * 0.090, W)
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + math.pi / 8
+        s2 = R * 0.082 if k % 2 == 0 else R * 0.055
+        d.line((cx, cy, cx + math.cos(a) * s2, cy + math.sin(a) * s2), fill=T, width=max(2, int(R * 0.015)))
+    disc(R * 0.016, T)
     return img
 
 
@@ -1511,8 +1554,9 @@ def main():
         "defense_glow.png": make_defense_glow(profile),
         "defense_shard.png": make_defense_shard(32),
         "defense_plate.png": make_defense_plate(64),
-        "zoltraak_circle.png": make_zoltraak_circle(2048),
-        "zoltraak_glow.png": make_defense_glow(profile, 256),
+        # zoltraak_circle.png (2048x2048) and zoltraak_glow.png (256x256) are taken
+        # verbatim from Frieren Spells (frierenvoid, MIT, (c) 2026 HanHoYoung) —
+        # see THIRD_PARTY_NOTICES.md — so they are not generated here.
         "zoltraak_beam.png": make_zoltraak_beam(64, 32),
         "zoltraak_lens.png": make_zoltraak_lens(64),
         "zoltraak_impact.png": make_zoltraak_impact(64),
