@@ -17,26 +17,13 @@ import java.util.List;
  * Three Spears of the Goddess as a standalone spell item: right-click fires the
  * three light spears at the creature in sight (level I).
  */
-public final class ThreeSpearsItem extends Item {
+public final class ThreeSpearsItem extends SpellScrollItem {
     public ThreeSpearsItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+        super(ThreeSpears.SPELL_ID, Rarity.UNCOMMON);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:three_spears")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            ThreeSpears.cast(server, hand, 1);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.three_spears.tooltip.use", (int) ThreeSpears.reach(1)));
         tooltip.add(Component.translatable("item.frieren.three_spears.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.three_spears.tooltip.damage",

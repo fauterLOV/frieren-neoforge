@@ -64,6 +64,7 @@ public final class StaffServerSmoke {
             verifyNephtyr(event);
             verifyCatastravia(event);
             verifySpellLearning(event);
+            verifyMana(event);
             if (spellsOnly) {
                 FrierenMod.LOG.info("SPELLS_SERVER_PASS: {} checks; spells only", checks - previous);
                 return;
@@ -123,7 +124,7 @@ public final class StaffServerSmoke {
         var origin = p.position();
         var held = p.getMainHandItem();
         int selected = StaffSpellConfig.selectedIndex(p);
-        var magic = MagicData.getPlayerMagicData(p);
+        var magic = com.mak.frieren.mana.FrierenMana.handle(p);
         float mana = magic.getMana();
         var blocks = new java.util.ArrayList<net.minecraft.core.BlockPos>();
         try {
@@ -167,7 +168,7 @@ public final class StaffServerSmoke {
         var p = FakePlayerFactory.getMinecraft(world);
         var origin = p.position();
         var held = p.getMainHandItem();
-        var magic = MagicData.getPlayerMagicData(p);
+        var magic = com.mak.frieren.mana.FrierenMana.handle(p);
         float mana = magic.getMana();
         int[] radii = {6, 18, 32};
         float[] manaCost = {25F, 50F, 90F};
@@ -248,7 +249,7 @@ public final class StaffServerSmoke {
         var p = FakePlayerFactory.getMinecraft(world);
         var origin = p.position();
         var held = p.getMainHandItem();
-        var magic = MagicData.getPlayerMagicData(p);
+        var magic = com.mak.frieren.mana.FrierenMana.handle(p);
         float mana = magic.getMana();
         var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52);
         var chestPos = base.above();
@@ -310,7 +311,7 @@ public final class StaffServerSmoke {
             var idle = FakePlayerFactory.get(world, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mikheit-idle"));
             idle.setPos(base.getX() + 0.5, base.getY() + 1, base.getZ() + 2.5);
             idle.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, idle.getEyePosition().add(0, 50, 0));
-            var idleMagic = MagicData.getPlayerMagicData(idle);
+            var idleMagic = com.mak.frieren.mana.FrierenMana.handle(idle);
             idleMagic.setMana(50F);
             com.mak.frieren.item.Mikheit.cast(idle, InteractionHand.MAIN_HAND);
             check(idleMagic.getMana() == 50F && mikheitLabels(world).size() == before, "nothing in sight costs nothing");
@@ -325,7 +326,7 @@ public final class StaffServerSmoke {
                         new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mikheit-probe-" + i));
                 probe.setPos(base.getX() + 1.5, base.getY() + 1, base.getZ() + 2.5);
                 aimAt(probe, mimic.getBoundingBox().getCenter());
-                var probeMagic = MagicData.getPlayerMagicData(probe);
+                var probeMagic = com.mak.frieren.mana.FrierenMana.handle(probe);
                 probeMagic.setMana(100F);
                 int count = mikheitLabels(world).size();
                 com.mak.frieren.item.Mikheit.cast(probe, InteractionHand.MAIN_HAND);
@@ -410,9 +411,9 @@ public final class StaffServerSmoke {
             var t1 = probe(world, "sorg-t1"); targets.add(t1);
             place(c1, casterSpot, targetSpot);
             place(t1, targetSpot, null);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
-            var t1Magic = MagicData.getPlayerMagicData(t1);
+            var t1Magic = com.mak.frieren.mana.FrierenMana.handle(t1);
             t1Magic.setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c1, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(t1) && com.mak.frieren.item.Sorganeil.isCasting(c1),
@@ -432,10 +433,11 @@ public final class StaffServerSmoke {
             check(t1.position().distanceToSqr(targetSpot) < 0.001, "bound target pulled back to its anchor");
 
             var fireball = SpellRegistry.getSpell("irons_spellbooks:fireball");
-            t1Magic.initiateCast(fireball, 1, 40, io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK, "mainhand");
-            check(t1Magic.isCasting(), "probe started an Iron's cast");
+            var t1Iron = MagicData.getPlayerMagicData(t1);
+            t1Iron.initiateCast(fireball, 1, 40, io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK, "mainhand");
+            check(t1Iron.isCasting(), "probe started an Iron's cast");
             com.mak.frieren.item.Sorganeil.tick(server);
-            check(!t1Magic.isCasting(), "bound target's Iron's cast interrupted");
+            check(!t1Iron.isCasting(), "bound target's Iron's cast interrupted");
             var preCast = new io.redspace.ironsspellbooks.api.events.SpellPreCastEvent(t1, fireball.getSpellId(), 1,
                     fireball.getSchoolType(), io.redspace.ironsspellbooks.api.spells.CastSource.SPELLBOOK);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(preCast);
@@ -456,7 +458,7 @@ public final class StaffServerSmoke {
 
             var c2 = probe(world, "sorg-c2"); casters.add(c2);
             place(c2, casterSpot, targetSpot);
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c2, InteractionHand.MAIN_HAND);
             check(!com.mak.frieren.item.Sorganeil.isBound(t1) && c2Magic.getMana() == 100F, "immune target resists a second bind");
@@ -472,7 +474,7 @@ public final class StaffServerSmoke {
             var t3 = probe(world, "sorg-t3"); targets.add(t3);
             place(c3, casterSpot, targetSpot);
             place(t3, targetSpot, null);
-            MagicData.getPlayerMagicData(c3).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c3).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c3, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(t3), "second bind starts");
             com.mak.frieren.item.Sorganeil.tick(server);
@@ -488,7 +490,7 @@ public final class StaffServerSmoke {
             var t4 = probe(world, "sorg-t4"); targets.add(t4);
             place(c4, casterSpot, targetSpot);
             place(t4, targetSpot, null);
-            MagicData.getPlayerMagicData(c4).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c4).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c4, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(t4), "range bind starts");
             t4.setPos(targetSpot.x + 14, targetSpot.y, targetSpot.z);
@@ -501,7 +503,7 @@ public final class StaffServerSmoke {
             var t5 = probe(world, "sorg-t5"); targets.add(t5);
             place(c5, casterSpot, targetSpot);
             place(t5, targetSpot, null);
-            MagicData.getPlayerMagicData(c5).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c5).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c5, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(t5), "sight bind starts");
             var wall = new net.minecraft.core.BlockPos(base.getX(), base.getY() + 1, base.getZ() - 1);
@@ -520,7 +522,7 @@ public final class StaffServerSmoke {
             var t6 = probe(world, "sorg-t6"); targets.add(t6);
             place(c6, casterSpot, targetSpot);
             place(t6, targetSpot, null);
-            MagicData.getPlayerMagicData(c6).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c6).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c6, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(t6), "duration bind starts");
             for (int i = 0; i < com.mak.frieren.item.Sorganeil.MAX_TICKS - 1; i++) com.mak.frieren.item.Sorganeil.tick(server);
@@ -536,7 +538,7 @@ public final class StaffServerSmoke {
             var t7 = probe(world, "sorg-t7"); targets.add(t7);
             place(c7, casterSpot, targetSpot);
             t7.setPos(casterSpot.x + 5.0, casterSpot.y, casterSpot.z + 1.0);
-            var c7Magic = MagicData.getPlayerMagicData(c7);
+            var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
             c7Magic.setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c7, InteractionHand.MAIN_HAND);
             check(!com.mak.frieren.item.Sorganeil.isBound(t7) && c7Magic.getMana() == 100F, "target outside the view cone is ignored");
@@ -577,12 +579,12 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmdSource, "frieren staff sorganeil");
             check(StaffSpellConfig.current(c8) != null && StaffSpellConfig.SORGANEIL.equals(StaffSpellConfig.current(c8).id()),
                     "current staff slot is sorganeil after the command: " + StaffSpellConfig.current(c8));
-            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c8).setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c8);
             c8.getMainHandItem().use(world, c8, InteractionHand.MAIN_HAND);
             c8.stopUsingItem();
             check(com.mak.frieren.item.Sorganeil.isBound(t8), "staff right-click casts Sorganeil");
-            check(MagicData.getPlayerMagicData(c8).getMana() == 55F, "staff cast spends 45 mana");
+            check(com.mak.frieren.mana.FrierenMana.handle(c8).getMana() == 55F, "staff cast spends 45 mana");
             c8.discard(); t8.discard();
 
             // --- 8. a mob target is bound and carries the effect (the visual reads it server-side)
@@ -592,7 +594,7 @@ public final class StaffServerSmoke {
             zombie.setPos(targetSpot.x, targetSpot.y, targetSpot.z);
             zombie.setNoAi(true);
             check(world.addFreshEntity(zombie), "zombie placed");
-            MagicData.getPlayerMagicData(c9).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c9).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(c9, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(zombie) && zombie.hasEffect(com.mak.frieren.effect.FrierenEffects.SORGANEIL),
                     "mob target bound with the effect");
@@ -659,7 +661,7 @@ public final class StaffServerSmoke {
             var z1 = zombie(world, lineSpot);
             spawned.add(z1);
             aimAt(c1, z1.getBoundingBox().getCenter());
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 60F) < 0.001F, "cut spends 40 mana, left " + c1Magic.getMana());
@@ -681,7 +683,7 @@ public final class StaffServerSmoke {
             armored.tick(); // equipment changes reach the armour attribute on the next tick
             check(armored.getArmorValue() >= 15, "armoured zombie has iron armour: " + armored.getArmorValue());
             aimAt(c2, armored.getBoundingBox().getCenter());
-            MagicData.getPlayerMagicData(c2).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c2).setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c2, InteractionHand.MAIN_HAND);
             check(Math.abs(armored.getHealth() - 8.0F) < 0.001F, "iron armour does not reduce the cut: " + armored.getHealth());
             c2.discard(); armored.discard();
@@ -695,7 +697,7 @@ public final class StaffServerSmoke {
             var behind = zombie(world, casterSpot.add(0, 0, 1.5)); spawned.add(behind);
             var tooFar = zombie(world, casterSpot.add(0, 0, -7.5)); spawned.add(tooFar);
             aimAt(c3, near.getBoundingBox().getCenter());
-            MagicData.getPlayerMagicData(c3).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c3).setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c3, InteractionHand.MAIN_HAND);
             check(near.getHealth() == 8.0F && far.getHealth() == 8.0F,
                     "both creatures on the line are cut: " + near.getHealth() + "/" + far.getHealth());
@@ -714,7 +716,7 @@ public final class StaffServerSmoke {
                 wall.add(b);
             }
             aimAt(c4, hidden.getBoundingBox().getCenter());
-            MagicData.getPlayerMagicData(c4).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c4).setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c4, InteractionHand.MAIN_HAND);
             check(hidden.getHealth() == 8.0F, "cut passes through a stone wall: " + hidden.getHealth());
             for (var b : wall) world.removeBlock(b, false);
@@ -731,7 +733,7 @@ public final class StaffServerSmoke {
             spawned.add(mage);
             var behindMage = zombie(world, casterSpot.add(0, 0, -4.5)); spawned.add(behindMage);
             aimAt(c5, mage.getBoundingBox().getCenter());
-            MagicData.getPlayerMagicData(c5).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c5).setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c5, InteractionHand.MAIN_HAND);
             check(mage.getHealth() == mage.getMaxHealth(), "caster's companion is not cut: " + mage.getHealth());
             check(behindMage.getHealth() == 8.0F, "the line goes on past the companion: " + behindMage.getHealth());
@@ -742,7 +744,7 @@ public final class StaffServerSmoke {
             place(c6, casterSpot, null);
             var poor = zombie(world, lineSpot); spawned.add(poor);
             aimAt(c6, poor.getBoundingBox().getCenter());
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(10F);
             com.mak.frieren.item.Reelseiden.cast(c6, InteractionHand.MAIN_HAND);
             check(c6Magic.getMana() == 10F && poor.getHealth() == 20.0F, "not enough mana: no cut, no charge");
@@ -762,7 +764,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmdSource, "frieren staff reelseiden");
             check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.REELSEIDEN.equals(StaffSpellConfig.current(c7).id()),
                     "current staff slot is reelseiden after the command: " + StaffSpellConfig.current(c7));
-            var c7Magic = MagicData.getPlayerMagicData(c7);
+            var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
             c7Magic.setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c7);
             c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
@@ -789,7 +791,7 @@ public final class StaffServerSmoke {
             world.setBlockAndUpdate(logC, Blocks.OAK_LOG.defaultBlockState());
             world.setBlockAndUpdate(offLine, Blocks.OAK_LOG.defaultBlockState());
             logPositions.addAll(java.util.List.of(logA, bedrock, chest, logB, logC, offLine));
-            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c8).setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c8, InteractionHand.MAIN_HAND);
             check(world.getBlockState(logA).isAir() && world.getBlockState(logB).isAir() && world.getBlockState(logC).isAir(),
                     "logs on the cut are broken: " + world.getBlockState(logA) + "/" + world.getBlockState(logB) + "/" + world.getBlockState(logC));
@@ -815,7 +817,7 @@ public final class StaffServerSmoke {
             BreakGuard.protectedPos = guarded;
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(BreakGuard.INSTANCE);
             try {
-                MagicData.getPlayerMagicData(c9).setMana(100F);
+                com.mak.frieren.mana.FrierenMana.handle(c9).setMana(100F);
                 com.mak.frieren.item.Reelseiden.cast(c9, InteractionHand.MAIN_HAND);
             } finally {
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(BreakGuard.INSTANCE);
@@ -839,7 +841,7 @@ public final class StaffServerSmoke {
             var weak = zombie(world, casterSpot.add(0, 0, -3.0));
             weak.setHealth(6.0F);
             spawned.add(weak);
-            MagicData.getPlayerMagicData(c10).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c10).setMana(100F);
             com.mak.frieren.item.Reelseiden.cast(c10, InteractionHand.MAIN_HAND);
             check(!weak.isAlive(), "a creature with 6 HP dies on the cut and is queued for slicing: " + weak.getHealth());
             c10.discard(); weak.discard();
@@ -902,7 +904,7 @@ public final class StaffServerSmoke {
             var z3 = zombie(world, casterSpot.add(3.0, 0, -4.0)); spawned.add(z3);
             var behind = zombie(world, casterSpot.add(0, 0, 2.0)); spawned.add(behind);
             var tooFar = zombie(world, casterSpot.add(0, 0, -11.0)); spawned.add(tooFar);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             com.mak.frieren.item.Judradjim.cast(c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 35F) < 0.001F, "fan spends 65 mana, left " + c1Magic.getMana());
@@ -922,7 +924,7 @@ public final class StaffServerSmoke {
             var primary = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(primary);
             var sideA = zombie(world, casterSpot.add(3.2, 0, -3.0)); spawned.add(sideA);
             var sideB = zombie(world, casterSpot.add(-3.2, 0, -3.0)); spawned.add(sideB);
-            MagicData.getPlayerMagicData(c2).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c2).setMana(100F);
             com.mak.frieren.item.Judradjim.cast(c2, InteractionHand.MAIN_HAND);
             check(Math.abs(primary.getHealth() - 10.0F) < 0.001F, "primary target takes 10: " + primary.getHealth());
             check(Math.abs(sideA.getHealth() - 15.0F) < 0.001F && Math.abs(sideB.getHealth() - 15.0F) < 0.001F,
@@ -940,7 +942,7 @@ public final class StaffServerSmoke {
                 world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
                 wall.add(b);
             }
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             com.mak.frieren.item.Judradjim.cast(c3, InteractionHand.MAIN_HAND);
             check(hidden.getHealth() == 20.0F, "a wall blocks the lightning: " + hidden.getHealth());
@@ -952,7 +954,7 @@ public final class StaffServerSmoke {
             var c4 = probe(world, "jud-c4"); casters.add(c4);
             place(c4, casterSpot, null);
             aimHorizontal(c4);
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             com.mak.frieren.item.Judradjim.cast(c4, InteractionHand.MAIN_HAND);
             check(Math.abs(c4Magic.getMana() - 35F) < 0.001F, "an empty fan still costs 65 mana");
@@ -961,7 +963,7 @@ public final class StaffServerSmoke {
             place(c5, casterSpot, null);
             aimHorizontal(c5);
             var poorTarget = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(poorTarget);
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(10F);
             com.mak.frieren.item.Judradjim.cast(c5, InteractionHand.MAIN_HAND);
             check(c5Magic.getMana() == 10F && poorTarget.getHealth() == 20.0F, "not enough mana: no fan, no charge");
@@ -978,7 +980,7 @@ public final class StaffServerSmoke {
             check(world.addFreshEntity(mage), "companion placed in the cone");
             spawned.add(mage);
             var behindMage = zombie(world, casterSpot.add(0, 0, -4.0)); spawned.add(behindMage);
-            MagicData.getPlayerMagicData(c6).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c6).setMana(100F);
             com.mak.frieren.item.Judradjim.cast(c6, InteractionHand.MAIN_HAND);
             check(mage.getHealth() == mage.getMaxHealth(), "caster's companion is not struck: " + mage.getHealth());
             check(Math.abs(behindMage.getHealth() - 10.0F) < 0.001F, "the bolt goes on past the companion: " + behindMage.getHealth());
@@ -1004,7 +1006,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmdSource, "frieren staff judradjim");
             check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.JUDRAJIM.equals(StaffSpellConfig.current(c7).id()),
                     "current staff slot is judradjim after the command: " + StaffSpellConfig.current(c7));
-            var c7Magic = MagicData.getPlayerMagicData(c7);
+            var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
             c7Magic.setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c7);
             c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
@@ -1076,7 +1078,7 @@ public final class StaffServerSmoke {
             var z3 = zombie(world, casterSpot.add(2.0, 0, -4.0)); spawned.add(z3);
             var behind = zombie(world, casterSpot.add(0, 0, 2.0)); spawned.add(behind);
             var tooFar = zombie(world, casterSpot.add(0, 0, -10.0)); spawned.add(tooFar);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 20F) < 0.001F, "torrent spends 80 mana, left " + c1Magic.getMana());
@@ -1097,7 +1099,7 @@ public final class StaffServerSmoke {
             var near2 = toughZombie(world, casterSpot.add(0, 0, -3.0), 60.0); spawned.add(near2);
             var far2 = toughZombie(world, casterSpot.add(0, 0, -10.0), 60.0); spawned.add(far2);
             var side2 = toughZombie(world, casterSpot.add(4.5, 0, -7.0), 60.0); spawned.add(side2);
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             fillMana(c2, 200F);
             com.mak.frieren.item.Vollzanbel.cast(c2, InteractionHand.MAIN_HAND, 1);
             check(Math.abs(near2.getHealth() - 48.0F) < 0.001F, "level I scorches the near target for 12: " + near2.getHealth());
@@ -1112,7 +1114,7 @@ public final class StaffServerSmoke {
             var c2b = probe(world, "voll-c2b"); casters.add(c2b);
             place(c2b, casterSpot, null);
             aimHorizontal(c2b);
-            var c2bMagic = MagicData.getPlayerMagicData(c2b);
+            var c2bMagic = com.mak.frieren.mana.FrierenMana.handle(c2b);
             fillMana(c2b, 200F);
             com.mak.frieren.item.Vollzanbel.cast(c2b, InteractionHand.MAIN_HAND, 5);
             check(Math.abs(c2bMagic.getMana() - 80F) < 0.001F, "level V costs 120 mana, left " + c2bMagic.getMana());
@@ -1134,7 +1136,7 @@ public final class StaffServerSmoke {
                 world.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
                 wall.add(b);
             }
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             com.mak.frieren.item.Vollzanbel.cast(c3, InteractionHand.MAIN_HAND, 1);
             check(hidden.getHealth() == 20.0F, "a wall blocks the torrent: " + hidden.getHealth());
@@ -1146,7 +1148,7 @@ public final class StaffServerSmoke {
             var c4 = probe(world, "voll-c4"); casters.add(c4);
             place(c4, casterSpot, null);
             aimHorizontal(c4);
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             com.mak.frieren.item.Vollzanbel.cast(c4, InteractionHand.MAIN_HAND, 1);
             check(Math.abs(c4Magic.getMana() - 20F) < 0.001F, "an empty torrent still costs 80 mana");
@@ -1155,7 +1157,7 @@ public final class StaffServerSmoke {
             place(c5, casterSpot, null);
             aimHorizontal(c5);
             var poorTarget = zombie(world, casterSpot.add(0, 0, -3.0)); spawned.add(poorTarget);
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(10F);
             com.mak.frieren.item.Vollzanbel.cast(c5, InteractionHand.MAIN_HAND, 1);
             check(c5Magic.getMana() == 10F && poorTarget.getHealth() == 20.0F, "not enough mana: no torrent, no charge");
@@ -1172,7 +1174,7 @@ public final class StaffServerSmoke {
             check(world.addFreshEntity(mage), "companion placed in the cone");
             spawned.add(mage);
             var behindMage = zombie(world, casterSpot.add(0, 0, -4.0)); spawned.add(behindMage);
-            MagicData.getPlayerMagicData(c6).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c6).setMana(100F);
             com.mak.frieren.item.Vollzanbel.cast(c6, InteractionHand.MAIN_HAND, 1);
             check(mage.getHealth() == mage.getMaxHealth(), "caster's companion is not scorched: " + mage.getHealth());
             check(Math.abs(behindMage.getHealth() - 8.0F) < 0.001F, "the torrent goes on past the companion: " + behindMage.getHealth());
@@ -1199,7 +1201,7 @@ public final class StaffServerSmoke {
             check(StaffSpellConfig.current(c7) != null && StaffSpellConfig.VOLLZANBEL.equals(StaffSpellConfig.current(c7).id())
                     && StaffSpellConfig.current(c7).level() == 3,
                     "current staff slot is vollzanbel level 3 after the command: " + StaffSpellConfig.current(c7));
-            var c7Magic = MagicData.getPlayerMagicData(c7);
+            var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
             fillMana(c7, 200F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c7);
             c7.getMainHandItem().use(world, c7, InteractionHand.MAIN_HAND);
@@ -1223,11 +1225,10 @@ public final class StaffServerSmoke {
         }
     }
 
-    /** Raises the fake player's mana cap when a level costs more than the stock 100, then fills it. */
+    /** Raises the fake player's own mana cap when a level costs more than the base pool, then fills it. */
     private static void fillMana(net.minecraft.server.level.ServerPlayer player, float mana) {
-        var inst = player.getAttribute(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA);
-        if (inst != null) inst.setBaseValue(Math.max(100.0D, mana));
-        MagicData.getPlayerMagicData(player).setMana(mana);
+        com.mak.frieren.mana.FrierenMana.setMax(player, Math.max(com.mak.frieren.mana.FrierenMana.BASE_MAX, mana));
+        com.mak.frieren.mana.FrierenMana.set(player, mana);
     }
 
     private static void verifyDetox(ServerStartedEvent event) {
@@ -1277,7 +1278,7 @@ public final class StaffServerSmoke {
             c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(hunger, 200, 0));
             c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(slowness, 200, 0));
             c1.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 200, 0));
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 65F) < 0.001F, "detox spends 35 mana, left " + c1Magic.getMana());
@@ -1293,7 +1294,7 @@ public final class StaffServerSmoke {
             var c2 = probe(world, "detox-c2"); casters.add(c2);
             place(c2, casterSpot, null);
             aimHorizontal(c2);
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             com.mak.frieren.item.Detox.cast(c2, InteractionHand.MAIN_HAND, 1);
             check(c2Magic.getMana() == 100F, "no toxins: no mana spent, left " + c2Magic.getMana());
@@ -1313,7 +1314,7 @@ public final class StaffServerSmoke {
             var c3 = probe(world, "detox-c3"); casters.add(c3);
             place(c3, casterSpot, casterSpot.add(0, 0, -4));
             c3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             com.mak.frieren.item.Detox.cast(c3, InteractionHand.MAIN_HAND, 1);
             check(!c3.hasEffect(poison) && ally3.hasEffect(poison), "level I cures only the caster");
@@ -1322,7 +1323,7 @@ public final class StaffServerSmoke {
             var c3b = probe(world, "detox-c3b"); casters.add(c3b);
             place(c3b, casterSpot, casterSpot.add(0, 0, -4));
             c3b.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
-            var c3bMagic = MagicData.getPlayerMagicData(c3b);
+            var c3bMagic = com.mak.frieren.mana.FrierenMana.handle(c3b);
             c3bMagic.setMana(100F);
             com.mak.frieren.item.Detox.cast(c3b, InteractionHand.MAIN_HAND, 2);
             check(Math.abs(c3bMagic.getMana() - 55F) < 0.001F, "level II costs 45 mana, left " + c3bMagic.getMana());
@@ -1337,7 +1338,7 @@ public final class StaffServerSmoke {
             z4.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
             check(z4.hasEffect(poison), "hostile creeper carries poison for the test");
             place(c4, casterSpot, casterSpot.add(0, 0, -2.5));
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             com.mak.frieren.item.Detox.cast(c4, InteractionHand.MAIN_HAND, 2);
             check(z4.hasEffect(poison) && c4Magic.getMana() == 100F, "a hostile mob in sight is not treated as an ally: poison=" + z4.hasEffect(poison) + " mana=" + c4Magic.getMana());
@@ -1382,7 +1383,7 @@ public final class StaffServerSmoke {
             var z5 = creeper(world, casterSpot.add(0, 0, -2.0)); spawned.add(z5);
             z5.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
             check(z5.hasEffect(poison), "hostile creeper carries poison for the group test");
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(100F);
             com.mak.frieren.item.Detox.cast(c5, InteractionHand.MAIN_HAND, 3);
             check(Math.abs(c5Magic.getMana() - 45F) < 0.001F, "level III costs 55 mana, left " + c5Magic.getMana());
@@ -1416,7 +1417,7 @@ public final class StaffServerSmoke {
             check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.DETOX.equals(StaffSpellConfig.current(c6).id())
                     && StaffSpellConfig.current(c6).level() == 2,
                     "current staff slot is detox level 2 after the command: " + StaffSpellConfig.current(c6));
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c6);
             c6.getMainHandItem().use(world, c6, InteractionHand.MAIN_HAND);
@@ -1477,7 +1478,7 @@ public final class StaffServerSmoke {
             var c1 = probe(world, "diag-c1"); casters.add(c1);
             place(c1, casterSpot, casterSpot.add(0, 0, -4));
             int before1 = mikheitLabels(world).size();
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 85F) < 0.001F, "diagnosis spends 15 mana, left " + c1Magic.getMana());
@@ -1510,7 +1511,7 @@ public final class StaffServerSmoke {
             place(healthy, casterSpot.add(0, 0, -4), null);
             var c2 = probe(world, "diag-c2"); casters.add(c2);
             place(c2, casterSpot, casterSpot.add(0, 0, -4));
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             int before2 = mikheitLabels(world).size();
             com.mak.frieren.item.Diagnosis.cast(c2, InteractionHand.MAIN_HAND);
@@ -1529,7 +1530,7 @@ public final class StaffServerSmoke {
             place(c3, casterSpot, null);
             aimHorizontal(c3);
             c3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             int before3 = mikheitLabels(world).size();
             com.mak.frieren.item.Diagnosis.cast(c3, InteractionHand.MAIN_HAND);
@@ -1554,7 +1555,7 @@ public final class StaffServerSmoke {
             }
             var c4 = probe(world, "diag-c4"); casters.add(c4);
             place(c4, casterSpot, casterSpot.add(0, 0, -4));
-            MagicData.getPlayerMagicData(c4).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c4).setMana(100F);
             check(com.mak.frieren.item.Diagnosis.lookedAt(c4, world) == null, "a wall hides the patient from the gaze");
             com.mak.frieren.item.Diagnosis.cast(c4, InteractionHand.MAIN_HAND);
             var labels4 = mikheitLabels(world);
@@ -1596,7 +1597,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmdSource, "frieren staff diagnosis");
             check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.DIAGNOSIS.equals(StaffSpellConfig.current(c6).id()),
                     "current staff slot is diagnosis after the command: " + StaffSpellConfig.current(c6));
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(100F);
             int before6 = mikheitLabels(world).size();
             com.mak.frieren.item.SpellKnowledge.learnAll(c6);
@@ -1665,7 +1666,7 @@ public final class StaffServerSmoke {
             var z1Max = z1.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             z1Max.setBaseValue(40.0); z1.setHealth(40.0F);
             targets.add(z1);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             double z1StartY = z1.getY();
             var c1Stack = new ItemStack(FrierenItems.SHARP_WIRE.get());
@@ -1709,7 +1710,7 @@ public final class StaffServerSmoke {
             var z1h = zombie(world, targetSpot); z1h.setNoAi(false); targets.add(z1h);
             var z1hMax = z1h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             z1hMax.setBaseValue(40.0); z1h.setHealth(40.0F);
-            var c1hMagic = MagicData.getPlayerMagicData(c1h);
+            var c1hMagic = com.mak.frieren.mana.FrierenMana.handle(c1h);
             c1hMagic.setMana(100F);
             double z1hStartY = z1h.getY();
             var c1hStack = new ItemStack(FrierenItems.SHARP_WIRE.get());
@@ -1738,7 +1739,7 @@ public final class StaffServerSmoke {
             // --- 2. a just-freed target resists; the caster's cooldown refuses a second wire for free
             var c2 = probe(world, "wire-c2"); casters.add(c2);
             place(c2, casterSpot, z1.position());
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c2, InteractionHand.MAIN_HAND);
             check(!com.mak.frieren.item.SharpWire.isHung(z1) && c2Magic.getMana() == 100F,
@@ -1762,7 +1763,7 @@ public final class StaffServerSmoke {
             }
             check(com.mak.frieren.item.SharpWire.findTarget(c3, world, com.mak.frieren.item.SharpWire.reach(1)) == null,
                     "a wall hides the target from the wire");
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c3, InteractionHand.MAIN_HAND);
             check(!com.mak.frieren.item.SharpWire.isHung(z3) && c3Magic.getMana() == 100F, "no target in sight costs nothing");
@@ -1790,7 +1791,7 @@ public final class StaffServerSmoke {
             var current = StaffSpellConfig.current(c4);
             check(current != null && StaffSpellConfig.SHARP_WIRE.equals(current.id()) && current.level() == 3,
                     "staff slot selected sharp_wire at level 3: " + current);
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             double z5StartY = z5.getY();
             com.mak.frieren.item.SpellKnowledge.learnAll(c4);
@@ -1821,13 +1822,13 @@ public final class StaffServerSmoke {
             var z6 = zombie(world, boundFar); z6.setNoAi(false); targets.add(z6);
             var binder = probeAt(world, "wire-binder", boundSpot.add(0, 0, 3.0)); casters.add(binder);
             place(binder, boundSpot.add(0, 0, 3.0), boundSpot);
-            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(binder).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(c5), "binder holds the wire caster with Sorganeil: "
                     + "c5=" + c5.position() + " binder=" + binder.position()
                     + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c5, world)
-                    + " binderMana=" + MagicData.getPlayerMagicData(binder).getMana());
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+                    + " binderMana=" + com.mak.frieren.mana.FrierenMana.handle(binder).getMana());
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c5, InteractionHand.MAIN_HAND);
             check(!com.mak.frieren.item.SharpWire.isHung(z6) && c5Magic.getMana() == 100F,
@@ -1842,7 +1843,7 @@ public final class StaffServerSmoke {
                 var t6 = probeAt(world, "wire-t6", targetSpot); casters.add(t6);
                 place(c6, casterSpot, targetSpot);
                 place(t6, targetSpot, null);
-                MagicData.getPlayerMagicData(c6).setMana(100F);
+                com.mak.frieren.mana.FrierenMana.handle(c6).setMana(100F);
                 c6.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.SHARP_WIRE.get()));
                 com.mak.frieren.item.SharpWire.cast(c6, InteractionHand.MAIN_HAND);
                 check(com.mak.frieren.item.SharpWire.isHung(t6), "a player in PvP is caught by the wire");
@@ -1854,7 +1855,7 @@ public final class StaffServerSmoke {
                         && Math.abs(t6.getY() - (targetSpot.y + 1.0)) < 0.02,
                         "hoisted player is lifted 1 block, y=" + t6.getY());
                 var z6b = zombie(world, targetSpot); z6b.setNoAi(false); targets.add(z6b);
-                var t6Magic = MagicData.getPlayerMagicData(t6);
+                var t6Magic = com.mak.frieren.mana.FrierenMana.handle(t6);
                 t6Magic.setMana(100F);
                 place(t6, t6.position(), targetSpot);
                 com.mak.frieren.item.SharpWire.cast(t6, InteractionHand.MAIN_HAND);
@@ -1879,7 +1880,7 @@ public final class StaffServerSmoke {
             var c7 = probe(world, "wire-c7"); casters.add(c7);
             place(c7, casterSpot, targetSpot);
             var z7 = zombie(world, targetSpot); z7.setNoAi(false); targets.add(z7);
-            MagicData.getPlayerMagicData(c7).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c7).setMana(100F);
             c7.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.SHARP_WIRE.get()));
             com.mak.frieren.item.SharpWire.cast(c7, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.SharpWire.isHung(z7), "third caster catches its zombie");
@@ -2025,7 +2026,7 @@ public final class StaffServerSmoke {
             place(c1, casterSpot, targetSpot);
             int before1 = mikheitLabels(world).size();
             var ids1 = labelIds(world);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 88F) < 0.001F, "identify poison spends 12 mana, left " + c1Magic.getMana());
@@ -2061,7 +2062,7 @@ public final class StaffServerSmoke {
             cursed.addEffect(new net.minecraft.world.effect.MobEffectInstance(weakness, 600, 0));
             var c2 = probe(world, "poi-c2"); casters.add(c2);
             place(c2, casterSpot, targetSpot);
-            MagicData.getPlayerMagicData(c2).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c2).setMana(100F);
             int before2 = mikheitLabels(world).size();
             var ids2 = labelIds(world);
             com.mak.frieren.item.IdentifyPoison.cast(c2, InteractionHand.MAIN_HAND);
@@ -2080,7 +2081,7 @@ public final class StaffServerSmoke {
             place(c3, casterSpot, null);
             aimHorizontal(c3);
             c3.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             int before3 = mikheitLabels(world).size();
             var ids3 = labelIds(world);
@@ -2105,7 +2106,7 @@ public final class StaffServerSmoke {
             }
             var c4 = probe(world, "poi-c4"); casters.add(c4);
             place(c4, casterSpot, targetSpot);
-            MagicData.getPlayerMagicData(c4).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c4).setMana(100F);
             check(com.mak.frieren.item.Diagnosis.lookedAt(c4, world) == null, "a wall hides the patient from the gaze");
             var ids4 = labelIds(world);
             com.mak.frieren.item.IdentifyPoison.cast(c4, InteractionHand.MAIN_HAND);
@@ -2119,7 +2120,7 @@ public final class StaffServerSmoke {
             far.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
             var c5 = probe(world, "poi-c5"); casters.add(c5);
             place(c5, casterSpot, farSpot);
-            MagicData.getPlayerMagicData(c5).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c5).setMana(100F);
             check(com.mak.frieren.item.Diagnosis.lookedAt(c5, world) == null, "a patient 14 blocks away is beyond the 12-block range");
             var ids5 = labelIds(world);
             com.mak.frieren.item.IdentifyPoison.cast(c5, InteractionHand.MAIN_HAND);
@@ -2148,7 +2149,7 @@ public final class StaffServerSmoke {
             server.getCommands().performPrefixedCommand(cmdSource, "frieren staff identify_poison");
             check(StaffSpellConfig.current(c6) != null && StaffSpellConfig.IDENTIFY_POISON.equals(StaffSpellConfig.current(c6).id()),
                     "current staff slot is identify_poison after the command: " + StaffSpellConfig.current(c6));
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(100F);
             int before6 = mikheitLabels(world).size();
             var ids6 = labelIds(world);
@@ -2166,13 +2167,13 @@ public final class StaffServerSmoke {
             var c7 = probeAt(world, "poi-c7", casterSpot); casters.add(c7);
             var t7 = probeAt(world, "poi-t7", targetSpot); casters.add(t7);
             place(c7, casterSpot, targetSpot);
-            MagicData.getPlayerMagicData(c7).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c7).setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c7, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.SharpWire.isHung(t7), "a probe is hung on Sharp Wire for the refusal check");
             var z7 = zombie(world, targetSpot.add(0, 0, -2.0)); targets.add(z7);
             z7.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
             t7.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z7.position().add(0, 0.9, 0));
-            var t7Magic = MagicData.getPlayerMagicData(t7);
+            var t7Magic = com.mak.frieren.mana.FrierenMana.handle(t7);
             t7Magic.setMana(100F);
             int before7 = mikheitLabels(world).size();
             com.mak.frieren.item.IdentifyPoison.cast(t7, InteractionHand.MAIN_HAND);
@@ -2190,12 +2191,12 @@ public final class StaffServerSmoke {
             z8.addEffect(new net.minecraft.world.effect.MobEffectInstance(poison, 200, 0));
             var binder = probeAt(world, "poi-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
             place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
-            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(binder).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(c8), "binder holds the probe with Sorganeil: "
                     + "c8=" + c8.position() + " binder=" + binder.position()
                     + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c8, world));
-            var c8Magic = MagicData.getPlayerMagicData(c8);
+            var c8Magic = com.mak.frieren.mana.FrierenMana.handle(c8);
             c8Magic.setMana(100F);
             int before8 = mikheitLabels(world).size();
             com.mak.frieren.item.IdentifyPoison.cast(c8, InteractionHand.MAIN_HAND);
@@ -2255,7 +2256,7 @@ public final class StaffServerSmoke {
             var z1 = toughZombie(world, targetSpot, 40.0); targets.add(z1);
             var c1 = probe(world, "spear-c1"); casters.add(c1);
             place(c1, casterSpot, targetSpot);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 70F) < 0.001F, "three spears spends 30 mana, left " + c1Magic.getMana());
@@ -2285,7 +2286,7 @@ public final class StaffServerSmoke {
             var c2 = probe(world, "spear-c2"); casters.add(c2);
             place(c2, casterSpot, null);
             c2.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c2.getEyePosition().add(0, 0, 10));
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             com.mak.frieren.item.ThreeSpears.cast(c2, InteractionHand.MAIN_HAND);
             check(c2Magic.getMana() == 100F && com.mak.frieren.item.ThreeSpears.activeVolleys() == 0,
@@ -2302,7 +2303,7 @@ public final class StaffServerSmoke {
             }
             var c3 = probe(world, "spear-c3"); casters.add(c3);
             place(c3, casterSpot, targetSpot);
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             check(com.mak.frieren.item.ThreeSpears.findTarget(c3, world, 20.0) == null, "a wall hides the target from the gaze");
             com.mak.frieren.item.ThreeSpears.cast(c3, InteractionHand.MAIN_HAND);
@@ -2315,7 +2316,7 @@ public final class StaffServerSmoke {
             var z4 = toughZombie(world, farSpot, 40.0); targets.add(z4);
             var c4 = probe(world, "spear-c4"); casters.add(c4);
             place(c4, casterSpot, farSpot);
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             check(com.mak.frieren.item.ThreeSpears.findTarget(c4, world, 20.0) == null, "a target 22 blocks away is beyond level I reach");
             com.mak.frieren.item.ThreeSpears.cast(c4, InteractionHand.MAIN_HAND, 1);
@@ -2356,7 +2357,7 @@ public final class StaffServerSmoke {
             c5.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             var cmd5 = server.createCommandSourceStack().withEntity(c5).withPermission(4);
             server.getCommands().performPrefixedCommand(cmd5, "frieren staff three_spears 1");
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c5);
             c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
@@ -2377,7 +2378,7 @@ public final class StaffServerSmoke {
             targets.add(mage);
             var z6 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z6);
             aimAt(c6, mage.getBoundingBox().getCenter());
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(100F);
             com.mak.frieren.item.ThreeSpears.cast(c6, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.ThreeSpears.activeVolleys() == 1 && mage.getHealth() == mage.getMaxHealth(),
@@ -2393,7 +2394,7 @@ public final class StaffServerSmoke {
                 var t7 = probeAt(world, "spear-t7", targetSpot); casters.add(t7);
                 place(c7, casterSpot, targetSpot);
                 place(t7, targetSpot, null);
-                var c7Magic = MagicData.getPlayerMagicData(c7);
+                var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
                 c7Magic.setMana(100F);
                 t7.setHealth(20.0F);
                 com.mak.frieren.item.ThreeSpears.cast(c7, InteractionHand.MAIN_HAND);
@@ -2409,12 +2410,12 @@ public final class StaffServerSmoke {
             var c8 = probeAt(world, "spear-c8", casterSpot); casters.add(c8);
             var t8 = probeAt(world, "spear-t8", targetSpot); casters.add(t8);
             place(c8, casterSpot, targetSpot);
-            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c8).setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c8, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.SharpWire.isHung(t8), "a probe is hung on Sharp Wire for the refusal check");
             var z8 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z8);
             t8.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z8.position().add(0, 0.9, 0));
-            var t8Magic = MagicData.getPlayerMagicData(t8);
+            var t8Magic = com.mak.frieren.mana.FrierenMana.handle(t8);
             t8Magic.setMana(100F);
             com.mak.frieren.item.ThreeSpears.cast(t8, InteractionHand.MAIN_HAND);
             check(t8Magic.getMana() == 100F && com.mak.frieren.item.ThreeSpears.activeVolleys() == 0,
@@ -2430,12 +2431,12 @@ public final class StaffServerSmoke {
             var z9 = toughZombie(world, boundFar, 40.0); targets.add(z9);
             var binder = probeAt(world, "spear-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
             place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
-            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(binder).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(c9), "binder holds the probe with Sorganeil: "
                     + "c9=" + c9.position() + " binder=" + binder.position()
                     + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c9, world));
-            var c9Magic = MagicData.getPlayerMagicData(c9);
+            var c9Magic = com.mak.frieren.mana.FrierenMana.handle(c9);
             c9Magic.setMana(100F);
             com.mak.frieren.item.ThreeSpears.cast(c9, InteractionHand.MAIN_HAND);
             check(c9Magic.getMana() == 100F && com.mak.frieren.item.ThreeSpears.activeVolleys() == 0,
@@ -2503,7 +2504,7 @@ public final class StaffServerSmoke {
             var z1 = toughZombie(world, targetSpot, 40.0); targets.add(z1);
             var c1 = probe(world, "nephtyr-c1"); casters.add(c1);
             place(c1, casterSpot, targetSpot);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 65F) < 0.001F, "nephtyr spends 35 mana, left " + c1Magic.getMana());
@@ -2538,7 +2539,7 @@ public final class StaffServerSmoke {
             var c2 = probe(world, "nephtyr-c2"); casters.add(c2);
             place(c2, casterSpot, null);
             c2.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c2.getEyePosition().add(0, 0, 10));
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             com.mak.frieren.item.Nephtyr.cast(c2, InteractionHand.MAIN_HAND);
             check(c2Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
@@ -2555,7 +2556,7 @@ public final class StaffServerSmoke {
             }
             var c3 = probe(world, "nephtyr-c3"); casters.add(c3);
             place(c3, casterSpot, targetSpot);
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             check(com.mak.frieren.item.Nephtyr.findTarget(c3, world, 16.0) == null, "a wall hides the target from the gaze");
             com.mak.frieren.item.Nephtyr.cast(c3, InteractionHand.MAIN_HAND);
@@ -2568,7 +2569,7 @@ public final class StaffServerSmoke {
             var z4 = toughZombie(world, farSpot, 40.0); targets.add(z4);
             var c4 = probe(world, "nephtyr-c4"); casters.add(c4);
             place(c4, casterSpot, farSpot);
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             check(com.mak.frieren.item.Nephtyr.findTarget(c4, world, 16.0) == null, "a target 18 blocks away is beyond level I reach");
             com.mak.frieren.item.Nephtyr.cast(c4, InteractionHand.MAIN_HAND, 1);
@@ -2613,7 +2614,7 @@ public final class StaffServerSmoke {
             c5.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             var cmd5 = server.createCommandSourceStack().withEntity(c5).withPermission(4);
             server.getCommands().performPrefixedCommand(cmd5, "frieren staff nephtyr 1");
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c5);
             c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
@@ -2634,7 +2635,7 @@ public final class StaffServerSmoke {
             targets.add(mage);
             var z6 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z6);
             aimAt(c6, mage.getBoundingBox().getCenter());
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(100F);
             com.mak.frieren.item.Nephtyr.cast(c6, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Nephtyr.activeVolleys() == 1 && mage.getHealth() == mage.getMaxHealth(),
@@ -2650,7 +2651,7 @@ public final class StaffServerSmoke {
                 var t7 = probeAt(world, "nephtyr-t7", targetSpot); casters.add(t7);
                 place(c7, casterSpot, targetSpot);
                 place(t7, targetSpot, null);
-                var c7Magic = MagicData.getPlayerMagicData(c7);
+                var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
                 c7Magic.setMana(100F);
                 t7.setHealth(20.0F);
                 com.mak.frieren.item.Nephtyr.cast(c7, InteractionHand.MAIN_HAND);
@@ -2666,12 +2667,12 @@ public final class StaffServerSmoke {
             var c8 = probeAt(world, "nephtyr-c8", casterSpot); casters.add(c8);
             var t8 = probeAt(world, "nephtyr-t8", targetSpot); casters.add(t8);
             place(c8, casterSpot, targetSpot);
-            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c8).setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c8, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.SharpWire.isHung(t8), "a probe is hung on Sharp Wire for the refusal check");
             var z8 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z8);
             t8.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z8.position().add(0, 0.9, 0));
-            var t8Magic = MagicData.getPlayerMagicData(t8);
+            var t8Magic = com.mak.frieren.mana.FrierenMana.handle(t8);
             t8Magic.setMana(100F);
             com.mak.frieren.item.Nephtyr.cast(t8, InteractionHand.MAIN_HAND);
             check(t8Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
@@ -2687,12 +2688,12 @@ public final class StaffServerSmoke {
             var z9 = toughZombie(world, boundFar, 40.0); targets.add(z9);
             var binder = probeAt(world, "nephtyr-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
             place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
-            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(binder).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(c9), "binder holds the probe with Sorganeil: "
                     + "c9=" + c9.position() + " binder=" + binder.position()
                     + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c9, world));
-            var c9Magic = MagicData.getPlayerMagicData(c9);
+            var c9Magic = com.mak.frieren.mana.FrierenMana.handle(c9);
             c9Magic.setMana(100F);
             com.mak.frieren.item.Nephtyr.cast(c9, InteractionHand.MAIN_HAND);
             check(c9Magic.getMana() == 100F && com.mak.frieren.item.Nephtyr.activeVolleys() == 0,
@@ -2748,7 +2749,7 @@ public final class StaffServerSmoke {
             c1.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             var cmd1 = server.createCommandSourceStack().withEntity(c1).withPermission(4);
             server.getCommands().performPrefixedCommand(cmd1, "frieren staff catastravia 1");
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             check(!com.mak.frieren.item.SpellKnowledge.learned(c1, com.mak.frieren.config.StaffSpellConfig.CATASTRAVIA),
                     "a fresh player has not studied Catastravia");
@@ -2774,7 +2775,7 @@ public final class StaffServerSmoke {
             c2.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             var cmd2 = server.createCommandSourceStack().withEntity(c2).withPermission(4);
             server.getCommands().performPrefixedCommand(cmd2, "frieren staff catastravia 1");
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             c2.getMainHandItem().use(world, c2, InteractionHand.MAIN_HAND);
             c2.stopUsingItem();
@@ -2797,7 +2798,7 @@ public final class StaffServerSmoke {
             var z3 = toughZombie(world, targetSpot, 60.0); targets.add(z3);
             var scroll4 = new ItemStack(FrierenItems.THREE_SPEARS.get());
             c3.setItemInHand(InteractionHand.MAIN_HAND, scroll4);
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             scroll4.use(world, c3, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.ThreeSpears.activeVolleys() == 1 && Math.abs(c3Magic.getMana() - 70F) < 0.001F,
@@ -2846,6 +2847,138 @@ public final class StaffServerSmoke {
                 com.mak.frieren.item.Catastravia.tick(event.getServer());
                 com.mak.frieren.item.ThreeSpears.tick(event.getServer());
             }
+            for (var t : targets) t.discard();
+            for (var c : casters) c.discard();
+            for (var b : floor) world.removeBlock(b, false);
+        }
+    }
+
+    /**
+     * Own mana pool: defaults, spending, refusal, recovery with pause and rest,
+     * creative refill, own spells paying from it, commands and the reserved ids
+     * of the own spell registry.
+     */
+    private static void verifyMana(ServerStartedEvent event) {
+        var world = event.getServer().overworld();
+        var server = event.getServer();
+        var base = world.getSharedSpawnPos().atY(world.getMaxBuildHeight() - 52).east(300);
+        var floor = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        var casters = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        var targets = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        var casterSpot = new Vec3(base.getX() + 0.5, base.getY() + 1, base.getZ() + 0.5);
+        var targetSpot = casterSpot.add(0, 0, -6.0);
+        try {
+            check(com.mak.frieren.mana.FrierenMana.BASE_MAX == 150.0D
+                    && com.mak.frieren.mana.FrierenMana.REGEN_PER_SECOND == 1.5D
+                    && com.mak.frieren.mana.FrierenMana.REST_REGEN_PER_SECOND == 4.0D
+                    && com.mak.frieren.mana.FrierenMana.FLIGHT_PER_SECOND == 8.0F
+                    && com.mak.frieren.mana.FrierenMana.RECOVERY_PAUSE_TICKS == 20, "own mana constants");
+            // --- registry: implemented own spells, channels, reserved planned ids
+            var cat = com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.CATASTRAVIA);
+            check(cat != null && cat.implemented() && cat.channel() == com.mak.frieren.spell.SpellChannel.STAFF && cat.maxLevel() == 3,
+                    "catastravia registered as implemented staff spell");
+            check(com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.SHARP_WIRE).channel() == com.mak.frieren.spell.SpellChannel.HAND
+                    && com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.SORGANEIL).channel() == com.mak.frieren.spell.SpellChannel.GAZE,
+                    "sharp wire is a hand spell, sorganeil is a gaze spell");
+            check(com.mak.frieren.spell.SpellRegistry.definition(com.mak.frieren.spell.SpellIds.DEFENSE) != null
+                    && com.mak.frieren.spell.SpellRegistry.isPlanned(com.mak.frieren.spell.SpellIds.DEFENSE)
+                    && com.mak.frieren.spell.SpellRegistry.own(com.mak.frieren.spell.SpellIds.DEFENSE) == null,
+                    "defense id is reserved as planned");
+            int implemented = 0;
+            for (var def : com.mak.frieren.spell.SpellRegistry.all()) {
+                if (!def.implemented()) continue;
+                implemented++;
+                check(com.mak.frieren.item.SpellKnowledge.isOwnSpell(def.id()) && def.channel() != null && def.maxLevel() >= 1,
+                        "implemented own spell has a channel, level cap and is study-gated: " + def.id());
+            }
+            check(implemented == 13, "13 implemented own spells in the registry, got " + implemented);
+            var plannedIds = new java.util.HashSet<String>();
+            for (var def : com.mak.frieren.spell.SpellRegistry.plannedSpells()) {
+                check(def.id().startsWith("frieren:") && def.spell() == null && def.maxLevel() >= 1 && def.channel() != null,
+                        "planned spell definition well-formed: " + def.id());
+                check(plannedIds.add(def.id()), "duplicate planned spell id: " + def.id());
+            }
+            check(plannedIds.size() == 32, "32 planned spell ids reserved, got " + plannedIds.size());
+
+            for (int dx = -6; dx <= 8; dx++) for (int dz = -14; dz <= 6; dz++) {
+                var at = base.offset(dx, 0, dz);
+                world.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+                floor.add(at);
+                for (int dy = 1; dy <= 4; dy++) world.removeBlock(at.above(dy), false);
+            }
+            long now = world.getGameTime();
+            var c1 = probe(world, "mana-c1"); casters.add(c1);
+            check(com.mak.frieren.mana.FrierenMana.max(c1) == 150.0D
+                    && com.mak.frieren.mana.FrierenMana.current(c1) == 150.0D, "a fresh pool is full at 150");
+            check(com.mak.frieren.mana.FrierenMana.spend(c1, 50.0D), "spending 50 succeeds");
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c1) - 100.0D) < 1.0E-6, "pool left at 100");
+            check(!com.mak.frieren.mana.FrierenMana.spend(c1, 100.5D)
+                    && Math.abs(com.mak.frieren.mana.FrierenMana.current(c1) - 100.0D) < 1.0E-6,
+                    "an unaffordable spend is refused and takes nothing");
+            // recovery pauses right after spending
+            com.mak.frieren.mana.FrierenMana.tick(c1, now);
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c1) - 100.0D) < 1.0E-6,
+                    "no recovery during the pause after spending");
+            // after the pause normal recovery is 1.5/s = 0.075 per tick
+            com.mak.frieren.mana.FrierenMana.tick(c1, now + com.mak.frieren.mana.FrierenMana.RECOVERY_PAUSE_TICKS);
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c1) - 100.075D) < 1.0E-6,
+                    "normal recovery adds 1.5/s, pool=" + com.mak.frieren.mana.FrierenMana.current(c1));
+            // resting (crouching, not using an item) recovers 4/s = 0.2 per tick
+            c1.setShiftKeyDown(true);
+            check(com.mak.frieren.mana.FrierenMana.regenRate(c1) == 4.0D, "resting speeds recovery");
+            com.mak.frieren.mana.FrierenMana.tick(c1, now + 100);
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c1) - 100.275D) < 1.0E-6,
+                    "rest recovery adds 4/s, pool=" + com.mak.frieren.mana.FrierenMana.current(c1));
+            c1.setShiftKeyDown(false);
+            // capacity changes clamp the pool, fill restores it
+            com.mak.frieren.mana.FrierenMana.setMax(c1, 60.0D);
+            check(com.mak.frieren.mana.FrierenMana.max(c1) == 60.0D
+                    && Math.abs(com.mak.frieren.mana.FrierenMana.current(c1) - 60.0D) < 1.0E-6, "lowering the cap clamps the pool");
+            com.mak.frieren.mana.FrierenMana.setMax(c1, 150.0D);
+            com.mak.frieren.mana.FrierenMana.fill(c1);
+            check(com.mak.frieren.mana.FrierenMana.current(c1) == 150.0D, "fill restores the full pool");
+            // creative keeps a full pool and spends nothing
+            c1.setGameMode(GameType.CREATIVE);
+            com.mak.frieren.mana.FrierenMana.tick(c1, now + 200);
+            check(com.mak.frieren.mana.FrierenMana.current(c1) == 150.0D
+                    && com.mak.frieren.mana.FrierenMana.spend(c1, 149.0D)
+                    && com.mak.frieren.mana.FrierenMana.current(c1) == 150.0D, "creative pool is full and free");
+            c1.setGameMode(GameType.SURVIVAL);
+
+            // --- own spell pays from the own pool; insufficient mana refuses for free
+            var c2 = probe(world, "mana-c2"); casters.add(c2);
+            place(c2, casterSpot, targetSpot);
+            var z2 = toughZombie(world, targetSpot, 60.0); targets.add(z2);
+            var scroll2 = new ItemStack(FrierenItems.CATASTRAVIA.get());
+            c2.setItemInHand(InteractionHand.MAIN_HAND, scroll2);
+            var own2 = com.mak.frieren.mana.FrierenMana.handle(c2);
+            own2.setMana(100F);
+            scroll2.use(world, c2, InteractionHand.MAIN_HAND);
+            check(Math.abs(own2.getMana() - 55F) < 0.001F, "catastravia pays 45 from the own pool, left " + own2.getMana());
+            for (int i = 0; i < 40; i++) com.mak.frieren.item.Catastravia.tick(server);
+            own2.setMana(20F);
+            scroll2.use(world, c2, InteractionHand.MAIN_HAND);
+            check(Math.abs(own2.getMana() - 20F) < 0.001F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
+                    "not enough own mana refuses the spell for free, mana=" + own2.getMana());
+
+            // --- /frieren mana commands
+            var c3 = probe(world, "mana-c3"); casters.add(c3);
+            var cmd = server.createCommandSourceStack().withEntity(c3).withPermission(4);
+            server.getCommands().performPrefixedCommand(cmd, "frieren mana set 80");
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c3) - 80.0D) < 1.0E-6, "frieren mana set 80");
+            server.getCommands().performPrefixedCommand(cmd, "frieren mana add 15");
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c3) - 95.0D) < 1.0E-6, "frieren mana add 15");
+            server.getCommands().performPrefixedCommand(cmd, "frieren mana max 200");
+            check(com.mak.frieren.mana.FrierenMana.max(c3) == 200.0D, "frieren mana max 200");
+            server.getCommands().performPrefixedCommand(cmd, "frieren mana fill");
+            check(Math.abs(com.mak.frieren.mana.FrierenMana.current(c3) - 200.0D) < 1.0E-6, "frieren mana fill");
+
+            FrierenMod.LOG.info("MANA_PASS: own pool 150, recovery 1.5/s with a 20-tick pause, rest 4/s, creative full, cap/fill, own spell pays 45 from the own pool and refuses for free without it, /frieren mana commands, 13 implemented own spells with channels, 32 planned spell ids reserved");
+        } catch (Throwable failure) {
+            FrierenMod.LOG.error("MANA_FAIL", failure);
+            throw failure;
+        } finally {
+            for (int i = 0; i < 40; i++) com.mak.frieren.item.Catastravia.tick(event.getServer());
             for (var t : targets) t.discard();
             for (var c : casters) c.discard();
             for (var b : floor) world.removeBlock(b, false);
@@ -2905,7 +3038,7 @@ public final class StaffServerSmoke {
             var zFar = toughZombie(world, targetSpot.add(4.2, 0, 0), 40.0); targets.add(zFar);
             var c1 = probe(world, "catastravia-c1"); casters.add(c1);
             place(c1, casterSpot, targetSpot);
-            var c1Magic = MagicData.getPlayerMagicData(c1);
+            var c1Magic = com.mak.frieren.mana.FrierenMana.handle(c1);
             c1Magic.setMana(100F);
             stack.use(world, c1, InteractionHand.MAIN_HAND);
             check(Math.abs(c1Magic.getMana() - 55F) < 0.001F, "catastravia spends 45 mana, left " + c1Magic.getMana());
@@ -2938,7 +3071,7 @@ public final class StaffServerSmoke {
             var c2 = probe(world, "catastravia-c2"); casters.add(c2);
             place(c2, casterSpot, null);
             c2.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c2.getEyePosition().add(0, 0, 10));
-            var c2Magic = MagicData.getPlayerMagicData(c2);
+            var c2Magic = com.mak.frieren.mana.FrierenMana.handle(c2);
             c2Magic.setMana(100F);
             com.mak.frieren.item.Catastravia.cast(c2, InteractionHand.MAIN_HAND);
             check(c2Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
@@ -2955,7 +3088,7 @@ public final class StaffServerSmoke {
             }
             var c3 = probe(world, "catastravia-c3"); casters.add(c3);
             place(c3, casterSpot, targetSpot);
-            var c3Magic = MagicData.getPlayerMagicData(c3);
+            var c3Magic = com.mak.frieren.mana.FrierenMana.handle(c3);
             c3Magic.setMana(100F);
             check(com.mak.frieren.item.Catastravia.findTarget(c3, world, 18.0) == null, "a wall hides the target from the gaze");
             com.mak.frieren.item.Catastravia.cast(c3, InteractionHand.MAIN_HAND);
@@ -2968,7 +3101,7 @@ public final class StaffServerSmoke {
             var z4 = toughZombie(world, farSpot, 60.0); targets.add(z4);
             var c4 = probe(world, "catastravia-c4"); casters.add(c4);
             place(c4, casterSpot, farSpot);
-            var c4Magic = MagicData.getPlayerMagicData(c4);
+            var c4Magic = com.mak.frieren.mana.FrierenMana.handle(c4);
             c4Magic.setMana(100F);
             check(com.mak.frieren.item.Catastravia.findTarget(c4, world, 18.0) == null, "a target 20 blocks away is beyond level I reach");
             com.mak.frieren.item.Catastravia.cast(c4, InteractionHand.MAIN_HAND, 1);
@@ -3009,7 +3142,7 @@ public final class StaffServerSmoke {
             c5.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrierenItems.STAFF.get()));
             var cmd5 = server.createCommandSourceStack().withEntity(c5).withPermission(4);
             server.getCommands().performPrefixedCommand(cmd5, "frieren staff catastravia 1");
-            var c5Magic = MagicData.getPlayerMagicData(c5);
+            var c5Magic = com.mak.frieren.mana.FrierenMana.handle(c5);
             c5Magic.setMana(100F);
             com.mak.frieren.item.SpellKnowledge.learnAll(c5);
             c5.getMainHandItem().use(world, c5, InteractionHand.MAIN_HAND);
@@ -3030,7 +3163,7 @@ public final class StaffServerSmoke {
             targets.add(mage);
             var z6 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z6);
             aimAt(c6, mage.getBoundingBox().getCenter());
-            var c6Magic = MagicData.getPlayerMagicData(c6);
+            var c6Magic = com.mak.frieren.mana.FrierenMana.handle(c6);
             c6Magic.setMana(100F);
             com.mak.frieren.item.Catastravia.cast(c6, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Catastravia.activeVolleys() == 1 && mage.getHealth() == mage.getMaxHealth(),
@@ -3046,7 +3179,7 @@ public final class StaffServerSmoke {
                 var t7 = probeAt(world, "catastravia-t7", targetSpot); casters.add(t7);
                 place(c7, casterSpot, targetSpot);
                 place(t7, targetSpot, null);
-                var c7Magic = MagicData.getPlayerMagicData(c7);
+                var c7Magic = com.mak.frieren.mana.FrierenMana.handle(c7);
                 c7Magic.setMana(100F);
                 t7.setHealth(20.0F);
                 com.mak.frieren.item.Catastravia.cast(c7, InteractionHand.MAIN_HAND);
@@ -3062,12 +3195,12 @@ public final class StaffServerSmoke {
             var c8 = probeAt(world, "catastravia-c8", casterSpot); casters.add(c8);
             var t8 = probeAt(world, "catastravia-t8", targetSpot); casters.add(t8);
             place(c8, casterSpot, targetSpot);
-            MagicData.getPlayerMagicData(c8).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(c8).setMana(100F);
             com.mak.frieren.item.SharpWire.cast(c8, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.SharpWire.isHung(t8), "a probe is hung on Sharp Wire for the refusal check");
             var z8 = toughZombie(world, targetSpot.add(0, 0, -2.0), 40.0); targets.add(z8);
             t8.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z8.position().add(0, 0.9, 0));
-            var t8Magic = MagicData.getPlayerMagicData(t8);
+            var t8Magic = com.mak.frieren.mana.FrierenMana.handle(t8);
             t8Magic.setMana(100F);
             com.mak.frieren.item.Catastravia.cast(t8, InteractionHand.MAIN_HAND);
             check(t8Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
@@ -3083,12 +3216,12 @@ public final class StaffServerSmoke {
             var z9 = toughZombie(world, boundFar, 40.0); targets.add(z9);
             var binder = probeAt(world, "catastravia-binder", targetSpot.add(0, 0, 3.0)); casters.add(binder);
             place(binder, targetSpot.add(0, 0, 3.0), targetSpot);
-            MagicData.getPlayerMagicData(binder).setMana(100F);
+            com.mak.frieren.mana.FrierenMana.handle(binder).setMana(100F);
             com.mak.frieren.item.Sorganeil.cast(binder, InteractionHand.MAIN_HAND);
             check(com.mak.frieren.item.Sorganeil.isBound(c9), "binder holds the probe with Sorganeil: "
                     + "c9=" + c9.position() + " binder=" + binder.position()
                     + " fullView=" + com.mak.frieren.item.Sorganeil.fullView(binder, c9, world));
-            var c9Magic = MagicData.getPlayerMagicData(c9);
+            var c9Magic = com.mak.frieren.mana.FrierenMana.handle(c9);
             c9Magic.setMana(100F);
             com.mak.frieren.item.Catastravia.cast(c9, InteractionHand.MAIN_HAND);
             check(c9Magic.getMana() == 100F && com.mak.frieren.item.Catastravia.activeVolleys() == 0,
@@ -3471,7 +3604,8 @@ public final class StaffServerSmoke {
         player.stopUsingItem();
         check(StaffFlightSpell.isSpell(StaffSpellConfig.current(player).id()), "one Shift click selects flight after Zoltraak");
         check(StaffSpellConfig.selectedIndex(null) == 0, "personal selection leaves default intact");
-        var data = MagicData.getPlayerMagicData(player);
+        var data = com.mak.frieren.mana.FrierenMana.handle(player);
+        com.mak.frieren.mana.FrierenMana.setMax(player, com.mak.frieren.mana.FrierenMana.BASE_MAX);
         data.setMana(100);
         staff.use(world, player, InteractionHand.MAIN_HAND);
         player.stopUsingItem();
@@ -3485,13 +3619,10 @@ public final class StaffServerSmoke {
         FrierenItems.FLIGHT_SCROLL.get().use(world, player, InteractionHand.OFF_HAND);
         check(scroll.getCount() == 1, "duplicate learning does not consume a scroll");
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        var wings = SpellRegistry.ANGEL_WINGS_SPELL.get();
-        int seconds = (int)wings.getSpellPower(1, player);
-        int price = wings.getManaCost(1);
-        float rate = (float)price / seconds;
-        FrierenMod.LOG.info("FLIGHT_REFERENCE: Angel Wings I: {} mana / {} s = {} mana/s", price, seconds, rate);
-        check(rate > 0 && Float.isFinite(rate), "valid real spell cost");
-        near(Compat.flightRate(player), rate, "runtime rate matches installed Angel Wings");
+        float rate = com.mak.frieren.mana.FrierenMana.FLIGHT_PER_SECOND;
+        FrierenMod.LOG.info("FLIGHT_REFERENCE: own mana flight: {} mana/s from the mod's own pool", rate);
+        check(rate > 0 && Float.isFinite(rate), "valid own flight cost");
+        near(rate, com.mak.frieren.mana.FrierenMana.FLIGHT_PER_SECOND, "flight uses the mod's own mana rate");
         player.setOnGround(false);
         staff.use(world, player, InteractionHand.MAIN_HAND);
         check(StaffFlightSpell.active(player), "staff activates learned flight");

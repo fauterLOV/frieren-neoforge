@@ -17,26 +17,13 @@ import java.util.List;
  * Diagnosis as a standalone spell item: right-click reads the illness of the
  * creature in sight (or the caster when nobody is in sight).
  */
-public final class DiagnosisItem extends Item {
+public final class DiagnosisItem extends SpellScrollItem {
     public DiagnosisItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+        super(Diagnosis.SPELL_ID, Rarity.UNCOMMON);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:diagnosis")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Diagnosis.cast(server, hand);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.diagnosis.tooltip.use", (int) Diagnosis.RANGE));
         tooltip.add(Component.translatable("item.frieren.diagnosis.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.diagnosis.tooltip.mana", (int) Diagnosis.MANA));

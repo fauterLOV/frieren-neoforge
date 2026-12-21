@@ -135,6 +135,8 @@ public final class StaffClientSmoke {
     private static int shotsBeforeFlight;
     private static String pending;
     private static String extraFrame;
+    private static boolean manaHudLogged;
+    private static boolean manaHudShot;
     private static ItemStack original;
     private static volatile int animalId;
     private static volatile BlockPos contact;
@@ -155,6 +157,7 @@ public final class StaffClientSmoke {
     private static int sorganeilStaffStage;
     private static int sorganeilStaffWait;
     private static volatile boolean sorganeilStaffBound;
+    private static volatile boolean sorganeilStaffRead;
     private static volatile int sorganeilMobId = -1;
     private static volatile String sorganeilStaffInfo = "";
     private static int reelseidenStage;
@@ -1022,7 +1025,8 @@ public final class StaffClientSmoke {
             // The Mikheit probe aims by itself for a few ticks; the Sharp Wire probe looks up and down to pull
             // the thread. Do not snap the view back while either of them controls the aim.
             boolean keepAim = stage - VIEWS.length == 14
-                    && ((mikheitStage >= 2 && mikheitStage <= 4) || (sharpWireStage >= 2 && sharpWireStage <= 10));
+                    && ((mikheitStage >= 2 && mikheitStage <= 4) || (sharpWireStage >= 2 && sharpWireStage <= 10)
+                    || (sorganeilStaffStage >= 2 && sorganeilStaffStage <= 5));
             if (!keepAim) {
                 mc.player.setYRot(0);
                 mc.player.setXRot(stage < VIEWS.length ? VIEWS[stage].pitch : 0);
@@ -1297,7 +1301,31 @@ public final class StaffClientSmoke {
                         com.mak.frieren.item.SpellKnowledge.learnAll(sp);
                     });
                 } else if (mc.player.isCreative()) {
-                    if (sorganeilStaffStage < 5) {
+                    // Own mana HUD: the synced pool must reach the client and the bar must be drawn once.
+                    if (!manaHudLogged) {
+                        mc.options.hideGui = false;
+                        if (com.mak.frieren.client.ClientMana.ready() && com.mak.frieren.client.ManaHud.drawn > 0) {
+                            float shownMana = com.mak.frieren.client.ManaHud.lastShownMana;
+                            float shownMax = com.mak.frieren.client.ManaHud.lastShownMax;
+                            if (Math.abs(com.mak.frieren.client.ClientMana.max - 150.0F) > 0.01F
+                                    || Math.abs(shownMax - 150.0F) > 0.01F || shownMana < 0.0F)
+                                throw new AssertionError("own mana HUD values wrong: synced "
+                                        + com.mak.frieren.client.ClientMana.mana + "/"
+                                        + com.mak.frieren.client.ClientMana.max + " shown " + shownMana + "/" + shownMax);
+                            manaHudLogged = true;
+                            manaHudShot = true;
+                            FrierenMod.LOG.info("MANA_HUD_PASS: own mana hud synced mana={} max={} drawn={} shown={}/{}",
+                                    com.mak.frieren.client.ClientMana.mana, com.mak.frieren.client.ClientMana.max,
+                                    com.mak.frieren.client.ManaHud.drawn, shownMana, shownMax);
+                            extraFrame = "mana-hud";
+                        }
+                        return;
+                    }
+                    if (manaHudShot) {
+                        mc.options.hideGui = true;
+                        manaHudShot = false;
+                    }
+                    if (sorganeilStaffStage < 6) {
                         sorganeilStaffProbe(mc);
                         return;
                     }
@@ -1482,7 +1510,11 @@ public final class StaffClientSmoke {
                 });
                 sorganeilStaffStage = 1;
             }
-            case 1 -> sorganeilStaffStage = 2; // one tick for the hand and slot to reach the client
+            case 1 -> {
+                // Wait until the zombie and the staff slot have reached the client before aiming.
+                if (mc.level.getEntity(sorganeilMobId) == null) return;
+                sorganeilStaffStage = 2;
+            }
             case 2 -> {
                 if (mc.level.getEntity(sorganeilMobId) instanceof net.minecraft.world.entity.LivingEntity mob) {
                     mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
@@ -1508,13 +1540,32 @@ public final class StaffClientSmoke {
                 sorganeilStaffWait = 0;
             }
             case 4 -> {
-                if (++sorganeilStaffWait < 8) return;
+                // Wait for the use packet to be handled, then read the bind state once more.
+                if (++sorganeilStaffWait < 10) return;
+                sorganeilStaffRead = false;
+                server.execute(() -> {
+                    try {
+                        var sp = server.getPlayerList().getPlayer(uuid);
+                        var mob = server.overworld().getEntity(sorganeilMobId);
+                        sorganeilStaffBound = mob != null && com.mak.frieren.item.Sorganeil.isBound(mob);
+                        sorganeilStaffInfo = "mob=" + (mob != null) + " dist=" + (mob == null ? -1 : sp.distanceTo(mob))
+                                + " fullView=" + (mob instanceof net.minecraft.world.entity.LivingEntity le
+                                        && com.mak.frieren.item.Sorganeil.fullView(sp, le, server.overworld()))
+                                + " slot=" + (StaffSpellConfig.current(sp) == null ? "null" : StaffSpellConfig.current(sp).id())
+                                + " hand=" + sp.getMainHandItem().getItem();
+                        sorganeilStaffRead = true;
+                    } catch (Throwable t) { serverFailure = t; }
+                });
+                sorganeilStaffStage = 5;
+            }
+            case 5 -> {
+                if (!sorganeilStaffRead) return;
                 boolean marked = sorganeilMobId >= 0 && com.mak.frieren.client.SorganeilVisuals.isMarked(sorganeilMobId);
                 FrierenMod.LOG.info("SORGANEIL_STAFF_PASS: staff slot cast bound={} mob visual marked={} rings={} {}",
                         sorganeilStaffBound, marked, com.mak.frieren.client.SorganeilVisuals.ringsDrawn, sorganeilStaffInfo);
                 if (!sorganeilStaffBound) throw new AssertionError("staff right-click did not bind the mob: " + sorganeilStaffInfo);
                 if (!marked) throw new AssertionError("bound mob has no Sorganeil visual marker: " + sorganeilStaffInfo);
-                sorganeilStaffStage = 5;
+                sorganeilStaffStage = 6;
             }
             default -> { }
         }
@@ -2869,86 +2920,21 @@ public final class StaffClientSmoke {
         for (int i = 0; i < row.size(); i++) if (row.get(i).is(FrierenItems.FLIGHT_SCROLL.get())) start = i;
         if (start < 0 || row.size() - start < 4) throw new AssertionError("missing scrolls: " + row);
         int scrolls = 0, own = 0;
+        var atlas = mc.getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
         for (int i = start; i < row.size(); ++i) {
-            var model = mc.getItemRenderer().getModel(row.get(i), mc.level, mc.player, 0);
+            var stack = row.get(i);
+            var model = mc.getItemRenderer().getModel(stack, mc.level, mc.player, 0);
             var sprite = model.getParticleIcon(net.neoforged.neoforge.client.model.data.ModelData.EMPTY).contents().name();
-            // The mod's own spell items sit between the flight scroll and the addon
-            // scrolls and must keep their own baked textures, not Iron's scroll sprite.
-            if (row.get(i).is(FrierenItems.MIKHEIT.get())) {
-                if (!sprite.toString().equals("frieren:item/mikheit"))
-                    throw new AssertionError("mikheit icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.SORGANEIL.get())) {
-                if (!sprite.toString().equals("frieren:item/sorganeil"))
-                    throw new AssertionError("sorganeil icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.REELSEIDEN.get())) {
-                if (!sprite.toString().equals("frieren:item/reelseiden"))
-                    throw new AssertionError("reelseiden icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.JUDRAJIM.get())) {
-                if (!sprite.toString().equals("frieren:item/judradjim"))
-                    throw new AssertionError("judradjim icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.VOLLZANBEL.get())) {
-                if (!sprite.toString().equals("frieren:item/vollzanbel"))
-                    throw new AssertionError("vollzanbel icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.DETOX.get())) {
-                if (!sprite.toString().equals("frieren:item/detox"))
-                    throw new AssertionError("detox icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.DIAGNOSIS.get())) {
-                if (!sprite.toString().equals("frieren:item/diagnosis"))
-                    throw new AssertionError("diagnosis icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.SHARP_WIRE.get())) {
-                if (!sprite.toString().equals("frieren:item/sharp_wire"))
-                    throw new AssertionError("sharp wire icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.IDENTIFY_POISON.get())) {
-                if (!sprite.toString().equals("frieren:item/identify_poison"))
-                    throw new AssertionError("identify poison icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.THREE_SPEARS.get())) {
-                if (!sprite.toString().equals("frieren:item/three_spears"))
-                    throw new AssertionError("three spears icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.NEPHTYR.get())) {
-                if (!sprite.toString().equals("frieren:item/nephtyr"))
-                    throw new AssertionError("nephtyr icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.CATASTRAVIA.get())) {
-                if (!sprite.toString().equals("frieren:item/catastravia"))
-                    throw new AssertionError("catastravia icon not baked: " + sprite);
-                own++;
-                continue;
-            }
-            if (row.get(i).is(FrierenItems.FLOWER_FIELD.get())) {
-                if (!sprite.toString().startsWith("frieren:item/flower_field"))
-                    throw new AssertionError("flower field icon not baked: " + sprite);
+            // The mod's own spell scrolls sit between the flight scroll and the addon
+            // scrolls: own parchment base plus the spell's seal layer, both baked.
+            if (stack.getItem() instanceof com.mak.frieren.item.SpellScrollItem scroll) {
+                String path = scroll.spellId().substring(scroll.spellId().indexOf(':') + 1);
+                if (!sprite.toString().equals("frieren:item/scroll_base"))
+                    throw new AssertionError("own scroll base not baked for " + path + ": " + sprite);
+                var seal = atlas.apply(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        "frieren", "item/seal_" + path));
+                if (seal.contents().name().getPath().contains("missingno"))
+                    throw new AssertionError("own scroll seal not baked: " + path);
                 own++;
                 continue;
             }
@@ -2957,7 +2943,7 @@ public final class StaffClientSmoke {
             scrolls++;
         }
         if (scrolls < 1 || own < 1) throw new AssertionError("missing scrolls or own spell icons: " + row);
-        FrierenMod.LOG.info("SCROLLS_PASS: {} addon scrolls with Ender school model, {} own spell icons baked", scrolls, own);
+        FrierenMod.LOG.info("SCROLLS_PASS: {} addon scrolls with Ender school model, {} own scrolls with parchment base and seal baked", scrolls, own);
     }
 
     private static double angle(Vec3 a, Vec3 b) {

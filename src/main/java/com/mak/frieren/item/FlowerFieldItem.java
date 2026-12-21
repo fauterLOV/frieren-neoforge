@@ -17,12 +17,17 @@ import java.util.List;
  * Flower Field as a standalone spell item. One item, three levels stored in a
  * data component: I — 6 blocks, II — 18 blocks, III — 32 blocks.
  */
-public final class FlowerFieldItem extends Item {
+public final class FlowerFieldItem extends SpellScrollItem {
     public static final int MAX_LEVEL = 3;
 
     public FlowerFieldItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
-                .component(FrierenComponents.FLOWER_FIELD_LEVEL.get(), 1));
+        super(FlowerField.SPELL_ID, Rarity.RARE,
+                p -> p.component(FrierenComponents.FLOWER_FIELD_LEVEL.get(), 1));
+    }
+
+    @Override
+    protected int scrollLevel(ItemStack stack) {
+        return level(stack);
     }
 
     public static int clampLevel(int level) {
@@ -39,26 +44,13 @@ public final class FlowerFieldItem extends Item {
         return stack;
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:flower_field")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            FlowerField.cast(server, level(stack));
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
+        @Override
     public Component getName(ItemStack stack) {
         return Component.translatable("item.frieren.flower_field." + level(stack));
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         int lv = level(stack);
         tooltip.add(Component.translatable("item.frieren.flower_field.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.flower_field.tooltip.radius",

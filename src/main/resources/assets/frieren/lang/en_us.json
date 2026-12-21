@@ -382,5 +382,13 @@
   "item.frieren.spell.tooltip.study": "Shift + use to study: the spell can then be cast through the staff",
   "frieren.spell.learned": "Studied “%s”. You can now cast it through the staff.",
   "frieren.spell.already_learned": "You have already studied “%s”.",
-  "frieren.spell.not_learned": "Study “%s” first: Shift + use its scroll."
+  "frieren.spell.not_learned": "Study “%s” first: Shift + use its scroll.",
+  "frieren.mana.hud": "Mana",
+  "frieren.mana.value": "Mana: %s / %s",
+  "frieren.mana.set": "Mana set: %s / %s",
+  "frieren.mana.add": "Mana changed: %s / %s",
+  "frieren.mana.max": "Mana capacity: %s",
+  "frieren.mana.fill": "Mana restored: %s / %s",
+  "item.frieren.spell.tooltip.studied": "Studied — can be cast through the staff",
+  "item.frieren.spell.tooltip.unstudied": "Not studied — Shift + use to study"
 }

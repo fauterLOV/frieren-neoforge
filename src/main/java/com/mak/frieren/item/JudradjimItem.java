@@ -17,26 +17,13 @@ import java.util.List;
  * Judradjim as a standalone spell item: right-click looses a fan of lightning
  * at everything in the cone ahead.
  */
-public final class JudradjimItem extends Item {
+public final class JudradjimItem extends SpellScrollItem {
     public JudradjimItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+        super(Judradjim.SPELL_ID, Rarity.EPIC);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:judradjim")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Judradjim.cast(server, hand);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.judradjim.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.judradjim.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.judradjim.tooltip.fan",

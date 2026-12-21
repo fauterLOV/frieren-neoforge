@@ -8,6 +8,7 @@ import com.mak.frieren.entity.Outfit;
 import com.mak.frieren.entity.FrierenSpawner;
 import com.mak.frieren.util.FrierenText;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -53,6 +54,19 @@ public final class FrierenCommands {
                 .then(Commands.literal("chest").executes(FrierenCommands::chest))
                 .then(Commands.literal("count")
                         .executes(FrierenCommands::count))
+                .then(Commands.literal("mana")
+                        .executes(FrierenCommands::manaGet)
+                        .then(Commands.literal("get").executes(FrierenCommands::manaGet))
+                        .then(Commands.literal("fill").executes(FrierenCommands::manaFill))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("value", DoubleArgumentType.doubleArg(0.0, 100000.0))
+                                        .executes(ctx -> manaSet(ctx, DoubleArgumentType.getDouble(ctx, "value")))))
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("value", DoubleArgumentType.doubleArg(-100000.0, 100000.0))
+                                        .executes(ctx -> manaAdd(ctx, DoubleArgumentType.getDouble(ctx, "value")))))
+                        .then(Commands.literal("max")
+                                .then(Commands.argument("value", DoubleArgumentType.doubleArg(1.0, 100000.0))
+                                        .executes(ctx -> manaMax(ctx, DoubleArgumentType.getDouble(ctx, "value"))))))
                 .then(Commands.literal("learn")
                         .then(Commands.argument("spell", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
@@ -244,6 +258,55 @@ public final class FrierenCommands {
             }
         }
         return 0;
+    }
+
+    private static String manaNumber(double value) {
+        return Math.abs(value - Math.rint(value)) < 0.05
+                ? String.format(java.util.Locale.ROOT, "%.0f", value)
+                : String.format(java.util.Locale.ROOT, "%.1f", value);
+    }
+
+    private static int manaGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.value",
+                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
+                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
+        return 1;
+    }
+
+    private static int manaFill(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        com.mak.frieren.mana.FrierenMana.fill(player);
+        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.fill",
+                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
+                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
+        return 1;
+    }
+
+    private static int manaSet(CommandContext<CommandSourceStack> ctx, double value) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        com.mak.frieren.mana.FrierenMana.set(player, value);
+        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.set",
+                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
+                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
+        return 1;
+    }
+
+    private static int manaAdd(CommandContext<CommandSourceStack> ctx, double delta) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        com.mak.frieren.mana.FrierenMana.add(player, delta);
+        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.add",
+                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
+                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
+        return 1;
+    }
+
+    private static int manaMax(CommandContext<CommandSourceStack> ctx, double value) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        com.mak.frieren.mana.FrierenMana.setMax(player, value);
+        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.max",
+                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
+        return 1;
     }
 
     /** /frieren learn <spell|all>: studies the spell(s) as if the scroll had been studied. */

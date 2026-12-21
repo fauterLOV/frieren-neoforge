@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "frieren:item/reelseiden"
+    "layer0": "frieren:item/scroll_base",
+    "layer1": "frieren:item/seal_reelseiden"
   }
 }

@@ -226,6 +226,9 @@ if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'NEPHTYR_STAFF_PASS:' -Quiet)) {
     throw 'The Nephtyr staff cast, swarm or shatter check did not run.'
 }
+if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'MANA_HUD_PASS:' -Quiet)) {
+    throw "Own mana HUD check did not pass; see $log"
+}
 if (!$PreviewOnly -and !(Select-String -LiteralPath (Join-Path $run 'logs\latest.log') -SimpleMatch 'CATASTRAVIA_STAFF_PASS:' -Quiet)) {
     throw 'The Catastravia staff cast, star ring or burst check did not run.'
 }

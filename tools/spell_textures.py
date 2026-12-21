@@ -670,6 +670,42 @@ def make_scroll_icon(scroll, emblem, palette, x0, y0):
     return img
 
 
+# Own scrolls (beta.33): a reworked parchment with the mod's white-blue ribbon
+# plus a separate per-spell seal layer on top (own item model, not Iron's scroll).
+SCROLL_RIBBON = {
+    (73, 44, 30): (54, 72, 128),
+    (91, 53, 35): (74, 100, 168),
+    (124, 75, 52): (128, 168, 232),
+}
+
+
+def make_scroll_base(scroll):
+    """Own scroll parchment: Iron's scroll.png with rune lines cleared to
+    parchment and the brown ribbon ends recoloured to the mod's white-blue."""
+    img = make_scroll_icon(scroll, [], {}, 0, 0)
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a > 0 and (r, g, b) in SCROLL_RIBBON:
+                px[x, y] = (*SCROLL_RIBBON[(r, g, b)], 255)
+    return img
+
+
+def make_scroll_seal(icon, cleaned):
+    """Extracts the spell emblem (pixels differing from the plain cleaned
+    parchment) into a transparent 16x16 overlay for the own scroll model."""
+    out = Image.new("RGBA", icon.size, (0, 0, 0, 0))
+    ip, cp, op = icon.load(), cleaned.load(), out.load()
+    w, h = icon.size
+    for y in range(h):
+        for x in range(w):
+            if ip[x, y] != cp[x, y]:
+                op[x, y] = ip[x, y]
+    return out
+
+
 # Cyan droplet for Identify Poison (episode 13).
 IDENTIFY_ICON_PALETTE = {
     "o": (0x1e, 0x4a, 0x70),
@@ -1159,6 +1195,24 @@ def main():
         path = os.path.join(ITEM_OUT, name)
         image.save(path)
         print(f"item/{name}: {image.size[0]}x{image.size[1]} {os.path.getsize(path)} bytes")
+    base = make_scroll_base(scroll)
+    base_path = os.path.join(ITEM_OUT, "scroll_base.png")
+    base.save(base_path)
+    print(f"item/scroll_base.png: {base.size[0]}x{base.size[1]} {os.path.getsize(base_path)} bytes")
+    cleaned = make_scroll_icon(scroll, [], {}, 0, 0)
+    own_spells = ["flower_field", "mikheit", "sorganeil", "reelseiden", "judradjim", "vollzanbel",
+                  "detox", "diagnosis", "sharp_wire", "identify_poison", "three_spears", "nephtyr",
+                  "catastravia"]
+    for spell in own_spells:
+        icon_path = os.path.join(ITEM_OUT, spell + ".png")
+        if not os.path.exists(icon_path):
+            print("missing icon for seal:", spell)
+            continue
+        icon = Image.open(icon_path).convert("RGBA")
+        seal = make_scroll_seal(icon, cleaned)
+        seal_path = os.path.join(ITEM_OUT, "seal_" + spell + ".png")
+        seal.save(seal_path)
+        print(f"item/seal_{spell}.png: {seal.size[0]}x{seal.size[1]} {os.path.getsize(seal_path)} bytes")
 
 
 if __name__ == "__main__":

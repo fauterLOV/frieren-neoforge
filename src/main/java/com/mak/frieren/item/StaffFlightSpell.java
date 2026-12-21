@@ -67,10 +67,6 @@ public final class StaffFlightSpell {
             return;
         }
         if (!eligible(player) || player.isSpectator()) return;
-        if (!Compat.ironSpellsLoaded()) {
-            player.displayClientMessage(Component.translatable("frieren.flight.requires_iron"), true);
-            return;
-        }
         if (!learned(player)) {
             player.displayClientMessage(Component.translatable("frieren.flight.locked"), true);
             return;
@@ -79,13 +75,13 @@ public final class StaffFlightSpell {
             player.displayClientMessage(Component.translatable("frieren.flight.available"), true);
             return;
         }
-        float rate = Compat.flightRate(player);
+        float rate = com.mak.frieren.mana.FrierenMana.FLIGHT_PER_SECOND;
         var flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
         if (flight == null || !(rate > 0) || !Float.isFinite(rate)) {
             player.displayClientMessage(Component.translatable("frieren.flight.unavailable"), true);
             return;
         }
-        if (!Compat.flightMana(player, rate / 20F, false)) {
+        if (!com.mak.frieren.mana.FrierenMana.has(player, rate / 20.0D)) {
             player.displayClientMessage(Component.translatable("frieren.flight.no_mana"), true);
             return;
         }
@@ -116,7 +112,7 @@ public final class StaffFlightSpell {
             stop(player);
             return;
         }
-        if (!player.onGround() && !Compat.flightMana(player, cost, true)) {
+        if (!player.onGround() && !com.mak.frieren.mana.FrierenMana.spend(player, cost)) {
             stop(player);
             player.displayClientMessage(Component.translatable("frieren.flight.empty"), true);
         }

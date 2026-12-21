@@ -86,32 +86,8 @@ public class StaffItem extends SwordItem {
                     Component.translatable(SpellKnowledge.nameKey(slot.id()))), true);
         } else if (StaffFlightSpell.isSpell(slot.id())) {
             StaffFlightSpell.toggle(server);
-        } else if (StaffSpellConfig.FLOWERS.equals(slot.id())) {
-            FlowerField.cast(server, slot.level());
-        } else if (StaffSpellConfig.MIKHEIT.equals(slot.id())) {
-            Mikheit.cast(server, hand);
-        } else if (StaffSpellConfig.SORGANEIL.equals(slot.id())) {
-            Sorganeil.cast(server, hand);
-        } else if (StaffSpellConfig.REELSEIDEN.equals(slot.id())) {
-            Reelseiden.cast(server, hand);
-        } else if (StaffSpellConfig.JUDRAJIM.equals(slot.id())) {
-            Judradjim.cast(server, hand);
-        } else if (StaffSpellConfig.VOLLZANBEL.equals(slot.id())) {
-            Vollzanbel.cast(server, hand, slot.level());
-        } else if (StaffSpellConfig.DETOX.equals(slot.id())) {
-            Detox.cast(server, hand, slot.level());
-        } else if (StaffSpellConfig.DIAGNOSIS.equals(slot.id())) {
-            Diagnosis.cast(server, hand);
-        } else if (StaffSpellConfig.SHARP_WIRE.equals(slot.id())) {
-            SharpWire.cast(server, hand, slot.level());
-        } else if (StaffSpellConfig.IDENTIFY_POISON.equals(slot.id())) {
-            IdentifyPoison.cast(server, hand);
-        } else if (StaffSpellConfig.THREE_SPEARS.equals(slot.id())) {
-            ThreeSpears.cast(server, hand, slot.level());
-        } else if (StaffSpellConfig.NEPHTYR.equals(slot.id())) {
-            Nephtyr.cast(server, hand, slot.level());
-        } else if (StaffSpellConfig.CATASTRAVIA.equals(slot.id())) {
-            Catastravia.cast(server, hand, slot.level());
+        } else if (com.mak.frieren.spell.SpellRegistry.own(slot.id()) != null) {
+            com.mak.frieren.spell.SpellRegistry.own(slot.id()).cast(server, hand, slot.level());
         } else if (!Compat.ironSpellsLoaded()) {
             player.displayClientMessage(Component.literal("Iron's Spells не установлен — посох работает как оружие."), true);
         } else if (!Compat.hasSpell(slot.id())) {

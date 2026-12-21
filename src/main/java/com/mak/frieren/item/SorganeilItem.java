@@ -17,26 +17,13 @@ import java.util.List;
  * Sorganeil as a standalone spell item: right-click binds the creature whose
  * whole body is inside your view. Pressing again lets it go.
  */
-public final class SorganeilItem extends Item {
+public final class SorganeilItem extends SpellScrollItem {
     public SorganeilItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+        super(Sorganeil.SPELL_ID, Rarity.RARE);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:sorganeil")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Sorganeil.cast(server, hand);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.sorganeil.tooltip.view", Sorganeil.RANGE, Sorganeil.MAX_TICKS / 20));

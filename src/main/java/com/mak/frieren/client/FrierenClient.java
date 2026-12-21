@@ -91,6 +91,12 @@ public final class FrierenClient {
     }
 
     @SubscribeEvent
+    public static void guiLayers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR,
+                ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "mana"), ManaHud.INSTANCE);
+    }
+
+    @SubscribeEvent
     public static void onKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(StaffTeleportClient.TELEPORT);
     }

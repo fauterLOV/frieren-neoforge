@@ -79,7 +79,7 @@ public final class IdentifyPoison {
         }
         LivingEntity target = Diagnosis.lookedAt(caster, level);
         if (target == null) target = caster;
-        if (!caster.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(caster, MANA)) {
+        if (!caster.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(caster, MANA)) {
             caster.displayClientMessage(Component.translatable("frieren.identify_poison.no_mana", (int) MANA), true);
             return;
         }

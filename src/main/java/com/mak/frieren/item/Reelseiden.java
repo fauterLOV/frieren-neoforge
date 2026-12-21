@@ -96,7 +96,7 @@ public final class Reelseiden {
                     String.format(Locale.ROOT, "%.1f", (ready - now) / 20F)), true);
             return;
         }
-        if (!caster.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(caster, MANA)) {
+        if (!caster.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(caster, MANA)) {
             caster.displayClientMessage(Component.translatable("frieren.reelseiden.no_mana", (int) MANA), true);
             return;
         }

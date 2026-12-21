@@ -99,7 +99,7 @@ public final class Mikheit {
             player.displayClientMessage(Component.translatable("frieren.mikheit.nothing"), true);
             return;
         }
-        if (!player.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(player, MANA)) {
+        if (!player.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(player, MANA)) {
             player.displayClientMessage(Component.translatable("frieren.mikheit.no_mana", (int) MANA), true);
             return;
         }

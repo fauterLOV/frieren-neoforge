@@ -116,7 +116,7 @@ public final class Detox {
             return;
         }
         float cost = mana(lv);
-        if (!caster.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(caster, cost)) {
+        if (!caster.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(caster, cost)) {
             caster.displayClientMessage(Component.translatable("frieren.detox.no_mana", (int) cost), true);
             return;
         }

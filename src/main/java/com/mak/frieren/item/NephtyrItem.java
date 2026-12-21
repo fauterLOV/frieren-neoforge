@@ -17,26 +17,13 @@ import java.util.List;
  * Nephtyr as a standalone spell item: right-click looses the swarm of ice
  * blades at the creature in sight (level I).
  */
-public final class NephtyrItem extends Item {
+public final class NephtyrItem extends SpellScrollItem {
     public NephtyrItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+        super(Nephtyr.SPELL_ID, Rarity.UNCOMMON);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:nephtyr")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Nephtyr.cast(server, hand, 1);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.nephtyr.tooltip.use", (int) Nephtyr.reach(1)));
         tooltip.add(Component.translatable("item.frieren.nephtyr.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.nephtyr.tooltip.damage",

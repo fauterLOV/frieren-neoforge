@@ -18,26 +18,13 @@ import java.util.Locale;
  * Catastravia as a standalone spell item: right-click calls down the barrage of
  * light arrows on the creature in sight (level I).
  */
-public final class CatastraviaItem extends Item {
+public final class CatastraviaItem extends SpellScrollItem {
     public CatastraviaItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+        super(Catastravia.SPELL_ID, Rarity.RARE);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:catastravia")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Catastravia.cast(server, hand, 1);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.catastravia.tooltip.use", (int) Catastravia.reach(1)));
         tooltip.add(Component.translatable("item.frieren.catastravia.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.catastravia.tooltip.damage",

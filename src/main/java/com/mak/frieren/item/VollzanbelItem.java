@@ -19,26 +19,13 @@ import java.util.Locale;
  * hellfire at everything in the cone ahead. The scroll casts at level I; the
  * staff slot carries levels I–V (/frieren staff vollzanbel 1–5).
  */
-public final class VollzanbelItem extends Item {
+public final class VollzanbelItem extends SpellScrollItem {
     public VollzanbelItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+        super(Vollzanbel.SPELL_ID, Rarity.EPIC);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:vollzanbel")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Vollzanbel.cast(server, hand);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.vollzanbel.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.vollzanbel.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.vollzanbel.tooltip.cone",

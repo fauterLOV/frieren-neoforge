@@ -125,7 +125,7 @@ public final class Sorganeil {
             caster.displayClientMessage(Component.translatable("frieren.sorganeil.resists"), true);
             return;
         }
-        if (!caster.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(caster, MANA)) {
+        if (!caster.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(caster, MANA)) {
             caster.displayClientMessage(Component.translatable("frieren.sorganeil.no_mana", (int) MANA), true);
             return;
         }

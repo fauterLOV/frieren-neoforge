@@ -17,26 +17,13 @@ import java.util.List;
  * Identify Poison as a standalone spell item: right-click reads the toxins of
  * the creature in sight (or the caster when nobody is in sight).
  */
-public final class IdentifyPoisonItem extends Item {
+public final class IdentifyPoisonItem extends SpellScrollItem {
     public IdentifyPoisonItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+        super(IdentifyPoison.SPELL_ID, Rarity.UNCOMMON);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:identify_poison")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            IdentifyPoison.cast(server, hand);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.identify_poison.tooltip.use", (int) IdentifyPoison.RANGE));
         tooltip.add(Component.translatable("item.frieren.identify_poison.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.identify_poison.tooltip.mana", (int) IdentifyPoison.MANA));

@@ -1,12 +1,23 @@
 package com.mak.frieren.item;
 
+import com.mak.frieren.FrierenMod;
 import com.mak.frieren.config.StaffSpellConfig;
+import com.mak.frieren.network.LearnedSpellsPayload;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Which spells a player has studied from scrolls.
@@ -19,8 +30,10 @@ import net.minecraft.world.item.ItemStack;
  * before, without the staff and without studying.
  *
  * Flight keeps its original {@code frieren:flight} flag so existing saves stay
- * valid; it is treated as learned when either flag is set.
+ * valid; it is treated as learned when either flag is set. The learned set is
+ * mirrored to the owner's client for scroll tooltips.
  */
+@EventBusSubscriber(modid = FrierenMod.MOD_ID)
 public final class SpellKnowledge {
     private static final String ROOT = "frieren:learned_spells";
 
@@ -41,6 +54,9 @@ public final class SpellKnowledge {
             StaffSpellConfig.NEPHTYR,
             StaffSpellConfig.CATASTRAVIA
     };
+
+    /** Client-side mirror of the owner's learned set, filled by {@code frieren:learned_spells}. */
+    private static final Set<String> CLIENT_LEARNED = new HashSet<>();
 
     private SpellKnowledge() {}
 
@@ -78,6 +94,7 @@ public final class SpellKnowledge {
         root.putBoolean(spellId, true);
         persisted.put(ROOT, root);
         server.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
+        syncLearned(server);
         return true;
     }
 
@@ -87,7 +104,39 @@ public final class SpellKnowledge {
         for (String id : OWN_SPELLS) {
             if (learn(player, id)) added++;
         }
+        if (player instanceof ServerPlayer server) syncLearned(server);
         return added;
+    }
+
+    /** Sends the player's learned set to their own client (tooltips). */
+    public static void syncLearned(ServerPlayer player) {
+        if (player.isFakePlayer()) return;
+        List<String> ids = new ArrayList<>();
+        for (String id : OWN_SPELLS) {
+            if (learned(player, id)) ids.add(id);
+        }
+        PacketDistributor.sendToPlayer(player, new LearnedSpellsPayload(ids));
+    }
+
+    /** Client side: replaces the mirror with the server's list. */
+    public static void setClientLearned(List<String> ids) {
+        CLIENT_LEARNED.clear();
+        CLIENT_LEARNED.addAll(ids);
+    }
+
+    /** Client side: whether the local player has studied the spell (for scroll tooltips). */
+    public static boolean learnedOnClient(String spellId) {
+        return spellId != null && CLIENT_LEARNED.contains(spellId);
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer server) syncLearned(server);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer server) syncLearned(server);
     }
 
     /**

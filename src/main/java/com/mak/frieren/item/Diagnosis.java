@@ -76,7 +76,7 @@ public final class Diagnosis {
         }
         LivingEntity target = lookedAt(caster, level);
         if (target == null) target = caster;
-        if (!caster.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(caster, MANA)) {
+        if (!caster.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(caster, MANA)) {
             caster.displayClientMessage(Component.translatable("frieren.diagnosis.no_mana", (int) MANA), true);
             return;
         }

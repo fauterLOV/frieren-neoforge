@@ -34,6 +34,7 @@ import java.util.WeakHashMap;
  */
 @EventBusSubscriber(modid = FrierenMod.MOD_ID)
 public final class FlowerField {
+    public static final String SPELL_ID = "frieren:flower_field";
     public static final int MAX_LEVEL = 3;
     private static final int[] RADII = {6, 18, 32};
     private static final int[] TICKS = {40, 100, 140};
@@ -88,11 +89,11 @@ public final class FlowerField {
     }
 
     /** The staff's default level. */
-    static void cast(ServerPlayer player) {
+    public static void cast(ServerPlayer player) {
         cast(player, 1);
     }
 
-    static void cast(ServerPlayer player, int level) {
+    public static void cast(ServerPlayer player, int level) {
         int lv = FlowerFieldItem.clampLevel(level);
         if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || FrierenEvents.isDowned(player.getUUID())) return;
         if (Sorganeil.isBound(player)) {
@@ -109,7 +110,7 @@ public final class FlowerField {
             return;
         }
         float cost = MANA[lv - 1];
-        if (!player.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(player,cost)) {
+        if (!player.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(player, cost)) {
             player.displayClientMessage(Component.literal("Для цветочного поля нужно " + (int) cost + " маны"),true);
             return;
         }

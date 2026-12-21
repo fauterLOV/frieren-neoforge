@@ -192,7 +192,7 @@ public final class Catastravia {
             return;
         }
         float cost = mana(lv);
-        if (!caster.isCreative() && Compat.ironSpellsLoaded() && !Compat.spendFlowerMana(caster, cost)) {
+        if (!caster.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(caster, cost)) {
             caster.displayClientMessage(Component.translatable("frieren.catastravia.no_mana", (int) cost), true);
             return;
         }

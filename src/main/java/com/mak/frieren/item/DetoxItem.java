@@ -19,26 +19,13 @@ import java.util.Locale;
  * nausea and hunger from the caster. The scroll casts at level I; the staff
  * slot carries levels I–III (/frieren staff detox 1–3).
  */
-public final class DetoxItem extends Item {
+public final class DetoxItem extends SpellScrollItem {
     public DetoxItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+        super(Detox.SPELL_ID, Rarity.RARE);
     }
 
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server) {
-            if (SpellKnowledge.handleScrollUse(server, hand, "frieren:detox")) {
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
-            Detox.cast(server, hand);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.frieren.spell.tooltip.study"));
+        @Override
+    protected void appendStats(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("item.frieren.detox.tooltip.use"));
         tooltip.add(Component.translatable("item.frieren.detox.tooltip.staff"));
         tooltip.add(Component.translatable("item.frieren.detox.tooltip.cures"));

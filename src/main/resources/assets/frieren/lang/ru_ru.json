@@ -384,5 +384,13 @@
   "item.frieren.spell.tooltip.study": "Shift + ПКМ — изучить свиток: после этого заклинание можно колдовать через посох",
   "frieren.spell.learned": "Изучено заклинание «%s». Теперь его можно колдовать через посох.",
   "frieren.spell.already_learned": "Заклинание «%s» уже изучено.",
-  "frieren.spell.not_learned": "Сначала изучите заклинание «%s»: Shift + ПКМ по его свитку."
+  "frieren.spell.not_learned": "Сначала изучите заклинание «%s»: Shift + ПКМ по его свитку.",
+  "frieren.mana.hud": "Мана",
+  "frieren.mana.value": "Мана: %s / %s",
+  "frieren.mana.set": "Мана установлена: %s / %s",
+  "frieren.mana.add": "Мана изменена: %s / %s",
+  "frieren.mana.max": "Предел маны: %s",
+  "frieren.mana.fill": "Мана восполнена: %s / %s",
+  "item.frieren.spell.tooltip.studied": "Изучено — можно колдовать через посох",
+  "item.frieren.spell.tooltip.unstudied": "Не изучено — Shift + ПКМ, чтобы изучить"
 }
