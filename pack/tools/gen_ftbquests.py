@@ -34,7 +34,7 @@ GROUPS = [
     ("forge", "Кузница и бой", "Forge & Combat"),
 ]
 
-# задача: ("item", id) | ("item_lvl", id, level) | ("check",) | ("kill", entity, count)
+# задача: ("item", id) | ("item_lvl", id, level) | ("check",) | ("kill", entity, count[, entity_type_tag])
 def CH(filename, group, icon, order, bg, ru, en, quests):
     return dict(filename=filename, group=group, icon=icon, order=order, bg=bg, ru=ru, en=en, quests=quests)
 
@@ -143,8 +143,8 @@ CHAPTERS = [
            "Optional non-canon challenge: defeat a Cataclysm boss. These bosses do not represent Frieren's demons.", deps=["grave"], xp=200, shape="hexagon", size=1.5),
          Q("dragon", 0.0, 2.0, "minecraft:dragon_egg", ("check",),
            "Наблюдение за драконом", "Observe a Dragon",
-           "Найдите взрослого дракона DMR, оцените местность и подготовьте план защиты деревни. Не убивайте детёнышей и чужих питомцев ради квеста. В аниме солнечного дракона побеждает Штарк (серия 6); DMR — лишь игровой аналог, не этот персонаж.",
-           "Find an adult DMR dragon, survey the terrain and plan how to protect a village. Do not kill hatchlings or other players' pets for this quest. Stark defeats the Solar Dragon in anime episode 6; DMR dragons are only gameplay analogues.", deps=["dungeon"], xp=80, shape="hexagon", size=1.5),
+           "Найдите взрослого дракона Ice and Fire или DMR, оцените местность и подготовьте план защиты деревни. Не убивайте детёнышей и чужих питомцев ради квеста. В аниме солнечного дракона побеждает Штарк (серия 6); драконы сборки — игровой аналог, не этот персонаж.",
+           "Find an adult Ice and Fire or DMR dragon, survey the terrain and plan how to protect a village. Do not kill hatchlings or other players' pets for this quest. Stark defeats the Solar Dragon in anime episode 6; the dragons in the pack are only gameplay analogues.", deps=["dungeon"], xp=80, shape="hexagon", size=1.5),
         Q("ride", 2.5, 2.0, "minecraft:saddle", ("check",),
            "Дополнительно: наездник", "Optional: Dragon Rider",
            "Фанатская механика DMR: вырастите, приручите и оседлайте своего дракона. Это не каноничный этап путешествия Фрирен и не обязательное продолжение охоты.",
@@ -298,8 +298,10 @@ def task_snbt(task, qkey, ind):
         return ("%stasks: [{\n%s\tid: %s\n%s\titem: {\n%s\t\tcomponents: { \"frieren:flower_field_level\": %d }\n%s\t\tcount: 1\n%s\t\tid: %s\n%s\t}\n%s\tmatch_components: \"fuzzy\"\n%s\ttype: \"item\"\n%s}]"
                 % (ind, ind, snbt_str(tid), ind, ind, task[2], ind, ind, snbt_str(task[1]), ind, ind, ind, ind))
     if kind == "kill":
-        return ("%stasks: [{\n%s\tentity: %s\n%s\tid: %s\n%s\ttype: \"kill\"\n%s\tvalue: %dL\n%s}]"
-                % (ind, ind, snbt_str(task[1]), ind, snbt_str(tid), ind, ind, task[2], ind))
+        # FTB 2101.1.41 uses entityTypeTag in preference to the individual entity.
+        tag = f"{ind}\tentityTypeTag: {snbt_str(task[3])}\n" if len(task) == 4 else ""
+        return (f"{ind}tasks: [{{\n{ind}\tentity: {snbt_str(task[1])}\n{tag}"
+                f"{ind}\tid: {snbt_str(tid)}\n{ind}\ttype: \"kill\"\n{ind}\tvalue: {task[2]}L\n{ind}}}]")
     raise ValueError(task)
 
 
@@ -343,12 +345,12 @@ def chapter_snbt(ch):
             "}\n") % (snbt_str(image_id), snbt_str(ch["filename"]), snbt_str(gid), icon_snbt(ch["icon"], "\t") + "\n", snbt_str(cid), img, ch["order"], quests)
 
 
-def lang_files(lang):
+def lang_files(lang, chapters_data=CHAPTERS):
     idx = 0 if lang == "ru_ru" else 1
     groups = "{\n" + "\n".join("\tchapter_group.%s.title: %s" % (qid("group:" + g[0]), snbt_str(g[1 + idx])) for g in GROUPS) + "\n}\n"
-    chapters = "{\n" + "\n".join("\tchapter.%s.title: %s" % (qid("chapter:" + c["filename"]), snbt_str(c["ru" if idx == 0 else "en"])) for c in CHAPTERS) + "\n}\n"
+    chapters = "{\n" + "\n".join("\tchapter.%s.title: %s" % (qid("chapter:" + c["filename"]), snbt_str(c["ru" if idx == 0 else "en"])) for c in chapters_data) + "\n}\n"
     per_chapter = {}
-    for c in CHAPTERS:
+    for c in chapters_data:
         lines = []
         for q in c["quests"]:
             qq = qid("quest:" + q["key"])
@@ -375,6 +377,9 @@ def description(chapter, quest, lang):
     if kind == "check":
         detection = ("Ручная отметка: после выполнения нажмите значок задачи." if ru else
                      "Manual checkmark: click the task icon after completing the goal.")
+    elif kind == "kill" and len(quest["task"]) == 4:
+        detection = ("Дневник засчитает победу над одним мимиком любого из двух видов. Добыча не требуется." if ru else
+                     "The journal counts one kill of either mimic type. No loot is required.")
     elif kind == "kill":
         detection = (("Автопроверка: победите кофр-мимика (%d) после открытия задачи; другие виды мимиков не засчитываются." if ru else
                       "Automatic: defeat %d coffer mimic after unlocking the task; other mimic species do not count.") % quest["task"][2])
@@ -405,9 +410,9 @@ def media_lines(chapter, quest, lang):
     return blocks
 
 
-def locale_snbt(lang):
+def locale_snbt(lang, chapters_data=CHAPTERS):
     # TranslationManager in FTB 2101.1.41 scans lang/*.snbt, NOT subdirectories.
-    groups, chapters, per = lang_files(lang)
+    groups, chapters, per = lang_files(lang, chapters_data)
     bodies = [text.strip()[1:-1].strip() for text in [groups, chapters, *per.values()]]
     return "{\n" + "\n".join(bodies) + "\n}\n"
 

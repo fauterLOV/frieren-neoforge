@@ -96,7 +96,7 @@ public final class DefenseVisuals {
         }
     }
 
-    private static final Map<Integer, Ward> ACTIVE = new LinkedHashMap<>();
+    private static final Map<Integer, Ward> ACTIVE = ClientFxState.track(new LinkedHashMap<>());
 
     /** Counters for the client smoke test: prove the pass ran and what it drew. */
     public static volatile int barriersDrawn;

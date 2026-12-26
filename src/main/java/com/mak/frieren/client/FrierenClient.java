@@ -13,7 +13,6 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,7 +20,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -71,31 +69,6 @@ public final class FrierenClient {
         }, FrierenItems.MIMIC_EGG.get());
     }
 
-    // Frieren Spells uses Iron's Ender-school scroll. Resolve the model from
-    // the active pack, so resource packs apply to the whole row of scrolls.
-    private static final ModelResourceLocation ENDER_SCROLL = ModelResourceLocation.standalone(
-            ResourceLocation.parse("irons_spellbooks:item/scroll_ender"));
-
-    @SubscribeEvent
-    public static void loadScroll(ModelEvent.RegisterAdditional event) {
-        if (com.mak.frieren.compat.Compat.ironSpellsLoaded()) event.register(ENDER_SCROLL);
-    }
-
-    @SubscribeEvent
-    public static void matchScroll(ModelEvent.ModifyBakingResult event) {
-        var models = event.getModels();
-        var scroll = models.get(ENDER_SCROLL);
-        if (scroll != null && scroll != models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT)) {
-            models.put(ModelResourceLocation.inventory(ResourceLocation.parse("frieren:flight_scroll")), scroll);
-        }
-    }
-
-    @SubscribeEvent
-    public static void guiLayers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
-        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR,
-                ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "mana"), ManaHud.INSTANCE);
-    }
-
     @SubscribeEvent
     public static void onKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(StaffTeleportClient.TELEPORT);
@@ -110,6 +83,8 @@ public final class FrierenClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(ContactPose::registerEmfCondition);
+        event.enqueueWork(() -> dev.xelking.frieren.client.StaffAnchor.register(id ->
+                StaffItemRenderer.getBeamAnchorAge(id) <= 1 ? StaffItemRenderer.getBeamAnchor(id) : null));
         boolean slim = isSlimSkin();
         EntityRenderers.register(FrierenEntities.FRIEREN.get(), ctx -> new FrierenRenderer(ctx, slim));
         EntityRenderers.register(FrierenEntities.MIMIC.get(), CofferRenderer::new);

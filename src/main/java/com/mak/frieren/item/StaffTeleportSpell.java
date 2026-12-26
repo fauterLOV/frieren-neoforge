@@ -1,7 +1,7 @@
 package com.mak.frieren.item;
 
 import com.mak.frieren.FrierenMod;
-import com.mak.frieren.config.StaffSpellConfig;
+import dev.xelking.frieren.State;
 import com.mak.frieren.event.FrierenEvents;
 import com.mak.frieren.network.StaffTeleportPayload;
 import com.mak.frieren.util.StaffAimState;
@@ -24,7 +24,7 @@ public final class StaffTeleportSpell {
     public static final int TICKS = 9;
     private static final String STORED = "frieren:teleported_staff";
     private record Motion(int end, int slot, ItemStack dismissing) {}
-    private static final Map<ServerPlayer, Motion> ACTIVE = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Motion> ACTIVE = com.mak.frieren.spell.SpellState.track(new WeakHashMap<>());
 
     private StaffTeleportSpell() {}
 
@@ -41,12 +41,12 @@ public final class StaffTeleportSpell {
     }
 
     public static void toggle(ServerPlayer player) {
-        if (Sorganeil.isBound(player)) {
+        if (State.has(player, "sorganeil")) {
             player.displayClientMessage(Component.translatable("frieren.sorganeil.bound"), true);
             return;
         }
         if (ACTIVE.containsKey(player) || !available(player)) return;
-        if (player.isUsingItem()) {
+        if (player.isUsingItem() || StaffMagic.casting(player)) {
             hint(player, "busy");
             return;
         }
@@ -58,7 +58,6 @@ public final class StaffTeleportSpell {
                 hint(player, "occupied");
                 return;
             }
-            // Allow recovery even if staff spells were disabled after dismissal.
             ItemStack restored = decode(player, saved.get(STORED));
             if (!restored.is(FrierenItems.STAFF.get()) || restored.getCount() != 1) {
                 hint(player, "failed");
@@ -73,11 +72,7 @@ public final class StaffTeleportSpell {
                 hint(player, "missing");
                 return;
             }
-            if (!StaffSpellConfig.enabled()) {
-                hint(player, "disabled");
-                return;
-            }
-            if (StaffFlightSpell.active(player)) {
+            if (State.has(player, "flight")) {
                 hint(player, "flight");
                 return;
             }
@@ -103,8 +98,8 @@ public final class StaffTeleportSpell {
             return;
         }
         // Never serialize a copy after a swap, drop, death, or interrupted cast.
-        if (!available(player) || player.isUsingItem() || StaffFlightSpell.active(player)
-                || !StaffSpellConfig.enabled() || player.getInventory().selected != motion.slot()
+        if (!available(player) || player.isUsingItem() || StaffMagic.casting(player) || State.has(player, "flight")
+                || player.getInventory().selected != motion.slot()
                 || player.getMainHandItem() != motion.dismissing() || motion.dismissing().getCount() != 1) {
             cancel(player);
             return;

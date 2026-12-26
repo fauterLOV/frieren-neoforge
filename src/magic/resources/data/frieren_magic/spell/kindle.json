@@ -1,0 +1,55 @@
+{
+  "school": "spell_power:fire",
+  "type": "ACTIVE",
+  "range": 7,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.25,
+      "animation": {
+        "id": "spell_engine:one_handed_healing_charge"
+      },
+      "movement_speed": 0.75,
+      "particles": [
+        {
+          "id": "minecraft:small_flame",
+          "batch": {
+            "shape": "SPHERE",
+            "count": 1,
+            "min_speed": 0.03,
+            "max_speed": 0.08
+          }
+        }
+      ]
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_healing_release"
+    },
+    "sound": {
+      "id": "frieren_magic:hearth",
+      "volume": 0.365,
+      "pitch": 0.94,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "frieren_magic:weave"
+    }
+  },
+  "impacts": [],
+  "cost": {
+    "exhaust": 0,
+    "durability": 0,
+    "cooldown": {
+      "duration": 1.0,
+      "hosting_item": false
+    }
+  }
+}

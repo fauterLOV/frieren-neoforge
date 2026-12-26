@@ -1,0 +1,129 @@
+{
+  "school": "spell_power:healing",
+  "type": "ACTIVE",
+  "range": 34,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.75,
+      "animation": {
+        "id": "spell_engine:one_handed_projectile_charge"
+      },
+      "movement_speed": 0.75,
+      "start_sound": {
+        "id": "frieren_magic:gleam",
+        "volume": 0.3,
+        "pitch": 1.107,
+        "randomness": 0.033
+      }
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_projectile_release"
+    },
+    "sound": {
+      "id": "frieren_magic:star",
+      "volume": 0.66,
+      "pitch": 0.83,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "AIM",
+    "aim": {
+      "required": false,
+      "sticky": true
+    }
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 2.95,
+        "extra_launch_count": 2,
+        "extra_launch_delay": 3
+      },
+      "projectile": {
+        "homing_angle": 2,
+        "divergence": 1,
+        "client_data": {
+          "light_level": 15,
+          "composite_model": {
+            "models": [
+              {
+                "fx": {
+                  "model_id": "frieren_magic:spell_projectile/spears",
+                  "scale": 1.0
+                },
+                "rotate_degrees_per_tick": 12
+              }
+            ]
+          }
+        }
+      },
+      "direction_offsets": [
+        {
+          "yaw": 0,
+          "pitch": 0
+        },
+        {
+          "yaw": -6,
+          "pitch": -1
+        },
+        {
+          "yaw": 6,
+          "pitch": -1
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "CUSTOM",
+        "custom": {
+          "handler": "frieren_magic:contact",
+          "intent": "HARMFUL"
+        }
+      }
+    },
+    {
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 5,
+        "damage": {
+          "spell_power_coefficient": 1,
+          "knockback": 0.4
+        }
+      },
+      "sound": {
+        "id": "frieren_magic:impact",
+        "volume": 0.317,
+        "pitch": 1,
+        "randomness": 0.033
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:end_rod",
+            "batch": {
+              "shape": "SPHERE",
+              "count": 7,
+              "min_speed": 0.03,
+              "max_speed": 0.22
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 5.0,
+      "hosting_item": false
+    }
+  }
+}

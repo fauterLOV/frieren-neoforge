@@ -11,7 +11,6 @@ import com.mak.frieren.compat.Compat;
 import com.mak.frieren.compat.DefenseMagic;
 import com.mak.frieren.event.FrierenEvents;
 import com.mak.frieren.config.FrierenConfig;
-import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.util.FrierenLang;
 import com.mak.frieren.util.FrierenText;
 import net.minecraft.ChatFormatting;
@@ -155,7 +154,7 @@ public class FrierenEntity extends PathfinderMob {
             SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DEFENDING =
             SynchedEntityData.defineId(FrierenEntity.class, EntityDataSerializers.BOOLEAN);
-    private Entity barrier;
+    private boolean barrier;
     private long nextBarrierTick;
 
     /** Bumped on every cast; the client turns it into a short pose timer. */
@@ -214,7 +213,7 @@ public class FrierenEntity extends PathfinderMob {
     private int nextCombatPath;
     private int pathClearCooldown;
 
-    /** Last aimed point, kept on the client so the addon's beam follows the real target. */
+    /** Last aimed point, kept on the client so the staff beam follows the real target. */
     private Vec3 beamAim;
     private LivingEntity pendingCast;
 
@@ -765,6 +764,7 @@ public class FrierenEntity extends PathfinderMob {
     @Override public void remove(RemovalReason reason) {
         if (treasure != null && treasure.active()) treasure.stop();
         if (work != null) work.cancel();
+        if (!level().isClientSide() && barrier) dismissBarrier();
         if (!level().isClientSide() && reason.shouldDestroy() && isSleeping()) stopSleeping();
         super.remove(reason);
     }
@@ -1672,16 +1672,10 @@ public class FrierenEntity extends PathfinderMob {
         return hand.add(look.scale(1.10D));
     }
 
-    /**
-     * One Zoltraak: aim and launch the addon's shot when available.
-     *
-     * The addon handles both the beam and damage for any living caster. Only a
-     * failed/unavailable launch uses our particle beam and delayed scripted hit.
-     */
+    /** One Zoltraak: draw our staff beam, then apply the hit when it reaches the target. */
     private void castZoltraak(LivingEntity target) {
         // Shared by hovering, orbiting and ground casts, including point-blank shots.
         if (!canEngage(target) || !hasLineOfSight(target)) return;
-        if (Compat.hasActiveBeam(this)) return;
         // Aiming snaps the body; do it at most every four ticks so the head is calm.
         if (this.tickCount - lastFaceTick < 4) return;
 
@@ -1703,7 +1697,7 @@ public class FrierenEntity extends PathfinderMob {
         }
 
         // Charge only for a shot that is actually ready, not while turning.
-        if (!Compat.ironSpellsLoaded() && FrierenConfig.charges() && !consumeCharge()) return;
+        if (FrierenConfig.charges() && !consumeCharge()) return;
         lastFaceTick = this.tickCount;
         spellCooldown = 60;
         this.lastCastTick = this.tickCount;
@@ -1715,15 +1709,9 @@ public class FrierenEntity extends PathfinderMob {
         this.entityData.set(BEAM_AIM, new org.joml.Vector3f(
                 (float) aim.x, (float) aim.y, (float) aim.z));
 
-        boolean fired = Compat.castCompanionSpell(this, StaffSpellConfig.ZOLTRAAK, target, 0);
-
-        FrierenMod.LOG.debug("Zoltraak: target={} dist={} addon-shot={}",
+        FrierenMod.LOG.debug("Zoltraak: target={} dist={}",
                 target.getName().getString(),
-                String.format("%.1f", Math.sqrt(this.distanceToSqr(target))), fired);
-
-        // The installed addon applies ZoltraakDamage to LivingEntity casters,
-        // not just players. Do not stack a second scripted hit on that shot.
-        if (fired) return;
+                String.format("%.1f", Math.sqrt(this.distanceToSqr(target))));
         beamFromStaff(aim);
 
         // The beam leaves the staff now; the damage lands when it gets there.
@@ -1735,8 +1723,7 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     /**
-     * The hit itself. No particles of our own: the addon draws the beam, and a
-     * second set of sparks only made it look like two different spells.
+     * The hit itself, delayed until the visible staff beam reaches its aim point.
      */
     private void strike(LivingEntity target, Vec3 aim) {
         boolean hit = target.hurt(this.damageSources().magic(), 8.0F);
@@ -2207,26 +2194,26 @@ public class FrierenEntity extends PathfinderMob {
 
     private boolean canDefend() {
         return !level().isClientSide() && isAlive() && !isKneeling() && !isSwallowed()
-                && testPose() == TestPose.OFF && FrierenConfig.autoDefense() && DefenseMagic.available();
+                && testPose() == TestPose.OFF && FrierenConfig.autoDefense();
     }
 
     private void dismissBarrier() {
         if (level().isClientSide()) return;
-        if (barrier != null && !barrier.isRemoved()) barrier.discard();
-        barrier = null;
+        if (barrier) DefenseMagic.dismiss(this);
+        barrier = false;
         entityData.set(DEFENDING, false);
     }
 
     private void tickDefense() {
         if (!canDefend()) {
-            if (barrier != null) dismissBarrier();
+            if (barrier) dismissBarrier();
             return;
         }
-        if (barrier != null && !DefenseMagic.active(barrier)) {
-            barrier = null;
+        if (barrier && !DefenseMagic.active(this)) {
+            barrier = false;
             entityData.set(DEFENDING, false);
         }
-        if (barrier != null || tickCount % 4 != 0 || level().getGameTime() < nextBarrierTick) return;
+        if (barrier || tickCount % 4 != 0 || level().getGameTime() < nextBarrierTick) return;
         LivingEntity enemy = combatTarget();
         if (enemy == null || enemy.level() != level() || distanceToSqr(enemy) > 24 * 24) return;
         boolean threatening = distanceToSqr(enemy) <= 25 || enemy instanceof Mob mob && mob.getTarget() == this;
@@ -2234,25 +2221,24 @@ public class FrierenEntity extends PathfinderMob {
     }
 
     private boolean raiseBarrier(LivingEntity attacker, boolean reflex, float incomingHit) {
-        if (DefenseMagic.active(barrier)) return true;
+        if (DefenseMagic.active(this)) {
+            barrier = true;
+            entityData.set(DEFENDING, true);
+            return true;
+        }
         long now = level().getGameTime();
         if (!reflex && now < nextBarrierTick) return false;
-        // Reuse a barrier restored with the world. Never share cooldowns with
-        // Zoltraak, or turn an in-progress cast away from its target.
-        barrier = DefenseMagic.find(this);
-        if (barrier == null) {
-            if (!isCastingNow() && combatTarget() == null) facePoint(attacker.getEyePosition());
-            nextBarrierTick = now + 40;
-            if (!Compat.castCompanionSpell(this, StaffSpellConfig.DEFENSE, attacker, incomingHit)) return false;
-            barrier = DefenseMagic.find(this);
-        }
-        entityData.set(DEFENDING, barrier != null);
-        if (barrier != null) updateStaff();
-        return barrier != null;
+        // Never share cooldowns with Zoltraak or turn an in-progress cast away
+        // from its target. The same owned barrier spell drives the FX and hits.
+        if (!isCastingNow() && combatTarget() == null) facePoint(attacker.getEyePosition());
+        nextBarrierTick = now + 40;
+        barrier = DefenseMagic.raise(this, 1);
+        entityData.set(DEFENDING, barrier);
+        if (barrier) updateStaff();
+        return barrier;
     }
 
-    /** A master can catch an ordinary attack even at point-blank range. Against
-     * bosses and powerful hits only the addon's normal directional ward applies. */
+    /** A master catches ordinary attacks. Powerful hits still reach her. */
     private boolean defend(DamageSource source, float amount) {
         if (!(amount > 0) || !Float.isFinite(amount) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || !canDefend()) return false;
@@ -2263,9 +2249,8 @@ public class FrierenEntity extends PathfinderMob {
                 || isAlliedTo(attacker) || attacker.getUUID().equals(ownerUuid)) return false;
         boolean strong = SpellJudgment.formidable(attacker) || amount >= FrierenConfig.strongHitDamage();
         if (!raiseBarrier(attacker, !strong, amount) || strong) return false;
-        // A successful interception ends here so DefenseEvents cannot bill the
-        // same hit again. A missing/disabled addon never grants passive immunity.
-        return DefenseMagic.intercept(barrier, amount);
+        // A successful interception ends here so the same damage is not applied twice.
+        return DefenseMagic.intercept(this, amount);
     }
 
     @Override

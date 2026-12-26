@@ -1,0 +1,10 @@
+{
+  "type": "farmersdelight:add_loot_table",
+  "table": "minersdelight:chests/md_abandoned_mineshaft",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/abandoned_mineshaft"
+    }
+  ]
+}

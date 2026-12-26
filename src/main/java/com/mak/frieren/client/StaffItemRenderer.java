@@ -274,6 +274,7 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose,
                              MultiBufferSource buffer, int light, int overlay) {
+        if (context == ItemDisplayContext.GUI && StaffModel.get().renderIcon(pose, buffer, light, overlay)) return;
         StaffRenderConfig.ensureLoaded();
 
         pose.pushPose();
@@ -288,15 +289,18 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
         boolean left = context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
 
-        // In the inventory the staff is shown whole, tilted like a vanilla item icon.
+        // Custom staff previews, item frames and dropped items use the whole mesh.
         if (context == ItemDisplayContext.GUI || context == ItemDisplayContext.FIXED
                 || context == ItemDisplayContext.GROUND) {
             pose.translate(0.5F, 0.5F, 0.5F);
             pose.mulPose(Axis.ZP.rotationDegrees(45.0F));
-            pose.mulPose(Axis.YP.rotationDegrees(35.0F));
-            pose.scale(0.24F, 0.24F, 0.24F);
-            pose.translate(0.0F, -1.4F, 0.0F);
-            StaffModel.get().renderWith(pose, buffer, light, StaffRenderConfig.thickness);
+            boolean icon = context == ItemDisplayContext.GUI;
+            pose.mulPose(Axis.YP.rotationDegrees(icon ? 180.0F : 35.0F));
+            StaffModel model = StaffModel.get();
+            float size = icon ? 0.49F : 0.24F;
+            pose.scale(size, size, size);
+            pose.translate(0.0F, -model.centreY(), 0.0F);
+            model.render(pose, buffer, light);
             pose.popPose();
             return;
         }
@@ -390,15 +394,7 @@ public class StaffItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     /** Converts the gem's mesh centre through the current pose stack. */
     private static net.minecraft.world.phys.Vec3 gemWorld(PoseStack pose) {
-        // Both numbers come from the mesh that is actually loaded, so a remodelled
-        // staff still anchors the beam on its own crystal instead of on a constant.
-        StaffModel mesh = StaffModel.get();
-        float unit = mesh.unit();
-
-        org.joml.Vector4f point = new org.joml.Vector4f(
-                -2.5F * unit, mesh.gemY() * unit, 0.0F, 1.0F);
-        point.mul(pose.last().pose());
-
+        var point = StaffModel.get().gemCentre().mulPosition(pose.last().pose());
         return new net.minecraft.world.phys.Vec3(point.x, point.y, point.z);
     }
 }

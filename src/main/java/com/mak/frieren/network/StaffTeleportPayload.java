@@ -26,7 +26,7 @@ public record StaffTeleportPayload() implements CustomPacketPayload {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToServer(TYPE, StreamCodec.unit(REQUEST), (payload, context) -> {
+        event.registrar("1").playToServer(TYPE, StreamCodec.unit(REQUEST), (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) StaffTeleportSpell.toggle(player);
         }).playToClient(Effect.TYPE, Effect.CODEC, (payload, context) -> {
             var owner = context.player().level().getEntity(payload.playerId());

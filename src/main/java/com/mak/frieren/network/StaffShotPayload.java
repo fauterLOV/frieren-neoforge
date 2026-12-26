@@ -19,7 +19,7 @@ public record StaffShotPayload(int entityId, boolean sustain) implements CustomP
     @Override public Type<StaffShotPayload> type() { return TYPE; }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToClient(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
+        event.registrar("1").playToClient(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
             var entity = context.player().level().getEntity(payload.entityId());
             if (entity instanceof LivingEntity living) {
                 if (payload.sustain()) StaffAimState.sustain(living);

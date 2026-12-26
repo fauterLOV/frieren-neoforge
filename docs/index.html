@@ -1,1093 +1,172 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dawn">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Провожающая в последний путь Фрирен — мод для Minecraft 1.21.1 (NeoForge)</title>
-  <meta name="description" content="Провожающая в последний путь Фрирен — фанатский мод для Minecraft 1.21.1 на NeoForge: Фрирен путешествует рядом с игроком, сезонные наряды, цветочное поле, Микхайт, Сорганель, Рейльзайден, Джудраджильм, Фольцанбель, Детоксикация, Определение болезни, посох, полёт, Зольтраак и защитная магия. Бесплатно скачать 1.5.0-beta.26.">
-  <meta name="author" content="FauterLOV1, Y_U_S_M_A_N">
-  <meta name="theme-color" content="#c8dff3">
-  <meta name="color-scheme" content="light">
-  <link rel="canonical" href="https://fauterlov.github.io/frieren-neoforge/">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="ru_RU">
-  <meta property="og:site_name" content="Провожающая в последний путь Фрирен">
-  <meta property="og:title" content="Провожающая в последний путь Фрирен — мод для Minecraft 1.21.1">
-  <meta property="og:description" content="Спутница, которая помнит ваше путешествие. Сезонные наряды, цветочное поле, Микхайт, Сорганель, Рейльзайден, Джудраджильм, Фольцанбель, Детоксикация, Определение болезни, посох, полёт, Зольтраак и барьер — в моде для NeoForge.">
-  <meta property="og:url" content="https://fauterlov.github.io/frieren-neoforge/">
-  <meta property="og:image" content="https://fauterlov.github.io/frieren-neoforge/assets/og-cover.png">
-  <meta property="og:image:alt" content="Провожающая в последний путь Фрирен — фанатский мод для Minecraft 1.21.1 на NeoForge">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="preload" href="assets/fonts/cormorant-garamond-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#fbf6ec">
+  <script>
+    try {
+      if (localStorage.getItem('frieren.theme') === 'night') document.documentElement.dataset.theme = 'night';
+    } catch {}
+  </script>
+  <title>Frieren: The Last Journey — мод для Minecraft 1.21.1</title>
+  <meta name="description" content="Отправьтесь в путь с Фрирен. Откройте Гримуар Севера и соберите набор из шести заклинаний для своего посоха.">
+  <meta property="og:title" content="Frieren: The Last Journey">
+  <meta property="og:image" content="https://fauterlov.github.io/frieren-neoforge/assets/journey/banner-dawn.png">
+  <meta property="og:image:width" content="1344">
+  <meta property="og:image:height" content="756">
+  <meta property="og:image:alt" content="Frieren: The Last Journey — Фрирен с посохом и чемоданом на цветущем лугу">
+  <link rel="icon" href="assets/favicon.svg">
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/site.css">
-  <link rel="stylesheet" href="assets/gifs.css">
-  <script>document.documentElement.classList.add('js');</script>
-  <noscript><style>.spell-panel[hidden],.cmdbook__panel[hidden]{display:block!important}.spell-tabs,.cmdbook__tabs,.copy-btn{display:none!important}</style></noscript>
+  <link rel="stylesheet" href="assets/journey.css">
+  <link rel="stylesheet" href="assets/dawn.css">
+  <script defer src="assets/catalog.js"></script>
+  <script defer src="assets/journey.js"></script>
 </head>
-<body>
-
-<span class="page-top" id="top" aria-hidden="true"></span>
-<a class="skip-link" href="#main">Перейти к содержанию</a>
-
-<!-- Иконки и декоративные символы -->
-<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
-  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2c.6 5.2 4.2 8.8 10 10-5.8 1.2-9.4 4.8-10 10-.6-5.2-4.2-8.8-10-10 5.8-1.2 9.4-4.8 10-10z"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/></symbol>
-  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m0 0-5.5-5.5M19 12l-5.5 5.5"/></symbol>
-  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v15m0 0 5.5-5.5M12 19l-5.5-5.5"/></symbol>
-  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V5m0 0L6.5 10.5M12 5l5.5 5.5"/></symbol>
-  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
-  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.16 1.18a10.9 10.9 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></symbol>
-  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></symbol>
-  <symbol id="i-feather" viewBox="0 0 24 24"><path d="M20 4c-8 .3-13.4 4.6-14 12l-2 4M20 4c-.3 8-4.6 13.4-12 14M7 14.5c2.8.2 5.5-.5 7.8-2.4M7.5 10c2.4.1 4.8-.5 6.9-2.1"/></symbol>
-  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20l9-9M15.5 2.5l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-4.3-3.1 3.1-1.2zM18.5 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
-  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3 13h18M11 12.5v2h2v-2"/></symbol>
-  <symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="6" r="2.7"/><circle cx="17.2" cy="9" r="2.7"/><circle cx="17.2" cy="15" r="2.7"/><circle cx="12" cy="18" r="2.7"/><circle cx="6.8" cy="15" r="2.7"/><circle cx="6.8" cy="9" r="2.7"/></symbol>
-  <symbol id="i-blossom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="6.6" r="3.1"/><circle cx="17.1" cy="10.3" r="3.1"/><circle cx="15.2" cy="16.4" r="3.1"/><circle cx="8.8" cy="16.4" r="3.1"/><circle cx="6.9" cy="10.3" r="3.1"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></symbol>
-  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4C10 4.5 4.5 9 4.5 16.5c0 1.6.5 2.9 1.5 4 1.1 1 2.4 1.5 4 1.5C17.5 22 19.5 16 20 4z"/><path d="M4 21c3.5-7 8-11 13-14"/></symbol>
-  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5"/></symbol>
-  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3H5l-2 2.2V11.5A8.4 8.4 0 0 1 11.5 3.2h1A8.4 8.4 0 0 1 21 11.5z"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.2C10 4.7 7.4 4 4 4v14c3.4 0 6 .7 8 2.2 2-1.5 4.6-2.2 8-2.2V4c-3.4 0-6 .7-8 2.2zM12 6.2v14"/></symbol>
-  <symbol id="i-chest" viewBox="0 0 24 24"><rect x="3" y="9.5" width="18" height="10" rx="1.5"/><path d="M3 9.5 4.6 5.6A1.8 1.8 0 0 1 6.3 4.5h11.4a1.8 1.8 0 0 1 1.7 1.1L21 9.5M3 13h18M10.5 11.8h3v3.4h-3z"/></symbol>
-  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
-  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10a2.5 2.5 0 1 0-2.3-3.4M3 12h15a2.5 2.5 0 1 1-2.3 3.4M3 16h7.5a2.5 2.5 0 1 1-2.3 3.4"/></symbol>
-  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.8l8.5 4.7v9L12 21.2l-8.5-4.7v-9L12 2.8zM3.5 7.5 12 12.2l8.5-4.7M12 12.2v9"/></symbol>
-  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 4.8-5 2.2 2-4.8z"/></symbol>
-  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M16.2 16.2 21 21"/></symbol>
-  <symbol id="deco-ring" viewBox="0 0 600 600">
-    <g fill="none" stroke="currentColor">
-      <circle cx="300" cy="300" r="286" stroke-width="1.2" stroke-dasharray="2 10" opacity=".7"/>
-      <circle cx="300" cy="300" r="268" stroke-width="1.4" opacity=".8"/>
-      <circle cx="300" cy="300" r="246" stroke-width="1.2" stroke-dasharray="46 16 6 16" opacity=".75"/>
-      <circle cx="300" cy="300" r="196" stroke-width="1" opacity=".55"/>
-      <circle cx="300" cy="300" r="150" stroke-width="1" stroke-dasharray="3 9" opacity=".6"/>
-      <path d="M300 32 568 300 300 568 32 300z" stroke-width="1" opacity=".4"/>
-      <path d="M300 70 530 300 300 530 70 300z" stroke-width="1.2" opacity=".55"/>
-      <path d="M300 110 490 300 300 490 110 300z" stroke-width="1" stroke-dasharray="8 8" opacity=".5"/>
-      <path d="M168 168 432 432M432 168 168 432" stroke-width="1" opacity=".32"/>
-      <path d="M300 14v40M300 546v40M14 300h40M546 300h40" stroke-width="1.6" opacity=".7"/>
-      <circle cx="300" cy="62" r="10" stroke-width="1.4" opacity=".8"/>
-      <circle cx="300" cy="538" r="10" stroke-width="1.4" opacity=".8"/>
-      <circle cx="62" cy="300" r="10" stroke-width="1.4" opacity=".8"/>
-      <circle cx="538" cy="300" r="10" stroke-width="1.4" opacity=".8"/>
-      <circle cx="132" cy="132" r="6" stroke-width="1.4" opacity=".65"/>
-      <circle cx="468" cy="132" r="6" stroke-width="1.4" opacity=".65"/>
-      <circle cx="132" cy="468" r="6" stroke-width="1.4" opacity=".65"/>
-      <circle cx="468" cy="468" r="6" stroke-width="1.4" opacity=".65"/>
-    </g>
-    <g fill="currentColor" opacity=".75">
-      <path d="M300 44l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/>
-      <path d="M300 520l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/>
-      <path d="M44 300l14-4 4-14 4 14 14 4-14 4-4 14-4-14z"/>
-      <path d="M520 300l14-4 4-14 4 14 14 4-14 4-4 14-4-14z"/>
-    </g>
-  </symbol>
-</svg>
-
-<!-- Шапка -->
-<header class="site-header">
-  <div class="wrap site-header__inner">
-    <a class="brand" href="#top" aria-label="Провожающая в последний путь Фрирен — к началу страницы">
-      <span class="brand__mark"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg></span>
-      <span class="brand__text">
-        <span class="brand__name">Провожающая</span>
-        <span class="brand__sub">в последний путь Фрирен</span>
-      </span>
-    </a>
-    <nav class="nav" id="primary-nav" aria-label="Основная навигация">
-      <a href="#features">Возможности</a>
-      <a href="#seasons">Наряды</a>
-      <a href="#magic">Магия</a>
-      <a href="#model">3D-модель</a>
-      <a href="#chests">Сундуки</a>
-      <a href="#commands">Команды</a>
-      <a href="#install">Установка</a>
-    </nav>
-    <div class="site-header__actions">
-      <a class="btn btn--primary btn--sm" href="#download">
-        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-        Скачать
-      </a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Открыть меню">
-        <svg class="icon icon--menu" aria-hidden="true"><use href="#i-menu"/></svg>
-        <svg class="icon icon--close" aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
-    </div>
-  </div>
-</header>
-
-<main id="main" tabindex="-1">
-
-  <!-- Герой -->
-  <section class="hero" id="hero" aria-labelledby="hero-title">
-    <svg class="hero__hills" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
-      <path fill="#b9d2e8" fill-opacity=".4" d="M0 196 C 170 130 320 140 470 186 C 640 238 760 148 950 158 C 1130 168 1250 220 1440 168 L1440 320 L0 320Z"/>
-      <path fill="#a8c8b6" fill-opacity=".32" d="M0 246 C 210 196 360 240 560 220 C 760 200 900 252 1100 226 C 1250 206 1350 232 1440 216 L1440 320 L0 320Z"/>
-      <path fill="#f6bdd1" fill-opacity=".16" d="M0 286 C 240 250 430 286 660 270 C 900 252 1100 290 1440 262 L1440 320 L0 320Z"/>
-    </svg>
-    <canvas class="hero__petals" id="petals" aria-hidden="true"></canvas>
-
-    <div class="wrap hero__inner">
-      <div class="hero__copy">
-        <p class="eyebrow-pill" data-reveal>
-          <svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg>
-          Фанатский мод · Minecraft NeoForge
-        </p>
-        <h1 id="hero-title" data-reveal style="--d:.05s">Провожающая<span>в последний путь Фрирен</span></h1>
-        <p class="hero__lead" data-reveal style="--d:.1s">
-          Спутница, которая идёт рядом, помнит ваши приключения, прикрывает магическим барьером и помогает подняться после тяжёлого ранения. Освойте полёт, парение и заклинания посоха — прямо в воздухе.
-        </p>
-        <div class="hero__badges" data-reveal style="--d:.15s">
-          <span>Minecraft Java <strong>1.21.1</strong></span>
-          <span>NeoForge <strong>21.1.268</strong></span>
-          <span>Java <strong>21</strong></span>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/><path d="M17 2v6m-3-3h6"/></symbol>
+    <symbol id="sigil" viewBox="0 0 48 52"><path d="M24 1 27 16 42 9 32 22 46 26 32 30 42 43 27 36 24 51 21 36 6 43 16 30 2 26 16 22 6 9 21 16Z"/><circle cx="24" cy="26" r="17"/><path fill="currentColor" stroke="none" d="M24 10 27 23 37 26 27 29 24 42 21 29 11 26 21 23Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 1 22 6.5v11L12 23 2 17.5v-11ZM2 6.5 12 12l10-5.5M12 12v11"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></symbol>
+  </svg>
+  <a class="skip" href="#grimoire">К гримуару</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top"><svg aria-hidden="true"><use href="#sigil"/></svg>Frieren</a>
+      <nav id="navigation" aria-label="Разделы сайта">
+        <a href="#grimoire">Гримуар</a><a href="#staff">Посох</a><a href="#companion">Спутница</a><a href="#guide">Как играть</a>
+      </nav>
+      <div class="tools">
+        <div class="palettes" role="group" aria-label="Палитра сайта">
+          <button data-palette="dawn" aria-pressed="true" aria-label="Рассвет" title="Рассвет"><svg aria-hidden="true"><use href="#sun"/></svg><span>Рассвет</span></button>
+          <button data-palette="night" aria-pressed="false" aria-label="Ночь" title="Ночь"><svg aria-hidden="true"><use href="#moon"/></svg><span>Ночь</span></button>
         </div>
-        <div class="hero__cta" data-reveal style="--d:.2s">
-          <a class="btn btn--primary btn--lg" href="#download">
-            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Скачать 1.5.0-beta.35.1
+        <a class="button outline small" href="#install" aria-label="Установить"><svg aria-hidden="true"><use href="#download"/></svg><span>Установить</span></a>
+      </div>
+      <button id="menu" aria-label="Открыть меню" aria-expanded="false" aria-controls="navigation"><svg aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/><path d="M4 4l16 16M4 20 20 4"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <h1 id="title">Frieren: The Last Journey</h1>
+      <div class="cover">
+        <div class="hero-banner" role="img" aria-label="Фрирен с посохом и чемоданом на цветущем лугу"></div>
+      </div>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">Minecraft 1.21.1 <i></i> NeoForge</p>
+          <p class="lead">Выберите шесть заклинаний из 149, возьмите посох и отправляйтесь в путь вместе с Фрирен.</p>
+        </div>
+        <div class="actions">
+          <a class="button" href="#grimoire"><svg aria-hidden="true"><use href="#book"/></svg>Открыть гримуар</a>
+          <a class="button glass" href="models/Frieren-3D.html"><svg aria-hidden="true"><use href="#cube"/></svg>3D-модель</a>
+        </div>
+      </div>
+    </section>
+    <div class="rule"><svg aria-hidden="true"><use href="#sigil"/></svg></div>
+    <section class="wrap section" id="grimoire">
+      <div class="section-title">
+        <div><p class="eyebrow">149 заклинаний <i></i> 9 глав</p><h2>Гримуар <em>Севера</em></h2></div>
+        <p>Откройте карточку, чтобы увидеть эффект, узнать свойства заклинания и выбрать для него одну из шести ячеек посоха.</p>
+      </div>
+      <noscript>Для поиска и сборки посоха включите JavaScript. Инструкции и список зависимостей доступны ниже.</noscript>
+      <div class="filters" role="search" aria-label="Гримуар">
+        <label class="search"><svg aria-hidden="true"><use href="#search"/></svg><input id="query" type="search" aria-label="Поиск по названию или коду" placeholder="Название или код заклинания" maxlength="100"></label>
+        <select id="chapter" aria-label="Глава"><option value="">Все главы</option></select>
+        <label class="toggle"><input id="free" type="checkbox">Доступны сразу</label>
+      </div>
+      <div class="list-header"><span id="count" role="status"></span><button class="text" id="clear">Сбросить фильтры</button></div>
+      <div id="spells"></div>
+      <div class="pagination">
+        <button class="circle previous" aria-label="Предыдущая страница"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <span id="page"></span>
+        <button class="circle next" aria-label="Следующая страница"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <section id="staff">
+        <div class="list-header"><h3>Ваш посох</h3><button class="text" id="reset">Вернуть стартовый набор</button></div>
+        <div class="actions staff-assets"><a class="text" href="models/Frieren-3D.html#rod"><svg aria-hidden="true"><use href="#cube"/></svg>Посох в 3D</a><a class="text" href="models/Staff.bbmodel" download>Blockbench ↓</a><a class="text" href="models/Staff.glb" download>GLB ↓</a><a class="text" href="models/Staff.png" download>Текстура PNG ↓</a></div>
+        <p>Нажмите на ячейку, затем выберите заклинание в гримуаре. Если оно уже в наборе, заклинания поменяются местами.</p>
+        <div id="slots" role="group" aria-label="Ячейки посоха"></div>
+        <div class="command"><input id="command" aria-label="Команда для чата игры" readonly><button class="button small" id="copy-command"><svg aria-hidden="true"><use href="#copy"/></svg>Копировать команду</button></div>
+        <p id="status" role="status"></p>
+        <p>В сборке beta.37 возьмите посох в основную руку и вставьте команду в чат. В выживании сначала изучите все выбранные чары.</p>
+      </section>
+    </section>
+    <section id="companion">
+      <div class="wrap section portrait">
+        <div class="character">
+          <img loading="lazy" src="models/Frieren.png" width="550" height="700" alt="Фрирен с посохом и чемоданом">
+          <img loading="lazy" hidden src="models/Back.png" width="550" height="700" alt="Фрирен в дорожном наряде со спины">
+          <button class="turn-model text"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10c0-3 4-5 9-5s9 2 9 5-4 5-9 5H4m4 4-4-4 4-4"/></svg><span>Вид со спины</span></button>
+        </div>
+        <div><p class="eyebrow">Спутница</p><h2>В пути <em>с Фрирен</em></h2>
+          <p>Фрирен запоминает ваши приключения, прикрывает вас барьером и помогает встать после тяжёлого ранения. Вечером у костра спросите её о пройденном пути.</p>
+          <p>Для призыва соберите три книги, четыре золотых слитка и два осколка аметиста. Этот гримуар отличается от книги для изучения заклинаний.</p>
+          <div class="actions"><a class="button outline" href="models/Frieren-3D.html"><svg aria-hidden="true"><use href="#cube"/></svg>Осмотреть в 3D</a><a class="text" href="models/Frieren-with-staff.glb" download>Скачать GLB ↓</a></div>
+        </div>
+      </div>
+    </section>
+    <div class="wrap section notes">
+      <section id="guide"><p class="eyebrow">Первые шаги</p><h2>Как играть</h2>
+        <details open><summary>Посох и управление</summary><p>Для посоха нужны две палки, два золотых слитка и осколок аметиста. Возьмите посох и удерживайте <kbd>ПКМ</kbd> для первой ячейки или клавиши <kbd>2</kbd>–<kbd>6</kbd> для остальных. Команда <code>/frieren staff</code> покажет ваш набор.</p></details>
+        <details><summary>Как выучить новые чары?</summary><p>В сетке 2×2 положите сверху розовые лепестки и кусочек золота, снизу — книгу и осколок аметиста. Держите «Гримуар Севера» в инвентаре, возьмите посох и нажмите <kbd>G</kbd>. Выберите заклинание и потратьте указанные уровни опыта.</p></details>
+        <details><summary>Как взлететь и приземлиться?</summary><p>В стартовом наборе полёт занимает третью ячейку. Активируйте его, затем нажмите прыжок для подъёма или приседание для снижения. У земли примените заклинание ещё раз.</p></details>
+        <details><summary>Как открыть старые материалы?</summary><p>Видео, сезонные наряды и инструкции для версии с Iron’s Spells остались в <a href="archive.html">архиве beta.35.1</a>. Для нового профиля используйте инструкции на этой странице.</p></details>
+      </section>
+      <section id="install"><p class="eyebrow">Minecraft Java Edition</p><h2>Установка</h2>
+        <p>Для Minecraft 1.21.1 с NeoForge 21.1.268 и Java 21 <strong>скачайте оба JAR-файла</strong>. Поместите их вместе с зависимостями в папку <code>mods</code> нового профиля.</p>
+        <div class="downloads" role="group" aria-label="Оба файла тестовой сборки">
+          <a href="downloads/frieren-1.5.0-beta.37.jar" download>
+            <svg aria-hidden="true"><use href="#sigil"/></svg>
+            <span><strong>Frieren</strong><small>Основной мод · 1.5.0-beta.37</small></span>
+            <span>Скачать <svg aria-hidden="true"><use href="#download"/></svg></span>
           </a>
-          <a class="btn btn--ghost btn--lg" href="#features">
-            Что умеет Фрирен
-            <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+          <a href="downloads/frieren_magic-1.0.1.jar" download>
+            <svg aria-hidden="true"><use href="#book"/></svg>
+            <span><strong>Гримуар Севера</strong><small>Магия · 1.0.1</small></span>
+            <span>Скачать <svg aria-hidden="true"><use href="#download"/></svg></span>
           </a>
         </div>
-        <ul class="hero__ticks" data-reveal style="--d:.25s">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Бесплатно</li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> JAR 677 КБ</li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Диалоги работают без сети</li>
-        </ul>
-      </div>
-
-      <div class="hero__art" data-reveal style="--d:.1s">
-        <div class="hero__glow" aria-hidden="true"></div>
-        <svg class="hero__ring" viewBox="0 0 600 600" aria-hidden="true"><use href="#deco-ring" width="600" height="600"/></svg>
-        <img class="hero__figure" src="models/Frieren.png" width="550" height="700" alt="Фрирен в дорожном наряде с посохом и кейсом" fetchpriority="high" decoding="async">
-        <div class="hero-chip hero-chip--a">
-          <span class="hero-chip__ico"><svg class="icon" aria-hidden="true"><use href="#i-blossom"/></svg></span>
-          <span>Вихрь лепестков<small>2,3 секунды</small></span>
-        </div>
-        <div class="hero-chip hero-chip--b">
-          <span class="hero-chip__ico"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
-          <span>Зольтраак<small>три уровня силы</small></span>
-        </div>
-        <div class="hero-chip hero-chip--c">
-          <span class="hero-chip__ico"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg></span>
-          <span>Кейс на 40 ячеек<small>Shift+ПКМ — забрать</small></span>
-        </div>
-      </div>
+        <details><summary>Зависимости и совместимость</summary><p>Скачайте библиотеки для NeoForge и Minecraft 1.21.1 по ссылкам ниже. Не добавляйте старый аддон с тем же идентификатором.</p>
+          <ul><li><a href="https://modrinth.com/mod/spell-engine/version/IYoY9AHA">Spell Engine 1.10.9</a></li><li><a href="https://modrinth.com/mod/spell-power/version/RFCD8Aio">Spell Power Attributes 1.6.0</a></li><li><a href="https://modrinth.com/mod/cloth-config/version/hKRoaPL6">Cloth Config 15.0.166</a></li><li><a href="https://modrinth.com/mod/playeranimator/version/HJZB6bmA">Player Animator 2.0.4+1.21.1</a></li><li><a href="https://modrinth.com/mod/curios/version/8lywiRts">Curios API 9.6.1 для Dragons</a></li></ul>
+        </details>
+        <details><summary>Как импортировать сборку в Prism Launcher?</summary><p>Если у вас уже есть ZIP Dragons + Grimoire, выберите «Добавить сборку» → «Импорт» и укажите этот архив. Создайте новый мир, а старый профиль оставьте для прежних сохранений.</p></details>
+        <a class="text releases" href="https://github.com/fauterLOV/frieren-neoforge/releases">Публичные версии на GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <small><a class="text" href="downloads/SHA256SUMS.txt">Проверить SHA-256</a> · <a class="text" href="downloads/THIRD_PARTY_NOTICES.md">Авторы и лицензии</a></small>
+      </section>
     </div>
-  </section>
-
-  <!-- Коротко о главном -->
-  <div class="wrap stats-wrap">
-    <div class="stats" data-reveal role="list" aria-label="Коротко о моде">
-      <div class="stat" role="listitem"><p class="stat__value">4</p><span class="stat__label">сезонных наряда: весна, лето, осень, зима</span></div>
-      <div class="stat" role="listitem"><p class="stat__value">3</p><span class="stat__label">уровня Зольтраака и защитного щита</span></div>
-      <div class="stat" role="listitem"><p class="stat__value">40</p><span class="stat__label">ячеек в дорожном кейсе Фрирен</span></div>
-      <div class="stat" role="listitem"><p class="stat__value">2,3<em> с</em></p><span class="stat__label">длится вихрь лепестков при переодевании</span></div>
-    </div>
-  </div>
-
-  <!-- Возможности -->
-  <section class="section features" id="features" aria-labelledby="features-title">
-    <div class="wrap">
-      <header class="sec-head" data-reveal>
-        <p class="sec-eyebrow"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg> Путешествие</p>
-        <h2 id="features-title">Спутница, которая помнит<br><em>ваше путешествие</em></h2>
-        <p class="sec-lead">Фрирен идёт рядом, запоминает приключения, прикрывает в бою и помогает подняться после тяжёлого ранения. А ещё с ней можно просто поговорить — о мире, сезоне и о том, почему она так одета.</p>
-      </header>
-
-      <div class="bento">
-        <article class="card card--wide card--companion" data-reveal>
-          <span class="card__icon" style="--tint:#fbe7ee;--tint-ink:#b25a7a"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg></span>
-          <h3>Живой собеседник</h3>
-          <p>Фрирен путешествует рядом, запоминает ваши приключения и отвечает на вопросы о мире, сезоне и своём наряде. Встроенные диалоги работают локально, а внешний ИИ подключается в <code>ai.json</code> и по умолчанию выключен.</p>
-          <div class="chat">
-            <span class="chat__bubble"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg> Фрирен, почему ты так одета?</span>
-            <span class="chat__typing"><span class="chat__dots" aria-hidden="true"><i></i><i></i><i></i></span> ответит с учётом сезона и наряда</span>
-          </div>
-        </article>
-
-        <article class="card card--third card--barrier" data-reveal style="--d:.08s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
-          <h3>Барьер из голубых сот</h3>
-          <p>Замечает врага заранее и ставит щит. Обычные атаки расходуют прочность барьера вместо здоровья — а под защитой Фрирен может летать и отвечать Зольтрааком.</p>
-          <a class="card__link" href="#magic">Как работает барьер <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-
-        <article class="card card--third card--flight" data-reveal style="--d:.16s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-feather"/></svg></span>
-          <h3>Полёт и Зольтраак</h3>
-          <p>«Ангельские крылья» поднимают в воздух, парение удерживает на месте, а Зольтраак стреляет с земли и с высоты. В воздухе — 8 маны в секунду.</p>
-          <a class="card__link" href="#magic">Заклинания посоха <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-
-        <article class="card card--fourth card--teleport" data-reveal>
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Телепорт посоха</h3>
-          <p>Нажмите <kbd>H</kbd>, чтобы спрятать посох, и <kbd>H</kbd> ещё раз — чтобы вернуть его в пустую руку. Имя, прочность, чары и выбранное заклинание сохраняются.</p>
-          <a class="card__link" href="#commands">Управление <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-
-        <article class="card card--fourth card--suitcase" data-reveal style="--d:.08s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg></span>
-          <h3>Кейс на 40 ячеек</h3>
-          <p>ПКМ в воздухе открывает инвентарь, ПКМ по поверхности ставит кейс с поднимающейся крышкой. Shift+ПКМ по поставленному кейсу забирает его обратно вместе с вещами, не ломая блок, а открытие и закрытие звучат как мешок из Minecraft.</p>
-          <a class="card__link" href="https://github.com/fauterLOV/frieren-neoforge/blob/main/DEPENDENCIES.md#%D1%87%D0%B5%D0%BC%D0%BE%D0%B4%D0%B0%D0%BD-%D1%84%D1%80%D0%B8%D1%80%D0%B5%D0%BD" target="_blank" rel="noopener">Рецепт и ресурспак <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
-        </article>
-
-        <article class="card card--fourth card--flower" data-reveal style="--d:.16s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-flower"/></svg></span>
-          <h3>Цветочное поле</h3>
-          <p><code>/frieren staff flowers</code> и ПКМ посохом по поляне — за две секунды вокруг расцветает круг радиусом шесть блоков. Цветы остаются в мире.</p>
-          <a class="card__link" href="#field">Посмотреть поляну <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-      </div>
-
-      <div class="walk-strip" data-reveal>
-        <span class="walk-strip__icon"><svg class="icon" aria-hidden="true"><use href="#i-wind"/></svg></span>
-        <div>
-          <h3>Ходьба и движение волос</h3>
-          <p>Пряди реагируют на шаги и повороты головы, а при остановке каждая ещё немного качается. <code>/frieren pose walk</code> показывает ходьбу на месте, <code>/frieren pose off</code> возвращает обычное поведение.</p>
+  </main>
+  <footer class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#sigil"/></svg>Frieren</a><small>Автор проекта — fauterLOV1 · Гримуар Севера — Y_U_S_M_A_N (Xelking)<br>Игровые рендеры показывают подготовку заклинаний.</small><div class="footer-links"><a class="text" href="archive.html">Архив сайта</a><a class="text" href="https://github.com/fauterLOV/frieren-neoforge">GitHub ↗</a></div></footer>
+  <dialog id="detail" aria-labelledby="spell-name">
+    <form method="dialog"><button class="circle" aria-label="Закрыть">×</button></form>
+    <p class="eyebrow" id="spell-code"></p>
+    <div class="spell-title"><img id="spell-icon" width="52" height="52" alt=""><h3 id="spell-name"></h3></div>
+    <p id="description"></p>
+    <div class="spell-body">
+      <figure id="spell-art" hidden>
+        <figcaption>
+          <span>Рендер подготовки</span>
+        </figcaption>
+        <div class="art-frame">
+          <a id="art-link" target="_blank" rel="noopener">
+            <img id="effect" alt="" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+          </a>
+          <span id="art-status" role="status"></span>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Сезоны -->
-  <section class="section seasons" id="seasons" aria-labelledby="seasons-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--split" data-reveal>
-        <div>
-          <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-blossom"/></svg> Сезонная одежда</p>
-          <h2 id="seasons-title">Четыре сезона —<br><em>четыре наряда</em></h2>
-        </div>
-        <p class="sec-lead">С Serene Seasons Фрирен сама выбирает одежду. Весной — оригинальный дорожный наряд, летом — белое платье, осенью и зимой — пальто с шарфом. Она дождётся спокойного момента на земле и переоденется за вихрем лепестков сакуры.</p>
-      </header>
-
-      <div class="season-panel" data-season-panel data-season="spring" style="--season-pos:0%" data-reveal>
-        <div class="season-stage">
-          <div class="season-stage__crop" data-season-crop role="img" aria-label="Фрирен в весеннем дорожном наряде"></div>
-          <span class="season-stage__badge">Верхний мир · Serene Seasons</span>
-        </div>
-        <div class="season-info">
-          <div class="season-tabs" role="tablist" aria-label="Время года">
-            <button class="season-tab" type="button" role="tab" id="season-tab-spring" aria-selected="true" aria-controls="season-body" data-season-btn="spring"><svg class="icon" aria-hidden="true"><use href="#i-blossom"/></svg> Весна</button>
-            <button class="season-tab" type="button" role="tab" id="season-tab-summer" aria-selected="false" aria-controls="season-body" tabindex="-1" data-season-btn="summer"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> Лето</button>
-            <button class="season-tab" type="button" role="tab" id="season-tab-autumn" aria-selected="false" aria-controls="season-body" tabindex="-1" data-season-btn="autumn"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg> Осень</button>
-            <button class="season-tab" type="button" role="tab" id="season-tab-winter" aria-selected="false" aria-controls="season-body" tabindex="-1" data-season-btn="winter"><svg class="icon" aria-hidden="true"><use href="#i-snow"/></svg> Зима</button>
-          </div>
-          <div class="season-body" id="season-body" role="tabpanel" aria-labelledby="season-tab-spring" data-season-body>
-            <p class="season-kicker" data-season-kicker>Весна · оригинальный образ</p>
-            <h3 class="season-title" data-season-title>Дорожный наряд</h3>
-            <p class="season-text" data-season-text>Тот самый образ, в котором Фрирен отправилась в путь: светлая туника с золотой отделкой и тёмные брюки. Весной она возвращается к нему автоматически.</p>
-            <span class="cmd-pill"><code data-season-cmd>/frieren outfit spring</code><button class="copy-btn" type="button" data-copy="/frieren outfit spring" aria-label="Скопировать команду"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
-            <p class="season-note">Также подойдут <code>original</code> и <code>travel</code>. Ручной выбор сохраняется до команды <code>/frieren outfit auto</code> и не меняет время года в мире.</p>
-          </div>
-          <p class="season-quote">«Фрирен, почему ты так одета?»<span>Сезон и фактический наряд учитываются и в локальных ответах, и в диалогах с подключённым ИИ.</span></p>
-        </div>
-      </div>
-
-      <div class="petals-card" data-reveal>
-        <figure class="petals-card__media">
-          <img src="gameplay/outfit-petals.png" width="1800" height="440" alt="Смена образа по кадрам: начало, вихрь, смена образа, плотный вихрь и угасание лепестков сакуры" loading="lazy" decoding="async" data-lightbox data-caption="Смена образа по кадрам: начало, вихрь, смена образа, плотный вихрь, угасание" tabindex="0" role="button" aria-haspopup="dialog">
-        </figure>
-        <div class="petals-card__body">
-          <div>
-            <p class="sec-eyebrow"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg> Смена наряда · 2,3 секунды</p>
-            <h3>Вихрь лепестков</h3>
-            <p>Плотное облако лепестков сакуры поднимается вокруг Фрирен, скрывает смену наряда и плавно рассеивается. Вихрь длится 2,3 секунды, а при переходе с осени на зиму повторного переодевания нет.</p>
-          </div>
-          <div class="petals-stats">
-            <div><strong>2,3 с</strong><span>длится переодевание</span></div>
-            <div><strong>46</strong><span>тиков вихря</span></div>
-            <div><strong>50</strong><span>лепестков за тик на пике</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Цветочное поле -->
-  <section class="section field" id="field" aria-labelledby="field-title">
-    <div class="wrap field__grid">
-      <figure class="field__media" data-reveal>
-        <img src="gameplay/flower-field.png" width="1120" height="700" alt="Фрирен в пальто и шарфе стоит посреди цветочного поля из ромашек, хаустоний, одуванчиков и тюльпанов" loading="lazy" decoding="async" data-lightbox data-caption="Цветочное поле: ромашки, хаустонии, одуванчики, розовые и оранжевые тюльпаны" tabindex="0" role="button" aria-haspopup="dialog">
-        <figcaption><svg class="icon" aria-hidden="true"><use href="#i-flower"/></svg> Палитра поляны вдохновлена второй серией аниме</figcaption>
       </figure>
-      <div class="field__copy" data-reveal style="--d:.08s">
-        <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-flower"/></svg> Цветочное поле</p>
-        <h2 id="field-title">Поляна, которая <em>расцветает</em> за два шага</h2>
-        <p>Возьмите в руку свиток <strong>«Цветочное поле»</strong> и нажмите ПКМ или выберите <code>/frieren staff flowers 1–3</code> и нажмите ПКМ посохом. У заклинания три уровня: I — круг радиусом 6 блоков, II — 18 блоков, III — 32 блока.</p>
-        <p>Волна расходится от игрока за 2, 5 и 7 секунд, обходит занятые места и ищет землю на высоте до двух блоков выше или ниже. Цветы остаются в мире: ромашки, хаустонии, одуванчики, розовые и оранжевые тюльпаны с текстурами Minecraft. Свиток I крафтится из бумаги, костной муки и пяти цветов, II и III — улучшение того же свитка.</p>
-        <div class="field__stats">
-          <div class="fact-tile"><strong>6–32<small>блока</small></strong><span>радиус по уровню свитка</span></div>
-          <div class="fact-tile"><strong>2–7<small>секунд</small></strong><span>волна расходится от игрока</span></div>
-          <div class="fact-tile"><strong>8–16<small>секунд</small></strong><span>перезарядка с начала каста</span></div>
-          <div class="fact-tile"><strong>25–90<small>маны</small></strong><span>в выживании с Iron’s Spells</span></div>
-        </div>
+      <div class="spell-options">
+        <dl id="stats"></dl><p id="price"></p>
+        <label for="destination">Ячейка посоха</label><select id="destination"></select>
+        <button class="button" id="equip">Назначить на посох</button>
       </div>
     </div>
-  </section>
-
-  <!-- Микхайт, Сорганель и Рейльзайден -->
-  <section class="section" id="new-spells" aria-labelledby="new-spells-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--center" data-reveal>
-        <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Новые заклинания</p>
-        <h2 id="new-spells-title">Новые заклинания <em>из аниме</em></h2>
-        <p class="sec-lead">Четыре заклинания из аниме, которые работают и как свиток в руке, и как слот посоха. Все лежат в разделе мода рядом со свитками Iron’s Spells.</p>
-      </header>
-      <div class="bento">
-        <article class="card card--wide" data-reveal>
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-chest"/></svg></span>
-          <h3>Микхайт — анализ сундуков</h3>
-          <p>ПКМ по сундуку или замаскированному мимику в пределах 5 блоков — над целью появляется метка «Сундук» с числом предметов или «Мимик!», а вердикт дублируется в чате. Точность 99%: одно показание из ста путает сундук и мимика. Сундук при чтении не опустошается: показанное совпадает с тем, что вы найдёте при открытии. Мана 15, перезарядка 3 секунды.</p>
-          <p>Спутница кастует Микхайт сама перед осмотром — и всё равно открывает мимика: «Мимик. Но ведь остаётся один процент...»</p>
-          <a class="card__link" href="#commands">Команда /frieren staff mikheit <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.08s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Сорганель — связывание взглядом</h3>
-          <p>ПКМ по существу, которое целиком помещается в кадр (до 12 блоков), — цель застывает и не может колдовать: касты Iron’s прерываются, свои заклинания посоха тоже отказывают. Вокруг неё кружат три бело-золотые ленты-петли, как в аниме. Хват держится до 6 секунд, пока цель в поле зрения; отвёл взгляд, стена или цель вышла из кадра — чары спадают. Мана 45, перезарядка 12 секунд, после спада цель 8 секунд сопротивляется.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff sorganeil <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.16s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Рейльзайден — разрез почти всего</h3>
-          <p>ПКМ — и вдоль линии взгляда на 6 блоков проходит тонкий бело-золотой разрез. Он рассекает броню, щиты и укрытия, задевает всех существ на линии (до 8 целей) и наносит 12 магического урона, а ещё реально ломает до 12 блоков с дропом. Погибший от разреза моб мгновенно делится на две падающие половины, из блоков вылетают фрагменты. Своя спутница и питомцы не задеваются, другие игроки — только при включённом PvP. Мана 40, перезарядка 8 секунд.</p>
-          <p>Визуал — линия-разрез, серп-след клинка и тёплые угольки на переделанных текстурах Iron’s, без ванильных партиклов.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff reelseiden <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.24s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Джудраджильм — разрушительная молния</h3>
-          <p>ПКМ — и вперёд по конусу ±40°/±30° на 10 блоков уходит веер фиолетово-белых ломаных молний. До 5 целей получают по 10 магического урона, а от поражённых целей дуги перескакивают на ближних (по 5 урона, до 2 на цель). Стены останавливают молнии; спутница и питомцы не задеваются. Мана 65, перезарядка 12 секунд.</p>
-          <p>Визуал — ломаные ленты на переделанном <code>electric_beams/beam_1.png</code> Iron’s с сиреневым ореолом, вспышкой попадания и двумя боковыми разрядами-«выплесками», как в аниме.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff judradjim <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.32s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Фольцанбель — адское пламя</h3>
-          <p>ПКМ — и вперёд по конусу взгляда вырывается поток адского пламени: все существа в конусе с прямой видимостью (до 10 целей) получают магический урон и загораются. Уровни I–V масштабируют дальность (9,0–13,8 блока), радиус конуса (5,2–11,6 блока), урон (12–20), горение (5–9 с) и ману (80–120). Стены поток не пробивает; спутница и питомцы не задеваются. Перезарядка 22 секунды.</p>
-          <p>Визуал — багровые клубы с тёмно-индиговой сердцевиной, языки пламени и бело-розовые диагональные росчерки на переработанных спрайтах Iron’s в родном разрешении (<code>flame.png</code>, <code>fireball/fire_4..7.png</code>); размер и ширина потока берутся из пакета, поэтому уровень V длиннее и шире уровня I.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff vollzanbel 1–5 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.40s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Детоксикация — мятно-зелёный свет Зайна</h3>
-          <p>ПКМ — и вокруг рук вспыхивает мягкий мятно-зелёный свет, который снимает только токсины: яд, иссушение, тошноту и голод (плюс эффекты из тега <code>frieren:detox</code>). Магические дебаффы и проклятия остаются — в этом отличие от Iron’s <code>cleanse</code>. Уровни I–III расширяют охват: себя (35 маны, КД 12 с) → себя и союзника, на которого смотришь, до 10 блоков (45 маны, КД 14 с) → всех союзников и спутницу в радиусе 6 блоков (55 маны, КД 16 с). Если токсинов нет, каст не тратит ману и перезарядку.</p>
-          <p>Визуал — мятная сфера с двумя вращающимися навстречу завитками у груди кастера, наземное кольцо до радиуса каста, на каждом исцелённом — мятная вспышка и поднимающиеся искры. Текстуры переделаны из ассетов Iron’s (<code>acid_orb/acid_orb.png</code> в родном разрешении, <code>ray/ribbon_glow.png</code>), ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff detox 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.48s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Определение болезни — диагностика существ</h3>
-          <p>ПКМ — и над существом в прицеле (до 12 блоков, прямая видимость) или над тобой, если в прицеле никого нет, зависает салатово-зелёный шар. Над целью появляется метка «Болен(а): &lt;болезни&gt;» или «Здоров(а)» со строкой «Здоровье X/Y», а в чат приходит полная сводка: здоровье, все болезни и полезные эффекты с уровнем (I–V) и оставшимся временем. Заклинание только читает — цель не лечится и не теряет эффекты. Мана 15, перезарядка 3 секунды.</p>
-          <p>Визуал — салатовый шар с мягким ореолом, шестью вращающимися завитками и «сканирующим» импульсом на переработанных ассетах Iron’s в родном разрешении (<code>acid_orb/swirl_0..10.png</code>, <code>ray/ribbon_glow.png</code>); ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff diagnosis <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.56s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Острая проволока — нить Драхта</h3>
-          <p>ПКМ — и из кисти кастера выстреливает тонкая сиренево-белая нить, которая следует за рукой, пока ты держишь посох или свиток. Нить хватает существо в прицеле (прямая видимость, без стен) и привязывает его на месте: жертва не может идти, прыгать и колдовать, а нить каждые 10 тиков стягивается и режет (2 магического урона, всего 12/16/20). Подвешивание не обязательно — посмотри вверх, и нить поднимет жертву на 1,0–1,4 блока, посмотри вниз — опустит обратно. Уровни I–III масштабируют дальность (10–14 блоков), удержание (3–5 с), подъём, урон, ману (35–55), перезарядку (12–16 с) и толщину нити.</p>
-          <p>Визуал повторяет кадр 8-й серии: нить идёт от живой руки кастера к точке над головой жертвы и падает вниз к шее, где обвивается двумя витками; при подъёме якорь поднимается вместе с жертвой. Текстуры переделаны из ассетов Iron’s (<code>ray/ribbon_glow.png</code> → <code>sharp_wire_thread.png</code> и <code>sharp_wire_glint.png</code>), ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff sharp_wire 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.64s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Определение яда — голубой свет над укусом</h3>
-          <p>ПКМ — и над существом в прицеле (до 12 блоков, прямая видимость) или над тобой, если в прицеле никого нет, вспыхивает бледно-голубой свет. Метка над целью называет яд («Яд: Яд II» или «Яда нет») и здоровье, а в чат приходит сводка: все токсины — те же эффекты, что снимает «Детоксикация» (яд, иссушение, тошнота, голод и тег <code>frieren:detox</code>), — с уровнем и оставшимся временем, прочие вредные эффекты отдельной строкой «Не яд», и подсказка «Снимается „Детоксикацией“». Цель не меняется. Мана 12, перезарядка 2 секунды.</p>
-          <p>Визуал — голубой ореол с бело-голубой сердцевиной на ближней к кастеру стороне груди, четыре поднимающиеся капли света и две расходящиеся ряби-кольца. Текстуры переделаны из ассетов Iron’s (<code>ray/ribbon_glow.png</code> → <code>identify_glow.png</code>, <code>identify_ring.png</code>, <code>identify_spark.png</code>), иконка — свиток <code>scroll.png</code> с голубой каплей; ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff identify_poison <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.72s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Три копья Богини — залп света Зайна</h3>
-          <p>ПКМ — и в поднятой руке вспыхивает золотой свет, а три длинных копья одно за другим слетают в существо под прицелом (прямая видимость, без стен). Копья вонзаются на 4-м, 7-м и 10-м тиках — по 4/6/8 магического урона каждое (12/18/24 всего), броня не спасает, и следующее копьё не глотает неуязвимость после удара. Уровни I–III масштабируют дальность (20–28 блоков), урон, ману (30–50), перезарядку (8–10 с) и толщину копий. Цель ушла дальше дальности + 6 блоков или погибла — залп сгорает; спутница и питомцы не задеты, игроки — только при PvP.</p>
-          <p>Визуал: золотой ореол в руке, копья летят от ладони веером к цели, каждое попадание — золотая звезда-вспышка на 8 тиков. Текстуры переделаны из ассетов Iron’s (<code>ray/ribbon_glow.png</code> → <code>three_spears_spear.png</code> и <code>three_spears_glow.png</code>, <code>lens_flare.png</code> → <code>three_spears_burst.png</code>), иконка — свиток <code>scroll.png</code> с тремя золотыми копьями; ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff three_spears 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.80s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Нефтир — ледяные стрелы Лавине</h3>
-          <p>ПКМ — и вокруг кастера в воздухе вспыхивает кольцо из шести плоских ледяных лезвий, которые одно за другим срываются в существо под прицелом (прямая видимость, без стен). Лезвия вонзаются на 10-м, 12-м, 14-м, 16-м, 18-м и 20-м тиках — по 2/3/4 магического урона каждое (12/18/24 всего), броня не спасает, и каждое попадание вешает замедление I на 3–5 секунды. Уровни I–III масштабируют дальность (16–20 блоков), урон, ману (35–55), перезарядку (10–12 с) и размер лезвий. Цель ушла дальше дальности + 6 блоков или погибла — оставшиеся лезвия гаснут; спутница и питомцы не задеты, игроки — только при PvP.</p>
-          <p>Визуал: шесть лезвий-ромбов с белым ребром и синей кромкой покачиваются в кольце вокруг кастера, летят к цели по дуге остриём вперёд, а на попадании вспыхивает ледяной осколок и разлетаются четыре обломка. Текстуры переделаны из ассетов Iron’s (<code>ice_spike.png</code> → <code>nephtyr_blade.png</code> и <code>nephtyr_glow.png</code>, <code>icicle_projectile.png</code> → <code>nephtyr_shatter.png</code>), иконка — свиток <code>scroll.png</code> с тремя голубыми стрелами; ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff nephtyr 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-        <article class="card card--wide" data-reveal style="--d:.88s">
-          <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></span>
-          <h3>Катастровия — светы правосудия Денкена</h3>
-          <p>ПКМ — и вокруг кастера вспыхивает кольцо золотых четырёхлучевых звёзд, которые одна за другой срываются в существо под прицелом (прямая видимость, без стен) световыми стрелами. Стрелы бьют на 8-м, 10-м, 12-м, 14-м и 16-м тиках (на старших уровнях ещё 18-м и 20-м) — по 4/5/6 магического урона (20/30/42 всего), а каждая взрывается в радиусе 2,2/2,5/2,8 блока и задевает соседей цели. Уровни I–III масштабируют дальность (18–22 блока), число стрел (5–7), ману (45–65), перезарядку (11–13 с) и размер визуала; спутница и питомцы не задеты, игроки — только при PvP.</p>
-          <p>Визуал: кольцо звёзд над кастером, стрелы летят к цели по дуге остриём вперёд, каждое попадание — четырёхлучевая вспышка, кольцо ударной волны и четыре искры, в финале — большая вспышка со вторым кольцом. Текстуры переделаны из ассетов Iron’s (<code>lens_flare.png</code>, <code>guiding_bolt/guiding_bolt.png</code>, <code>ray/ribbon_glow.png</code> → <code>catastravia_star/arrow/burst/glow/ring.png</code>), иконка — свиток <code>scroll.png</code> с золотой звездой; ванильных партиклов нет.</p>
-          <a class="card__link" href="#commands">Команда /frieren staff catastravia 1–3 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Гифки каста из аниме -->
-  <section class="section" id="cast-gifs" aria-labelledby="cast-gifs-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--center" data-reveal>
-        <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Кадры из аниме</p>
-        <h2 id="cast-gifs-title">Заклинания <em>в кадрах</em></h2>
-        <p class="sec-lead">Гифки каста из сериала: у каждой — название заклинания, номер и название эпизода, откуда взят кадр. Оформление гифок и вид галереи настраиваются в <code>docs/gifs.json</code>, добавлять и перекрашивать их удобно через <code>tools/gifs.py</code>.</p>
-      </header>
-      <div class="gif-gallery" data-gif-gallery data-limit="6" data-columns="3"></div>
-    </div>
-  </section>
-
-  <!-- Магия -->
-  <section class="section magic" id="magic" aria-labelledby="magic-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--center" data-reveal>
-        <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Гримуар</p>
-        <h2 id="magic-title">Полёт, Зольтраак <em>и барьер</em></h2>
-        <p class="sec-lead">Три заклинания посоха — три разных ритма боя. Выбирайте слот, и Фрирен сама подстроится под цель и обстановку. Для полёта, Зольтраака и барьера понадобятся Iron’s Spells ’n Spellbooks и Frieren Spells.</p>
-      </header>
-
-      <div class="spellbook" data-spellbook data-reveal>
-        <div class="spellbook__tabs" role="tablist" aria-label="Заклинания посоха">
-          <button class="spell-tab" type="button" role="tab" id="spell-tab-flight" aria-controls="spell-flight" aria-selected="true" data-spell-tab="flight"><svg class="icon" aria-hidden="true"><use href="#i-feather"/></svg> Полёт Фрирен</button>
-          <button class="spell-tab" type="button" role="tab" id="spell-tab-zoltraak" aria-controls="spell-zoltraak" aria-selected="false" tabindex="-1" data-spell-tab="zoltraak"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg> Зольтраак</button>
-          <button class="spell-tab" type="button" role="tab" id="spell-tab-shield" aria-controls="spell-shield" aria-selected="false" tabindex="-1" data-spell-tab="shield"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Защитная магия</button>
-        </div>
-
-        <!-- Полёт -->
-        <div class="spell-panel" role="tabpanel" id="spell-flight" aria-labelledby="spell-tab-flight" data-gallery>
-          <div class="spell-gallery">
-            <button class="spell-gallery__main" type="button" data-lightbox aria-label="Открыть снимок «Фрирен парит с посохом» крупнее">
-              <img src="gameplay/fly.png" width="720" height="450" alt="Фрирен парит с посохом в руке" data-gallery-main loading="lazy" decoding="async">
-              <span class="spell-gallery__zoom" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
-            </button>
-            <p class="spell-gallery__caption" data-gallery-caption>Фрирен парит с посохом в руке</p>
-            <div class="spell-gallery__thumbs" role="group" aria-label="Кадры полёта">
-              <button class="shot" type="button" aria-pressed="true" data-shot data-src="gameplay/fly.png" data-alt="Фрирен парит с посохом в руке" data-caption="Фрирен парит с посохом в руке"><img src="gameplay/fly.png" width="720" height="450" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/tp-hover.png" data-alt="Полёт от третьего лица: игрок с посохом в воздухе" data-caption="Полёт от третьего лица: игрок с посохом в воздухе"><img src="gameplay/tp-hover.png" width="608" height="380" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/fp-hover.png" data-alt="Двуручный хват посоха в полёте от первого лица" data-caption="Двуручный хват посоха в полёте от первого лица"><img src="gameplay/fp-hover.png" width="1040" height="650" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/fp-hover-cast.png" data-alt="Наведение посохом на цель в полёте" data-caption="Наведение посохом на цель в полёте"><img src="gameplay/fp-hover-cast.png" width="1120" height="700" alt="" loading="lazy" decoding="async"></button>
-            </div>
-          </div>
-          <div class="spell-info">
-            <h3>Полёт Фрирен</h3>
-            <p>Выберите «Полёт Фрирен» и нажмите ПКМ, чтобы оторваться от земли. Пробел набирает высоту, Shift снижает, а отпущенные клавиши движения оставляют Фрирен парить на месте.</p>
-            <p>Свиток полёта крафтится из бумаги, пера и осколка аметиста в любом порядке. Повторное чтение не тратит свиток.</p>
-            <ul class="spell-facts">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>8 маны в секунду</strong> в воздухе — стандартная конфигурация Iron’s Spells 3.16.4: 80 маны за 10 секунд «Ангельских крыльев»&nbsp;I.</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Оплата идёт по тикам, включая неподвижное парение. Без маны или посоха полёт прекращается — оставляйте запас для снижения.</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>0,4 с рука поднимает посох, 0,6 с занимает переход от стойки к полёту и обратно. Обе камеры используют одинаковые точки хвата.</span></li>
-            </ul>
-            <div class="spell-keys">
-              <span><kbd>ПКМ</kbd> взлететь или выключить полёт</span>
-              <span><kbd>Пробел</kbd> набрать высоту</span>
-              <span><kbd>Shift</kbd> снизиться</span>
-              <span><kbd>Отпустить клавиши</kbd> зависнуть</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Зольтраак -->
-        <div class="spell-panel" role="tabpanel" id="spell-zoltraak" aria-labelledby="spell-tab-zoltraak" data-gallery hidden>
-          <div class="spell-gallery">
-            <button class="spell-gallery__main" type="button" data-lightbox aria-label="Открыть снимок «Фрирен разворачивается боком и направляет кристалл» крупнее">
-              <img src="gameplay/cast.png" width="720" height="450" alt="Фрирен разворачивается боком и направляет кристалл посоха в цель" data-gallery-main loading="lazy" decoding="async">
-              <span class="spell-gallery__zoom" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
-            </button>
-            <p class="spell-gallery__caption" data-gallery-caption>Стойка с посохом: Фрирен разворачивается боком и направляет кристалл</p>
-            <div class="spell-gallery__thumbs" role="group" aria-label="Кадры Зольтраака" style="grid-template-columns:repeat(5,1fr)">
-              <button class="shot" type="button" aria-pressed="true" data-shot data-src="gameplay/cast.png" data-alt="Фрирен разворачивается боком и направляет кристалл посоха в цель" data-caption="Стойка с посохом: Фрирен разворачивается боком и направляет кристалл"><img src="gameplay/cast.png" width="720" height="450" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/cast-up.png" data-alt="Каст вверх: цель выше Фрирен" data-caption="Цель выше"><img src="gameplay/cast-up.png" width="720" height="450" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/cast-level.png" data-alt="Каст прямо: цель на уровне глаз" data-caption="Цель на уровне глаз"><img src="gameplay/cast-level.png" width="720" height="450" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/cast-down.png" data-alt="Каст вниз: цель ниже Фрирен" data-caption="Цель ниже"><img src="gameplay/cast-down.png" width="720" height="450" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/cast-air.png" data-alt="Зольтраак в полёте: наклон посоха следует за целью" data-caption="Зольтраак в полёте: наклон посоха следует за целью"><img src="gameplay/cast-air.png" width="720" height="450" alt="" loading="lazy" decoding="async"></button>
-            </div>
-          </div>
-          <div class="spell-info">
-            <h3>Зольтраак</h3>
-            <p>Выберите «Зольтраак» и удерживайте ПКМ, чтобы стрелять с земли или прямо из воздуха. Следующее заклинание выбирается сочетанием Shift + ПКМ с посохом.</p>
-            <p>С Frieren Spells 1.11.7 у Зольтраака и щита по три уровня. Перед каждым выстрелом Фрирен заново оценивает ситуацию: против одинокого зомби начинает со II уровня и переходит на I, когда у того остаётся мало здоровья; против босса, в окружении или при критическом здоровье сразу берёт максимум.</p>
-            <ul class="spell-facts">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Базовая сила: <strong>I — 12, II — 16, III — 20</strong> в стандартной конфигурации.</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Броня и дополнительные сердца цели влияют на выбор уровня; допустимые уровни берутся из настроек сервера.</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Фрирен усиливает заклинания, если противник угрожает игроку, с которым она путешествует.</span></li>
-            </ul>
-            <div class="spell-keys">
-              <span><kbd>ПКМ</kbd> выбрать «Зольтраак» и удерживать</span>
-              <span><kbd>Shift</kbd> + <kbd>ПКМ</kbd> следующее заклинание</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Защитная магия -->
-        <div class="spell-panel" role="tabpanel" id="spell-shield" aria-labelledby="spell-tab-shield" data-gallery hidden>
-          <div class="spell-gallery">
-            <button class="spell-gallery__main" type="button" data-lightbox aria-label="Открыть снимок «Барьер спутницы отражает атаки» крупнее">
-              <img src="gameplay/companion-defense.png" width="800" height="540" alt="Фрирен держит барьер из голубых сот, отражающий атаки" data-gallery-main loading="lazy" decoding="async">
-              <span class="spell-gallery__zoom" aria-hidden="true"><svg class="icon"><use href="#i-zoom"/></svg></span>
-            </button>
-            <p class="spell-gallery__caption" data-gallery-caption>Барьер спутницы: Фрирен ставит щит заранее и отражает атаки</p>
-            <div class="spell-gallery__thumbs" role="group" aria-label="Кадры защитной магии" style="grid-template-columns:repeat(3,1fr)">
-              <button class="shot" type="button" aria-pressed="true" data-shot data-src="gameplay/companion-defense.png" data-alt="Фрирен держит барьер из голубых сот, отражающий атаки" data-caption="Барьер спутницы: Фрирен ставит щит заранее и отражает атаки"><img src="gameplay/companion-defense.png" width="800" height="540" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/fp-defense.png" data-alt="Вид сквозь барьер из голубых сот от первого лица" data-caption="Барьер игрока: вид сквозь щит из голубых сот"><img src="gameplay/fp-defense.png" width="1120" height="700" alt="" loading="lazy" decoding="async"></button>
-              <button class="shot" type="button" aria-pressed="false" data-shot data-src="gameplay/fp-aim.png" data-alt="Посох наведён на цель от первого лица" data-caption="Посох наведён на цель от первого лица"><img src="gameplay/fp-aim.png" width="1120" height="700" alt="" loading="lazy" decoding="async"></button>
-            </div>
-          </div>
-          <div class="spell-info">
-            <h3>Защитная магия</h3>
-            <p>Игрок ставит барьер без отдельного свитка: <code>/frieren staff select 3</code>, затем ПКМ. Щит из голубых сот следует за взглядом, а при попадании мягко подсвечиваются грани рядом с точкой удара.</p>
-            <p>Спутница ставит барьер сама — заранее, когда враг приближается или целится, и мгновенно при неожиданной атаке. Обычные удары расходуют прочность щита вместо здоровья, а под защитой Фрирен может летать и отвечать Зольтрааком.</p>
-            <ul class="spell-facts">
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>I уровень в Frieren Spells 1.11.7: <strong>35 маны, до 4 секунд, перезарядка 10 секунд</strong>.</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Прочность нового щита: <strong>18 / 24 / 30</strong> для I / II / III уровня.</span></li>
-              <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Босс, противник с максимальным здоровьем от 100 HP или отдельный удар от 20 HP могут пробить защиту — дальше действуют правила направленного барьера аддона.</span></li>
-            </ul>
-            <div class="spell-keys">
-              <span><kbd>ПКМ</kbd> поставить барьер (слот 3)</span>
-              <span><kbd>Авто</kbd> спутница ставит щит сама</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="levels" data-reveal>
-        <div>
-          <h3>Уровни Зольтраака и щита</h3>
-          <table>
-            <thead>
-              <tr><th scope="col">Уровень</th><th scope="col">Сила Зольтраака</th><th scope="col">Прочность нового щита</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>I</td><td>12</td><td>18</td></tr>
-              <tr><td>II</td><td>16</td><td>24</td></tr>
-              <tr><td>III</td><td>20</td><td>30</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="levels__note"><strong>Значения для стандартной конфигурации Frieren Spells 1.11.7.</strong> Уже поставленный щит сохраняет остаток прочности до разрушения или окончания действия. Для щита важнее сила удара и число нападающих, а встроенные полёт и лечение спутницы уровней не имеют.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3D-модель -->
-  <section class="section model" id="model" aria-labelledby="model-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--center" data-reveal>
-        <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg> 3D-модель</p>
-        <h2 id="model-title">Рассмотрите Фрирен <em>вблизи</em></h2>
-        <p class="sec-lead">Цветная модель с текстурами собрана в один HTML-файл и работает без интернета. Вращайте её прямо здесь: перетаскивание поворачивает, кнопки «−» и «+» или щипок двумя пальцами меняют масштаб, двойной щелчок возвращает исходный вид. В полноэкранном просмотрщике масштаб меняется ещё и колесом — к точке под курсором.</p>
-      </header>
-
-      <div class="model__viewer" data-reveal>
-        <div class="viewer-frame">
-          <div class="viewer-frame__bar">
-            <span class="viewer-frame__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="viewer-frame__title">Frieren-3D · Фрирен с посохом и кейсом</span>
-            <a class="viewer-frame__open" href="models/viewer.html" target="_blank" rel="noopener">На весь экран <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
-          </div>
-          <iframe src="models/viewer.html" title="Интерактивная 3D-модель Фрирен с посохом и кейсом" loading="lazy" allow="fullscreen"></iframe>
-        </div>
-        <div class="model__actions">
-          <a class="btn btn--primary" href="models/Frieren-3D.html" target="_blank" rel="noopener">
-            <svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg>
-            Открыть 3D-просмотрщик
-          </a>
-          <a class="btn btn--outline" href="https://github.com/fauterLOV/frieren-neoforge/raw/refs/heads/main/docs/models/Frieren-3D.html" target="_blank" rel="noopener">
-            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Скачать одним файлом
-          </a>
-          <p class="fineprint">Кнопка «Посох» показывает посох отдельно. В просмотрщике: колесо — масштаб к курсору, Shift + перетаскивание или правая кнопка мыши — сдвиг, двойной щелчок — сброс. Все текстуры уже внутри HTML-файла.</p>
-        </div>
-      </div>
-
-      <div class="model__cards">
-        <article class="model-card" data-reveal>
-          <div class="model-card__stage">
-            <img src="models/Frieren.png" width="550" height="700" alt="Фрирен в дорожном наряде с посохом и кейсом — вид спереди" loading="lazy" decoding="async">
-            <img src="models/Back.png" width="550" height="700" alt="Дорожный образ Фрирен со спины" loading="lazy" decoding="async">
-          </div>
-          <h3>Фрирен с посохом и кейсом</h3>
-          <p>В основе — Alex v6 с объёмными прядями волос и эльфийскими ушами. Посох в правой руке, кейс в левой; в Blockbench 5 персонаж и посох редактируются раздельно.</p>
-          <div class="model-card__links">
-            <a href="models/Frieren-with-staff.stl" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> STL</a>
-            <a href="models/Frieren-with-staff.glb" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> GLB</a>
-            <a href="models/Frieren.bbmodel" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Blockbench</a>
-          </div>
-        </article>
-        <article class="model-card" data-reveal style="--d:.08s">
-          <div class="model-card__stage">
-            <img src="models/Staff.png" width="280" height="700" alt="Посох Фрирен с кристаллом" loading="lazy" decoding="async">
-          </div>
-          <h3>Посох с кристаллом</h3>
-          <p>Длина посоха соответствует игровому масштабу 0,85, толщина древка — 0,5. Навершие и кристалл сохраняют исходную ширину.</p>
-          <div class="model-card__links">
-            <a href="models/Staff.stl" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> STL</a>
-            <a href="models/Staff.glb" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> GLB</a>
-            <a href="models/Staff.bbmodel" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Blockbench</a>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Сундуки и мимики -->
-  <section class="section chests" id="chests" aria-labelledby="chests-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--split" data-reveal>
-        <div>
-          <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-chest"/></svg> Сундуки и мимики</p>
-          <h2 id="chests-title">Поручения, сундуки <em>и мимики</em></h2>
-        </div>
-        <p class="sec-lead">Фрирен можно поручить открыть сундук, а можно встретить сундук-мимика — отдельного моба из тёмных пещер Верхнего мира. Иногда она сама проявляет любопытство.</p>
-      </header>
-
-      <div class="chests__grid">
-        <article class="chest-card chest-card--light" data-reveal>
-          <span class="chest-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-chest"/></svg></span>
-          <h3>Сундук по поручению</h3>
-          <p>Встаньте рядом с блоком, наведите на него прицел и дайте Фрирен поручение. Пока она подходит, держите блок в прицеле и не меняйте предметы в руках. Команда «Фрирен, стой» отменяет поручение.</p>
-          <div class="cmd-inline">
-            <code>/frieren chest</code>
-            <button class="copy-btn" type="button" data-copy="/frieren chest" aria-label="Скопировать команду /frieren chest"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
-            <span>Фрирен, открой сундук</span>
-          </div>
-          <ul class="ticks">
-            <li>Фрирен подходит к обычному или двойному сундуку и открывает его для игрока. <strong>Вещи остаются на месте.</strong></li>
-            <li><strong>Без поручения</strong> она сама заглядывает в видимые одиночные сундуки с ещё не созданной добычей в радиусе 12 блоков: приоткрывает крышку один раз, ничего не забирает и не открывает меню игрока.</li>
-            <li>Обычные домашние сундуки её не интересуют.</li>
-          </ul>
-        </article>
-
-        <article class="chest-card chest-card--cave" data-reveal style="--d:.08s">
-          <div class="mimic-art" aria-hidden="true">
-            <svg viewBox="0 0 220 190">
-              <ellipse cx="110" cy="174" rx="78" ry="10" fill="rgba(0,0,0,.35)"/>
-              <path d="M36 86 Q38 22 110 20 Q182 22 184 86 Z" fill="#7c4a2b" stroke="#3a2112" stroke-width="5" stroke-linejoin="round"/>
-              <path d="M52 84 Q56 38 110 36 Q164 38 168 84 Z" fill="#24102b"/>
-              <g fill="#fff3da">
-                <path d="M62 84 L72 66 L82 84 Z"/>
-                <path d="M86 86 L99 62 L112 86 Z"/>
-                <path d="M116 86 L129 62 L142 86 Z"/>
-                <path d="M146 84 L156 66 L166 84 Z"/>
-              </g>
-              <ellipse cx="86" cy="58" rx="12" ry="8" fill="#ffd75e"/>
-              <ellipse cx="134" cy="58" rx="12" ry="8" fill="#ffd75e"/>
-              <ellipse cx="86" cy="59" rx="3.5" ry="7" fill="#24102b"/>
-              <ellipse cx="134" cy="59" rx="3.5" ry="7" fill="#24102b"/>
-              <path d="M34 84 Q34 78 42 78 L178 78 Q186 78 186 84 L186 92 L34 92 Z" fill="#c99a4a" stroke="#3a2112" stroke-width="4" stroke-linejoin="round"/>
-              <rect x="32" y="90" width="156" height="76" rx="10" fill="#8a5530" stroke="#3a2112" stroke-width="5"/>
-              <rect x="34" y="102" width="152" height="12" fill="#c99a4a"/>
-              <path d="M34 142 H186" stroke="#c99a4a" stroke-width="8" opacity=".8"/>
-              <rect x="96" y="110" width="28" height="30" rx="5" fill="#f0d59b" stroke="#3a2112" stroke-width="4"/>
-              <circle cx="110" cy="124" r="4" fill="#3a2112"/>
-              <path d="M104 140 v6 M116 140 v6" stroke="#3a2112" stroke-width="4" stroke-linecap="round"/>
-              <path d="M70 164 Q88 184 108 174 Q118 168 116 156 Q100 164 70 164 Z" fill="#f08aa8" stroke="#a84362" stroke-width="4" stroke-linejoin="round"/>
-              <path d="M196 34 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#f0d59b"/>
-              <path d="M18 46 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#f6bdd1"/>
-            </svg>
-          </div>
-          <span class="tag tag--gold">Новый моб · <code>frieren:coffer_mimic</code></span>
-          <h3>Сундук-мимик</h3>
-          <p>Отдельный моб из тёмных пещер Верхнего мира ниже Y=40. Во вкладке «Фрирен» в творческом режиме выберите значок сундука и нажмите ПКМ по полу, чтобы поставить мимика в своей постройке.</p>
-          <div class="cmd-inline cmd-inline--dark">
-            <code>/summon frieren:coffer_mimic ~ ~ ~2</code>
-            <button class="copy-btn" type="button" data-copy="/summon frieren:coffer_mimic ~ ~ ~2" aria-label="Скопировать команду вызова мимика"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
-          </div>
-          <ul class="ticks ticks--light">
-            <li><strong>8 HP (4 сердца).</strong> Толчки и удары не сдвигают мимика с места.</li>
-            <li><strong>Попадётся Фрирен</strong> — нажмите ПКМ по занятому мимику, чтобы освободить её. Она запомнит его даже после перезахода в мир, но другой мимик всё ещё может её обмануть.</li>
-            <li><strong>Откроете сами</strong> — мимик схватит вас и наложит «Слепоту». Нажмите Shift, попросите другого игрока нажать ПКМ по мимику или подождите 10 секунд.</li>
-            <li><strong>30 секунд</strong> нужно мимику после освобождения, чтобы снова кого-нибудь поймать. Естественное появление и интерес Фрирен включает <code>fallForMimics</code> в <code>frieren-common.toml</code>.</li>
-          </ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Команды и управление -->
-  <section class="section commands" id="commands" aria-labelledby="commands-title">
-    <div class="wrap">
-      <header class="sec-head sec-head--split" data-reveal>
-        <div>
-          <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Шпаргалка</p>
-          <h2 id="commands-title">Команды <em>и управление</em></h2>
-        </div>
-        <p class="sec-lead">Всё, что нужно для быстрой проверки в мире с командами. Нажмите на любую команду, чтобы скопировать её.</p>
-      </header>
-
-      <div class="commands__grid">
-        <div class="cmdbook" data-cmdbook data-reveal>
-          <div class="cmdbook__tabs" role="tablist" aria-label="Разделы команд">
-            <button class="cmdbook__tab" type="button" role="tab" id="cmd-tab-outfit" aria-controls="cmd-outfit" aria-selected="true" data-cmd-tab="outfit">Наряды</button>
-            <button class="cmdbook__tab" type="button" role="tab" id="cmd-tab-staff" aria-controls="cmd-staff" aria-selected="false" tabindex="-1" data-cmd-tab="staff">Посох</button>
-            <button class="cmdbook__tab" type="button" role="tab" id="cmd-tab-companion" aria-controls="cmd-companion" aria-selected="false" tabindex="-1" data-cmd-tab="companion">Спутница</button>
-            <button class="cmdbook__tab" type="button" role="tab" id="cmd-tab-ai" aria-controls="cmd-ai" aria-selected="false" tabindex="-1" data-cmd-tab="ai">ИИ и предметы</button>
-          </div>
-
-          <div class="cmdbook__panel" role="tabpanel" id="cmd-outfit" aria-labelledby="cmd-tab-outfit">
-            <ul class="cmd-list">
-              <li><button class="cmd" type="button" data-copy="/frieren outfit" aria-label="Скопировать /frieren outfit"><code>/frieren outfit</code><span>Текущий наряд, режим и список команд</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren outfit spring" aria-label="Скопировать /frieren outfit spring"><code>/frieren outfit spring</code><span>Оригинальный образ — также подойдут <code>original</code> и <code>travel</code></span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren outfit summer" aria-label="Скопировать /frieren outfit summer"><code>/frieren outfit summer</code><span>Белое платье</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren outfit autumn" aria-label="Скопировать /frieren outfit autumn"><code>/frieren outfit autumn</code><span>Пальто и шарф</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren outfit winter" aria-label="Скопировать /frieren outfit winter"><code>/frieren outfit winter</code><span>Пальто и шарф</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren outfit custom" aria-label="Скопировать /frieren outfit custom"><code>/frieren outfit custom</code><span>Настроенный скин</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren outfit auto" aria-label="Скопировать /frieren outfit auto"><code>/frieren outfit auto</code><span>Вернуть выбор по сезону в Верхнем мире</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-            </ul>
-          </div>
-
-          <div class="cmdbook__panel" role="tabpanel" id="cmd-staff" aria-labelledby="cmd-tab-staff" hidden>
-            <ul class="cmd-list">
-              <li><button class="cmd" type="button" data-copy="/frieren staff flowers" aria-label="Скопировать /frieren staff flowers"><code>/frieren staff flowers</code><span>Цветочное поле: выбрать и нажать ПКМ посохом по поляне</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff mikheit" aria-label="Скопировать /frieren staff mikheit"><code>/frieren staff mikheit</code><span>Микхайт: анализ сундука или мимика в пределах 5 блоков</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff sorganeil" aria-label="Скопировать /frieren staff sorganeil"><code>/frieren staff sorganeil</code><span>Сорганель: сковать цель, пока она целиком в поле зрения</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff reelseiden" aria-label="Скопировать /frieren staff reelseiden"><code>/frieren staff reelseiden</code><span>Рейльзайден: разрез по линии взгляда на 6 блоков</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff judradjim" aria-label="Скопировать /frieren staff judradjim"><code>/frieren staff judradjim</code><span>Джудраджильм: веер молний по конусу взгляда</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff vollzanbel 5" aria-label="Скопировать /frieren staff vollzanbel 5"><code>/frieren staff vollzanbel 5</code><span>Фольцанбель: поток адского пламени по конусу взгляда (уровень 1–5)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff detox 3" aria-label="Скопировать /frieren staff detox 3"><code>/frieren staff detox 3</code><span>Детоксикация: снятие яда, иссушения, тошноты и голода (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff diagnosis" aria-label="Скопировать /frieren staff diagnosis"><code>/frieren staff diagnosis</code><span>Определение болезни: диагностика существа в прицеле или себя</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff sharp_wire 3" aria-label="Скопировать /frieren staff sharp_wire 3"><code>/frieren staff sharp_wire 3</code><span>Острая проволока: связать существо в прицеле нитью из руки; взгляд вверх — поднять (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff identify_poison" aria-label="Скопировать /frieren staff identify_poison"><code>/frieren staff identify_poison</code><span>Определение яда: назвать токсины существа в прицеле или себя</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff three_spears 3" aria-label="Скопировать /frieren staff three_spears 3"><code>/frieren staff three_spears 3</code><span>Три копья Богини: залп из трёх копий света по цели в прицеле (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff nephtyr 3" aria-label="Скопировать /frieren staff nephtyr 3"><code>/frieren staff nephtyr 3</code><span>Нефтир: рой ледяных стрел по цели в прицеле с охлаждением (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff catastravia 3" aria-label="Скопировать /frieren staff catastravia 3"><code>/frieren staff catastravia 3</code><span>Катастровия: световые стрелы со взрывами по цели в прицеле (уровень 1–3)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren mana" aria-label="Скопировать /frieren mana"><code>/frieren mana</code><span>Показать свою ману; set/add/max/fill — задать, изменить, поднять предел, восполнить</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren learn all" aria-label="Скопировать /frieren learn all"><code>/frieren learn all</code><span>Изучить все свои заклинания по свиткам (чтобы колдовать через посох)</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff" aria-label="Скопировать /frieren staff"><code>/frieren staff</code><span>Список заклинаний и текущий выбор</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff select 1" aria-label="Скопировать /frieren staff select 1"><code>/frieren staff select 1</code><span>Слот 1 — Зольтраак</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff select 2" aria-label="Скопировать /frieren staff select 2"><code>/frieren staff select 2</code><span>Слот 2 — Полёт Фрирен</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff select 3" aria-label="Скопировать /frieren staff select 3"><code>/frieren staff select 3</code><span>Слот 3 — Защитная магия</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren staff reload" aria-label="Скопировать /frieren staff reload"><code>/frieren staff reload</code><span>Прочитать список заклинаний заново</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-            </ul>
-          </div>
-
-          <div class="cmdbook__panel" role="tabpanel" id="cmd-companion" aria-labelledby="cmd-tab-companion" hidden>
-            <ul class="cmd-list">
-              <li><button class="cmd" type="button" data-copy="/frieren chest" aria-label="Скопировать /frieren chest"><code>/frieren chest</code><span>Поручение открыть сундук, на который наведён прицел</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren count" aria-label="Скопировать /frieren count"><code>/frieren count</code><span>Проверить число спутниц</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren topics" aria-label="Скопировать /frieren topics"><code>/frieren topics</code><span>Доступные темы диалога</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren talk " aria-label="Скопировать /frieren talk"><code>/frieren talk &lt;тема&gt;</code><span>Начать разговор на выбранную тему</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren pose walk" aria-label="Скопировать /frieren pose walk"><code>/frieren pose walk</code><span>Показать ходьбу на месте</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren pose cast" aria-label="Скопировать /frieren pose cast"><code>/frieren pose cast</code><span>Показать стойку с посохом</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren pose off" aria-label="Скопировать /frieren pose off"><code>/frieren pose off</code><span>Вернуть обычное поведение</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren reload" aria-label="Скопировать /frieren reload"><code>/frieren reload</code><span>Перечитать настройки и реплики</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-            </ul>
-          </div>
-
-          <div class="cmdbook__panel" role="tabpanel" id="cmd-ai" aria-labelledby="cmd-tab-ai" hidden>
-            <ul class="cmd-list">
-              <li><button class="cmd" type="button" data-copy="/frieren ai" aria-label="Скопировать /frieren ai"><code>/frieren ai</code><span>Проверить режим диалогов</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren ai local 2026-12-17" aria-label="Скопировать /frieren ai local"><code>/frieren ai local 2026-12-17</code><span>Локальные реплики без сети до указанной даты</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/frieren ai resume" aria-label="Скопировать /frieren ai resume"><code>/frieren ai resume</code><span>Досрочно завершить паузу</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/give @s frieren:flight_scroll" aria-label="Скопировать /give @s frieren:flight_scroll"><code>/give @s frieren:flight_scroll</code><span>Свиток полёта</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/give @s frieren:staff" aria-label="Скопировать /give @s frieren:staff"><code>/give @s frieren:staff</code><span>Посох</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/give @s frieren:suitcase" aria-label="Скопировать /give @s frieren:suitcase"><code>/give @s frieren:suitcase</code><span>Дорожный кейс на 40 ячеек</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-              <li><button class="cmd" type="button" data-copy="/summon frieren:coffer_mimic ~ ~ ~2" aria-label="Скопировать /summon frieren:coffer_mimic"><code>/summon frieren:coffer_mimic ~ ~ ~2</code><span>Поставить сундука-мимика в двух блоках перед собой</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="commands__side">
-          <div class="control-card" data-reveal style="--d:.08s">
-            <h3>Управление посохом</h3>
-            <p>Клавиши по умолчанию. Выбор заклинания сохраняется для каждого игрока отдельно.</p>
-            <ul class="keylist">
-              <li><span class="keys"><kbd>H</kbd></span><span>Скрыть посох или вернуть его в пустую основную руку</span></li>
-              <li><span class="keys"><kbd>Shift</kbd><kbd>ПКМ</kbd></span><span>Следующее заклинание с посохом</span></li>
-              <li><span class="keys"><kbd>ПКМ</kbd></span><span>Выбрать «Полёт Фрирен» и подняться в воздух или выключить полёт</span></li>
-              <li><span class="keys"><kbd>Пробел</kbd><kbd>Shift</kbd></span><span>Набрать высоту или снизиться</span></li>
-              <li><span class="keys"><kbd>Отпустить</kbd></span><span>Отпущенные клавиши движения — зависнуть на месте</span></li>
-              <li><span class="keys"><kbd>ПКМ</kbd></span><span>Выбрать «Зольтраак» и удерживать — стрельба с земли или из воздуха</span></li>
-              <li><span class="keys"><kbd>ПКМ</kbd></span><span>Выбрать «Защитную магию» и поставить барьер</span></li>
-              <li><span class="keys"><kbd>Отпустить</kbd></span><span>Отпустить ПКМ — через 1,5 секунды руки плавно опустятся</span></li>
-            </ul>
-            <p class="control-note"><strong>Клавиша телепорта меняется</strong> в «Настройки → Управление → Назначение клавиш → Телепорт посоха» (Staff Teleport). Перед телепортом отпустите ПКМ и отключите полёт посоха после посадки.</p>
-          </div>
-
-          <div class="scrolls-card" data-reveal>
-            <h3>Вкладка «Фрирен» и свиток полёта</h3>
-            <img src="gameplay/scrolls.png" width="414" height="111" alt="Вкладка «Фрирен» в творческом режиме: посох, свиток полёта и свитки установленного аддона" loading="lazy" decoding="async">
-            <p>Свиток полёта и свитки установленного аддона идут сразу за посохом в творческом режиме. Свиток, мана и дополнительные моды для телепорта посоха не нужны.</p>
-            <div class="recipe"><i>Бумага</i> + <i>Перо</i> + <i>Осколок аметиста</i> <b>→</b> <i>Свиток полёта</i></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Установка -->
-  <section class="section install" id="install" aria-labelledby="install-title">
-    <div class="wrap">
-      <div class="download-card" id="download" data-reveal>
-        <div class="download-card__deco" aria-hidden="true">
-          <svg viewBox="0 0 600 600"><use href="#deco-ring" width="600" height="600"/></svg>
-        </div>
-        <div class="download-card__main">
-          <p class="sec-eyebrow"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg> Актуальный релиз</p>
-          <h2 id="install-title">Скачать <em>1.5.0-beta.35.1</em></h2>
-          <p>Предварительный релиз: свой Зольтраак в стиле Frieren Spells — веер рунных кругов (круг 2048×2048, как у аддона), гнущиеся лучи с ядром и ореолом, три способа каста и чёрная версия Кваля. Один JAR подходит и клиенту, и серверу.</p>
-          <ul class="release-new" aria-label="Что нового в 1.5.0-beta.35.1">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Свой Зольтраак</strong> — свитки «Зольтраак» и «Чёрный Зольтраак», слоты посоха <code>/frieren staff zoltraak|black_zoltraak [1–3]</code>, способы каста <code>/frieren zoltraak single|rapid|great</code>: одиночный луч (8–12 урона), веер 3–5 кругов (12–30), великий Зольтраак (16–28, огромный круг и широкий луч).</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Стиль аддона:</strong> залитый рунный круг <code>2048×2048</code> (рунное кольцо с глифами, шестилепестковая роза, медальон), ореол 256×256, лучи по кривой Безье с переменной шириной и масштабом, линзовые блики и вспышки-звёзды.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Проверки только заклинаний</strong> — сервер <code>SPELLS_SERVER_PASS</code> (889 проверок) с <code>OWN_ZOLTRAAK_PASS</code>; клиент <code>ZOLTRAAK_STAFF_PASS</code> (<code>great=true … whiteCircles=45 whiteBeams=42 darkBeamsN=3</code>), <code>SPELLS_CLIENT_PASS</code> (29 кадров), кадры <code>zoltraak-circles.png</code>, <code>zoltraak-fire.png</code>, <code>zoltraak-impact.png</code>, <code>zoltraak-black.png</code>, <code>zoltraak-great.png</code>.</span></li>
-          </ul>
-          <div class="download-card__chips">
-            <span>Minecraft Java 1.21.1</span>
-            <span>NeoForge 21.1.268</span>
-            <span>Java 21</span>
-            <span>JAR · 2,1 МБ</span>
-          </div>
-          <p class="download-card__authors">Авторы мода: <strong>FauterLOV1</strong> и <strong>Y_U_S_M_A_N</strong></p>
-          <div class="download-card__actions">
-            <a class="btn btn--gold btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases/download/v1.5.0-beta.35.1/frieren-1.5.0-beta.35.1.jar">
-              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-              Скачать frieren-1.5.0-beta.35.1.jar
-            </a>
-            <a class="btn btn--ghost-light btn--lg" href="https://github.com/fauterLOV/frieren-neoforge/releases">
-              Все релизы
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-            </a>
-          </div>
-          <p class="fineprint">SHA-256 <code>3e0c46237945773effc6f3be36abc2d1855d93e17d7131f264e15fd005e88df9</code><br><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.35.1" target="_blank" rel="noopener">Страница релиза на GitHub</a> · для полёта, Зольтраака и барьера нужны зависимости из списка ниже.</p>
-        </div>
-      </div>
-
-      <div class="install__grid">
-        <ol class="steps" aria-label="Как установить мод">
-          <li data-reveal>
-            <span class="steps__n" aria-hidden="true">01</span>
-            <div>
-              <h3>Подготовьте профиль</h3>
-              <p>Создайте профиль <strong>Minecraft 1.21.1 + NeoForge 21.1.268</strong> с Java 21. Для сборки из исходников понадобится JDK 21 и Gradle Wrapper из репозитория.</p>
-            </div>
-          </li>
-          <li data-reveal style="--d:.06s">
-            <span class="steps__n" aria-hidden="true">02</span>
-            <div>
-              <h3>Положите JAR в mods</h3>
-              <p>Перед обновлением сделайте резервную копию мира и папки <code>config</code>. Скачайте <code>frieren-1.5.0-beta.26.jar</code> из релиза выше или выберите стабильную версию. В папке <code>mods</code> этого профиля должен остаться только один JAR нашего мода — предыдущую версию перенесите за пределы <code>mods</code>, сохранив копию.</p>
-            </div>
-          </li>
-          <li data-reveal style="--d:.12s">
-            <span class="steps__n" aria-hidden="true">03</span>
-            <div>
-              <h3>Добавьте зависимости</h3>
-              <p>Для полёта игрока установите <strong>Iron’s Spells ’n Spellbooks</strong> и его библиотеки. Для Зольтраака и защитной магии добавьте <strong>Frieren Spells</strong>. Сезонная одежда включается вместе с Serene Seasons и GlitchCore.</p>
-            </div>
-          </li>
-          <li data-reveal style="--d:.18s">
-            <span class="steps__n" aria-hidden="true">04</span>
-            <div>
-              <h3>Запустите игру</h3>
-              <p>По умолчанию спутница появляется при первом входе. Если её нет, используйте гримуар <code>frieren:grimoire</code>, а проверить число спутниц можно командой <code>/frieren count</code>.</p>
-            </div>
-          </li>
-        </ol>
-
-        <aside class="deps" aria-label="Зависимости" data-reveal style="--d:.08s">
-          <h3>Зависимости</h3>
-          <p class="deps__intro">Выбирайте файлы для Minecraft 1.21.1 / NeoForge. Библиотеки из списка устанавливаются отдельно, а на сервере и клиентах версии должны совпадать.</p>
-
-          <div class="deps__group">
-            <h4><span class="tag tag--sage">База</span><span class="deps__hint">обязательно</span></h4>
-            <ul class="dep-list">
-              <li><div><strong>Minecraft Java Edition</strong><span>1.21.1</span></div><span class="dep-chip">игра</span></li>
-              <li><div><strong>Java</strong><span>21</span></div><span class="dep-chip">JDK</span></li>
-              <li><div><strong>NeoForge</strong><span>21.1.268 · рекомендуется</span></div><a href="https://neoforged.net/" target="_blank" rel="noopener">neoforged.net <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-            </ul>
-          </div>
-
-          <div class="deps__group">
-            <h4><span class="tag tag--rose">Сезонная одежда</span><span class="deps__hint">опционально</span></h4>
-            <ul class="dep-list">
-              <li><div><strong>Serene Seasons</strong><span>10.1.0.9</span></div><a href="https://modrinth.com/mod/serene-seasons/version/pHEgQQUE" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-              <li><div><strong>GlitchCore</strong><span>2.1.0.2</span></div><a href="https://modrinth.com/mod/glitchcore/version/S2TfWrZR" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-            </ul>
-          </div>
-
-          <div class="deps__group">
-            <h4><span class="tag tag--sky">Магия</span><span class="deps__hint">для полёта, Зольтраака и барьера</span></h4>
-            <ul class="dep-list">
-              <li><div><strong>Iron’s Spells ’n Spellbooks</strong><span>3.16.4 · мана и магия посоха</span></div><a href="https://modrinth.com/mod/irons-spells-n-spellbooks/version/Gzh2DpBL" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-              <li><div><strong>Frieren Spells — Iron’s Spells Addon</strong><span>1.11.7 · frierenvoid-1.21.1-neoforge-1.11.7.jar</span></div><span class="dep-chip">аддон</span></li>
-              <li><div><strong>Curios API</strong><span>9.6.1 · требуется Iron’s Spells</span></div><a href="https://modrinth.com/mod/curios/version/8lywiRts" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-              <li><div><strong>GeckoLib</strong><span>4.9.6 · требуется Iron’s Spells и Iron’s Lib</span></div><a href="https://modrinth.com/mod/geckolib/version/k7D9pAsm" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-              <li><div><strong>Iron’s Lib</strong><span>2.4.0 · irons_lib-1.21.1-2.4.0.jar</span></div><a href="https://modrinth.com/mod/irons-lib/version/26w23ufT" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-              <li><div><strong>Player Animator</strong><span>2.0.4+1.21.1 · требуется Iron’s Spells и клиенту Frieren Spells</span></div><a href="https://modrinth.com/mod/playeranimator/version/HJZB6bmA" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-            </ul>
-          </div>
-
-          <div class="deps__group">
-            <h4><span class="tag tag--rose">Чемодан</span><span class="deps__hint">опционально</span></h4>
-            <ul class="dep-list">
-              <li><div><strong>Bundles To Briefcases 0.5</strong><span>Schmonda · CC BY 4.0 · геометрия кейса</span></div><a href="https://modrinth.com/resourcepack/bundles-to-briefcases/version/NAghVezN" target="_blank" rel="noopener">Modrinth <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-            </ul>
-            <p class="deps__foot" style="margin-top:10px;padding-top:0;border-top:0">Оригинальный ZIP положите в <code>config/frieren/packs/Briefcase_Bundle_backport.zip</code> на клиенте. Без архива используется запасная модель.</p>
-          </div>
-
-          <p class="deps__foot">Телепорт посоха, цветочное поле и ручной выбор наряда доступны в базовой установке. <a href="https://github.com/fauterLOV/frieren-neoforge/blob/main/DEPENDENCIES.md" target="_blank" rel="noopener">Полный список зависимостей и рецептов</a></p>
-        </aside>
-      </div>
-
-      <div class="faq" id="faq">
-        <header class="sec-head sec-head--center" data-reveal>
-          <p class="sec-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg> Перед началом пути</p>
-          <h2 id="faq-title">Частые <em>вопросы</em></h2>
-        </header>
-
-        <details class="faq__item" data-reveal>
-          <summary>Это отдельный мод или целая сборка?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>Кнопка «Скачать» выше загружает только мод Фрирен. Города, новые биомы, подземелья и квестовые главы входят в отдельную экспериментальную фэнтези-сборку для NeoForge 1.21.1.</p>
-            <p><a href="https://github.com/fauterLOV/frieren-neoforge/tree/main/pack" target="_blank" rel="noopener">Состав сборки и установщик</a>. Для неё лучше создать отдельный профиль Prism и новый мир: генерация уже исследованных чанков не изменится. Установщик не создаёт профиль и требует базовые моды, отмеченные в манифесте.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Можно играть с шейдерами и Where Winds Blow?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>В фэнтези-сборке есть Iris и Distant Horizons, но шейдеры по умолчанию выключены. Where Winds Blow предупреждает об ограниченной совместимости с Iris: часть эффектов ветра с шейдерами может не работать.</p>
-            <p>Начните без шейдеров, затем проверяйте один шейдерпак за раз. Для самого мода Фрирен Iris и Distant Horizons не обязательны; прирост FPS и совместимость конкретного шейдера не гарантируются.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Фрирен не появилась в мире — что делать?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>По умолчанию спутница появляется при первом входе в мир. Если её нет, используйте гримуар <code>frieren:grimoire</code>, а проверить число спутниц можно командой <code>/frieren count</code>.</p>
-            <p>Для совместной игры поставьте одинаковые версии мода и зависимостей на сервер и клиенты.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Нужен ли интернет или внешний ИИ для диалогов?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>Нет. Встроенные диалоги работают локально, а внешний ИИ настраивается в <code>ai.json</code> и по умолчанию выключен. Если используете внешний сервис, он получает данные беседы — храните ключи только в локальном конфиге.</p>
-            <p>Когда внешний ИИ недоступен, владелец одиночного мира или оператор сервера может включить локальные реплики командой <code>/frieren ai local 2026-12-17</code> — до указанной даты. Проверить режим помогает <code>/frieren ai</code>, а досрочно завершить паузу — <code>/frieren ai resume</code>.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Почему наряд не меняется сам?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>Автоматический выбор по сезону действует в Верхнем мире и включается вместе с Serene Seasons 10.1.0.9 и GlitchCore 2.1.0.2. Ручной выбор сохраняется до команды <code>/frieren outfit auto</code> и не меняет время года в мире.</p>
-            <p>Фрирен дожидается спокойного момента на земле и переодевается за плотным вихрем лепестков. При переходе с осени на зиму повторного переодевания нет.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Как вернуть посох, если он исчез?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>Выберите пустую ячейку на панели и нажмите <kbd>H</kbd> ещё раз. Посох хранится у персонажа даже после выхода из мира: имя, прочность, чары и выбранное заклинание сохраняются. Если рука занята, игра напомнит, что её нужно освободить.</p>
-            <p>Смена предмета во время исчезновения прерывает телепорт, а перед откатом на более раннюю версию посох стоит вернуть в руку.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Что будет при обновлении с 1.0.0?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>Старый список заклинаний поддерживается: полёт добавляется после Зольтраака автоматически. В стандартном списке слот 1 — Зольтраак, слот 2 — полёт, слот 3 — защита; выбор сохраняется для каждого игрока отдельно.</p>
-            <p>В воздухе можно переключиться на первый слот командой <code>/frieren staff select 1</code>.</p>
-          </div>
-        </details>
-        <details class="faq__item" data-reveal>
-          <summary>Как собрать мод из исходников?<span class="faq__plus" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
-          <div class="faq__body">
-            <p>Нужен JDK 21. Gradle Wrapper и тесты входят в проект: выполните <code>.\gradlew.bat build</code> в Windows или <code>./gradlew build</code> в Linux и macOS. Первый запуск требует доступа к репозиториям зависимостей.</p>
-            <p>Результат — <code>build/libs/frieren-1.5.0-beta.35.1.jar</code>. В <code>check</code> входят проверки поз Alex/Steve, контакта обеих кистей с посохом, направления прицела и времени удержания.</p>
-          </div>
-        </details>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<!-- Подвал -->
-<footer class="site-footer">
-  <div class="wrap">
-    <div class="footer__grid">
-      <div class="footer__brand">
-        <a class="brand" href="#top" aria-label="Провожающая в последний путь Фрирен — наверх">
-          <span class="brand__mark"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-star"/></svg></span>
-          <span class="brand__text">
-            <span class="brand__name">Провожающая</span>
-            <span class="brand__sub">в последний путь Фрирен</span>
-          </span>
-        </a>
-        <p>Неофициальный фанатский мод по мотивам аниме «Провожающая в последний путь Фрирен». Minecraft Java 1.21.1 на NeoForge: Фрирен путешествует рядом, помнит приключения и бережёт в бою.</p>
-        <div class="footer__meta">
-          <span class="footer__ver"><svg class="icon icon--fill" aria-hidden="true" style="width:12px;height:12px"><use href="#i-star"/></svg> 1.5.0-beta.35.1 · 21.12.2026</span>
-        </div>
-        <div class="footer__authors">
-          <span class="footer__authors-label">Авторы</span>
-          <ul class="author-list" aria-label="Авторы мода">
-            <li class="author-chip"><span class="author-chip__mark" aria-hidden="true">F</span>FauterLOV1</li>
-            <li class="author-chip"><span class="author-chip__mark" aria-hidden="true">Y</span>Y_U_S_M_A_N</li>
-          </ul>
-        </div>
-      </div>
-      <nav class="footer__col" aria-label="Разделы страницы">
-        <h4>На сайте</h4>
-        <ul>
-          <li><a href="#features">Возможности</a></li>
-          <li><a href="#seasons">Наряды и лепестки</a></li>
-          <li><a href="#field">Цветочное поле</a></li>
-          <li><a href="#new-spells">Новые заклинания</a></li>
-          <li><a href="#cast-gifs">Заклинания в кадрах</a></li>
-          <li><a href="#magic">Магия посоха</a></li>
-          <li><a href="#model">3D-модель</a></li>
-          <li><a href="#chests">Сундуки и мимики</a></li>
-          <li><a href="#commands">Команды</a></li>
-          <li><a href="#install">Установка</a></li>
-        </ul>
-      </nav>
-      <nav class="footer__col" aria-label="Репозиторий">
-        <h4>Репозиторий</h4>
-        <ul>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge" target="_blank" rel="noopener"><svg class="icon icon--fill" aria-hidden="true"><use href="#i-github"/></svg> GitHub</a></li>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases" target="_blank" rel="noopener">Все релизы <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/blob/main/DEPENDENCIES.md" target="_blank" rel="noopener">Зависимости <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/blob/main/CHANGELOG.md" target="_blank" rel="noopener">История версий <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/blob/main/ROADMAP.md" target="_blank" rel="noopener">План разработки <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-        </ul>
-      </nav>
-      <nav class="footer__col" aria-label="Материалы">
-        <h4>Материалы</h4>
-        <ul>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/releases/tag/v1.5.0-beta.35.1" target="_blank" rel="noopener">Скачать beta.35.1 <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a></li>
-          <li><a href="models/Frieren-3D.html" target="_blank" rel="noopener">3D-просмотрщик <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-          <li><a href="models/viewer.html" target="_blank" rel="noopener">3D-вьюер на сайте <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/tree/main/docs/models" target="_blank" rel="noopener">Модели для Blender <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-          <li><a href="https://github.com/fauterLOV/frieren-neoforge/blob/main/README.md" target="_blank" rel="noopener">README проекта <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a></li>
-        </ul>
-      </nav>
-    </div>
-    <div class="footer__bottom">
-      <p>© 2026 FauterLOV1 и Y_U_S_M_A_N. Неофициальный фанатский проект. Minecraft — торговая марка Mojang Studios; сторонние моды распространяются их авторами отдельно.</p>
-      <a class="to-top" href="#top">Наверх <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></a>
-    </div>
-  </div>
-</footer>
-
-<!-- Просмотр изображений -->
-<dialog class="lightbox" id="lightbox" aria-label="Просмотр изображения">
-  <form method="dialog">
-    <button class="lightbox__close" type="submit" aria-label="Закрыть просмотр"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-  </form>
-  <figure>
-    <img id="lightbox-img" alt="">
-    <figcaption id="lightbox-caption"></figcaption>
-  </figure>
-</dialog>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="assets/site.js" defer></script>
-<script src="assets/gifs.js" defer></script>
+  </dialog>
 </body>
 </html>

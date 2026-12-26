@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "minecraft:include/space"
+    },
+    {
+      "type": "ttf",
+      "file": "frieren_magic:cormorant.ttf",
+      "size": 13.7,
+      "oversample": 4,
+      "shift": [
+        0,
+        -0.1
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

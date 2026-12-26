@@ -2,15 +2,16 @@ package com.mak.frieren.event;
 
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.ai.FrierenAi;
-import com.mak.frieren.config.StaffSpellConfig;
 import com.mak.frieren.entity.FrierenEntity;
 import com.mak.frieren.entity.Outfit;
 import com.mak.frieren.entity.FrierenSpawner;
+import com.mak.frieren.item.FrierenItems;
+import com.mak.frieren.item.StaffMagic;
 import com.mak.frieren.util.FrierenText;
+import dev.xelking.frieren.Catalog;
+import dev.xelking.frieren.State;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -54,461 +55,21 @@ public final class FrierenCommands {
                 .then(Commands.literal("chest").executes(FrierenCommands::chest))
                 .then(Commands.literal("count")
                         .executes(FrierenCommands::count))
-                .then(Commands.literal("mana")
-                        .executes(FrierenCommands::manaGet)
-                        .then(Commands.literal("get").executes(FrierenCommands::manaGet))
-                        .then(Commands.literal("fill").executes(FrierenCommands::manaFill))
-                        .then(Commands.literal("set")
-                                .then(Commands.argument("value", DoubleArgumentType.doubleArg(0.0, 100000.0))
-                                        .executes(ctx -> manaSet(ctx, DoubleArgumentType.getDouble(ctx, "value")))))
-                        .then(Commands.literal("add")
-                                .then(Commands.argument("value", DoubleArgumentType.doubleArg(-100000.0, 100000.0))
-                                        .executes(ctx -> manaAdd(ctx, DoubleArgumentType.getDouble(ctx, "value")))))
-                        .then(Commands.literal("max")
-                                .then(Commands.argument("value", DoubleArgumentType.doubleArg(1.0, 100000.0))
-                                        .executes(ctx -> manaMax(ctx, DoubleArgumentType.getDouble(ctx, "value"))))))
-                .then(Commands.literal("zoltraak")
-                        .executes(ctx -> zoltraakMode(ctx, null))
-                        .then(Commands.literal("single").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.SINGLE)))
-                        .then(Commands.literal("rapid").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.RAPID)))
-                        .then(Commands.literal("great").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.GREAT)))
-                        .then(Commands.literal("mode")
-                                .then(Commands.literal("single").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.SINGLE)))
-                                .then(Commands.literal("rapid").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.RAPID)))
-                                .then(Commands.literal("great").executes(ctx -> zoltraakMode(ctx, com.mak.frieren.item.Zoltraak.Mode.GREAT)))))
-                .then(Commands.literal("learn")
-                        .then(Commands.argument("spell", StringArgumentType.word())
-                                .suggests((ctx, builder) -> {
-                                    for (String id : com.mak.frieren.item.SpellKnowledge.ownSpells()) {
-                                        builder.suggest(id.substring(id.indexOf(':') + 1));
-                                    }
-                                    builder.suggest("all");
-                                    return builder.buildFuture();
-                                })
-                                .executes(FrierenCommands::learnSpell)))
                 .then(poseTestNode())
                 .then(outfitNode())
                 .then(Commands.literal("staff")
                         .executes(FrierenCommands::staffList)
-                        .then(Commands.literal("flowers")
-                                .executes(ctx -> selectFlowers(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.FlowerField.MAX_LEVEL))
-                                        .executes(ctx -> selectFlowers(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("mikheit")
-                                .executes(FrierenCommands::selectMikheit))
-                        .then(Commands.literal("sorganeil")
-                                .executes(FrierenCommands::selectSorganeil))
-                        .then(Commands.literal("reelseiden")
-                                .executes(FrierenCommands::selectReelseiden))
-                        .then(Commands.literal("judradjim")
-                                .executes(FrierenCommands::selectJudradjim))
-                        .then(Commands.literal("vollzanbel")
-                                .executes(ctx -> selectVollzanbel(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Vollzanbel.MAX_LEVEL))
-                                        .executes(ctx -> selectVollzanbel(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("detox")
-                                .executes(ctx -> selectDetox(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Detox.MAX_LEVEL))
-                                        .executes(ctx -> selectDetox(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("diagnosis")
-                                .executes(FrierenCommands::selectDiagnosis))
-                        .then(Commands.literal("sharp_wire")
-                                .executes(ctx -> selectSharpWire(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.SharpWire.MAX_LEVEL))
-                                        .executes(ctx -> selectSharpWire(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("identify_poison")
-                                .executes(FrierenCommands::selectIdentifyPoison))
-                        .then(Commands.literal("three_spears")
-                                .executes(ctx -> selectThreeSpears(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.ThreeSpears.MAX_LEVEL))
-                                        .executes(ctx -> selectThreeSpears(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("nephtyr")
-                                .executes(ctx -> selectNephtyr(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Nephtyr.MAX_LEVEL))
-                                        .executes(ctx -> selectNephtyr(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("defense")
-                                .executes(ctx -> selectOwnDefense(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Defense.MAX_LEVEL))
-                                        .executes(ctx -> selectOwnDefense(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("defense_hex")
-                                .executes(ctx -> selectOwnDefense(ctx, -1, StaffSpellConfig.OWN_DEFENSE_HEX, "Защитная магия: хексы"))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Defense.MAX_LEVEL))
-                                        .executes(ctx -> selectOwnDefense(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_DEFENSE_HEX, "Защитная магия: хексы"))))
-                        .then(Commands.literal("zoltraak")
-                                .executes(ctx -> selectOwnZoltraak(ctx, -1, StaffSpellConfig.OWN_ZOLTRAAK, "Зольтраак (свой)"))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Zoltraak.MAX_LEVEL))
-                                        .executes(ctx -> selectOwnZoltraak(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_ZOLTRAAK, "Зольтраак (свой)"))))
-                        .then(Commands.literal("black_zoltraak")
-                                .executes(ctx -> selectOwnZoltraak(ctx, -1, StaffSpellConfig.OWN_BLACK_ZOLTRAAK, "Чёрный Зольтраак"))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Zoltraak.MAX_LEVEL))
-                                        .executes(ctx -> selectOwnZoltraak(ctx, IntegerArgumentType.getInteger(ctx, "level"), StaffSpellConfig.OWN_BLACK_ZOLTRAAK, "Чёрный Зольтраак"))))
-                        .then(Commands.literal("catastravia")
-                                .executes(ctx -> selectCatastravia(ctx, -1))
-                                .then(Commands.argument("level", IntegerArgumentType.integer(1, com.mak.frieren.item.Catastravia.MAX_LEVEL))
-                                        .executes(ctx -> selectCatastravia(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
-                        .then(Commands.literal("reload")
-                                .executes(FrierenCommands::staffReload))
-                        .then(Commands.literal("next")
-                                .executes(FrierenCommands::staffNext))
+                        .then(Commands.literal("loadout")
+                                .then(Commands.argument("codes", StringArgumentType.greedyString())
+                                        .executes(FrierenCommands::loadout)))
+                        .then(Commands.literal("reload").executes(FrierenCommands::staffReload))
                         .then(staffFpNode())
                         .then(staffPoseNode())
                         .then(staffArmNode())
                         .then(staffTpNode())
                         .then(staffSetNode())
                         .then(Commands.literal("info")
-                                .executes(FrierenCommands::staffInfo))
-                        .then(Commands.literal("select")
-                                .then(Commands.argument("slot", IntegerArgumentType.integer(1))
-                                        .executes(FrierenCommands::staffSelect)))));
-    }
-
-    private static int selectFlowers(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.FLOWERS, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.FLOWERS.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = slots.get(i).level();
-                int radius = com.mak.frieren.item.FlowerField.radius(lv);
-                ctx.getSource().sendSuccess(() -> Component.literal("Цветочное поле · уровень " + lv
-                        + " · радиус " + radius + " блоков · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectMikheit(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.MIKHEIT.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                ctx.getSource().sendSuccess(() -> Component.literal(
-                        "Микхайт · ПКМ с посохом по сундуку или мимику в пределах 5 блоков"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectSorganeil(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.SORGANEIL.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                ctx.getSource().sendSuccess(() -> Component.literal(
-                        "Сорганель · ПКМ с посохом по цели, пока она целиком в поле зрения"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectReelseiden(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.REELSEIDEN.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                ctx.getSource().sendSuccess(() -> Component.literal(
-                        "Рейльзайден · ПКМ с посохом — разрез по линии взгляда"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectJudradjim(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.JUDRAJIM.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                ctx.getSource().sendSuccess(() -> Component.literal(
-                        "Джудраджильм · ПКМ с посохом — веер молний по конусу взгляда"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectVollzanbel(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.VOLLZANBEL, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.VOLLZANBEL.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.Vollzanbel.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal("Фольцанбель · уровень " + lv
-                        + " · радиус " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Vollzanbel.spreadH(lv)) + " бл."
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Vollzanbel.reach(lv)) + " бл."
-                        + " · урон " + (int) com.mak.frieren.item.Vollzanbel.damage(lv)
-                        + " · горение " + com.mak.frieren.item.Vollzanbel.burnSeconds(lv) + " с"
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectDetox(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.DETOX, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.DETOX.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.Detox.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal("Детоксикация · уровень " + lv
-                        + " · мана " + (int) com.mak.frieren.item.Detox.mana(lv)
-                        + " · КД " + com.mak.frieren.item.Detox.cooldownSeconds(lv) + " с"
-                        + " · " + (lv == 1 ? "только себя" : lv == 2 ? "себя и союзника по взгляду до "
-                                + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Detox.REACH) + " бл."
-                                : "всех союзников в радиусе " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Detox.GROUP_RADIUS) + " бл.")
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectDiagnosis(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.DIAGNOSIS.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                ctx.getSource().sendSuccess(() -> Component.literal("Определение болезни · мана "
-                        + (int) com.mak.frieren.item.Diagnosis.MANA
-                        + " · КД " + com.mak.frieren.item.Diagnosis.COOLDOWN_TICKS / 20 + " с"
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Diagnosis.RANGE) + " бл."
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static String manaNumber(double value) {
-        return Math.abs(value - Math.rint(value)) < 0.05
-                ? String.format(java.util.Locale.ROOT, "%.0f", value)
-                : String.format(java.util.Locale.ROOT, "%.1f", value);
-    }
-
-    private static int manaGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.value",
-                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
-                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
-        return 1;
-    }
-
-    private static int manaFill(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        com.mak.frieren.mana.FrierenMana.fill(player);
-        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.fill",
-                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
-                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
-        return 1;
-    }
-
-    private static int manaSet(CommandContext<CommandSourceStack> ctx, double value) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        com.mak.frieren.mana.FrierenMana.set(player, value);
-        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.set",
-                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
-                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
-        return 1;
-    }
-
-    private static int manaAdd(CommandContext<CommandSourceStack> ctx, double delta) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        com.mak.frieren.mana.FrierenMana.add(player, delta);
-        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.add",
-                manaNumber(com.mak.frieren.mana.FrierenMana.current(player)),
-                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
-        return 1;
-    }
-
-    private static int manaMax(CommandContext<CommandSourceStack> ctx, double value) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        com.mak.frieren.mana.FrierenMana.setMax(player, value);
-        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.mana.max",
-                manaNumber(com.mak.frieren.mana.FrierenMana.max(player))), false);
-        return 1;
-    }
-
-    /** /frieren zoltraak [single|rapid|great]: shows or picks Zoltraak's cast method for the staff. */
-    private static int zoltraakMode(CommandContext<CommandSourceStack> ctx, com.mak.frieren.item.Zoltraak.Mode mode) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        com.mak.frieren.item.Zoltraak.Mode current = mode == null
-                ? com.mak.frieren.item.Zoltraak.mode(player)
-                : com.mak.frieren.item.Zoltraak.setMode(player, mode);
-        Component label = Component.translatable("frieren.zoltraak.mode." + current.name().toLowerCase(java.util.Locale.ROOT));
-        ctx.getSource().sendSuccess(() -> Component.translatable("frieren.zoltraak.mode", label), false);
-        return 1;
-    }
-
-    /** /frieren learn <spell|all>: studies the spell(s) as if the scroll had been studied. */
-    private static int learnSpell(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        String raw = StringArgumentType.getString(ctx, "spell");
-        if ("all".equalsIgnoreCase(raw)) {
-            int added = com.mak.frieren.item.SpellKnowledge.learnAll(player);
-            ctx.getSource().sendSuccess(() -> Component.literal("Изучено заклинаний: " + added), false);
-            return added > 0 ? 1 : 0;
-        }
-        String id = raw.contains(":") ? raw : "frieren:" + raw;
-        if (!com.mak.frieren.item.SpellKnowledge.isOwnSpell(id)) {
-            ctx.getSource().sendFailure(Component.literal("Неизвестное заклинание: " + raw));
-            return 0;
-        }
-        boolean added = com.mak.frieren.item.SpellKnowledge.learn(player, id);
-        Component name = Component.translatable(com.mak.frieren.item.SpellKnowledge.nameKey(id));
-        ctx.getSource().sendSuccess(() -> added
-                ? Component.translatable("frieren.spell.learned", name)
-                : Component.translatable("frieren.spell.already_learned", name), false);
-        return added ? 1 : 0;
-    }
-
-    private static int selectSharpWire(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.SHARP_WIRE, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.SHARP_WIRE.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.SharpWire.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal("Острая проволока · уровень " + lv
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.reach(lv)) + " бл."
-                        + " · удержание " + com.mak.frieren.item.SharpWire.durationSeconds(lv) + " с"
-                        + " · подъём " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.SharpWire.lift(lv)) + " бл."
-                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.SharpWire.totalDamage(lv))
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectIdentifyPoison(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.IDENTIFY_POISON.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                ctx.getSource().sendSuccess(() -> Component.literal("Определение яда · мана "
-                        + (int) com.mak.frieren.item.IdentifyPoison.MANA
-                        + " · КД " + com.mak.frieren.item.IdentifyPoison.COOLDOWN_TICKS / 20 + " с"
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.IdentifyPoison.RANGE) + " бл."
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectThreeSpears(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.THREE_SPEARS, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.THREE_SPEARS.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.ThreeSpears.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal("Три копья Богини · уровень " + lv
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.reach(lv)) + " бл."
-                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.damagePerSpear(lv))
-                        + "×3 = " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.ThreeSpears.totalDamage(lv))
-                        + " · мана " + (int) com.mak.frieren.item.ThreeSpears.mana(lv)
-                        + " · КД " + com.mak.frieren.item.ThreeSpears.cooldownSeconds(lv) + " с"
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectNephtyr(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.NEPHTYR, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.NEPHTYR.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.Nephtyr.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal("Нефтир — ледяные стрелы · уровень " + lv
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Nephtyr.reach(lv)) + " бл."
-                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Nephtyr.damagePerBlade(lv))
-                        + "×" + com.mak.frieren.item.Nephtyr.BLADE_COUNT + " = "
-                        + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Nephtyr.totalDamage(lv))
-                        + " · охлаждение " + com.mak.frieren.item.Nephtyr.chillSeconds(lv) + " с"
-                        + " · мана " + (int) com.mak.frieren.item.Nephtyr.mana(lv)
-                        + " · КД " + com.mak.frieren.item.Nephtyr.cooldownSeconds(lv) + " с"
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectOwnZoltraak(CommandContext<CommandSourceStack> ctx, int level, String id, String label) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(id, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (id.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.Zoltraak.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal(label + " · уровень " + lv
-                        + " · кругов " + com.mak.frieren.item.Zoltraak.beams(lv)
-                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Zoltraak.damage(lv))
-                        + "×" + com.mak.frieren.item.Zoltraak.beams(lv) + " = "
-                        + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Zoltraak.totalDamage(lv))
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Zoltraak.reach(lv)) + " бл."
-                        + " · мана " + (int) com.mak.frieren.item.Zoltraak.mana(lv)
-                        + " · КД " + com.mak.frieren.item.Zoltraak.cooldownSeconds(lv) + " с"
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectOwnDefense(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        return selectOwnDefense(ctx, level, StaffSpellConfig.OWN_DEFENSE, "Защитная магия");
-    }
-
-    private static int selectOwnDefense(CommandContext<CommandSourceStack> ctx, int level, String id, String label) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(id, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (id.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.Defense.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal(label + " · уровень " + lv
-                        + " · прочность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Defense.capacity(lv))
-                        + " · удержание " + com.mak.frieren.item.Defense.durationSeconds(lv) + " с"
-                        + " · мана " + (int) com.mak.frieren.item.Defense.mana(lv)
-                        + " · КД " + com.mak.frieren.item.Defense.cooldownSeconds(lv) + " с"
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
-    }
-
-    private static int selectCatastravia(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        if (level > 0) StaffSpellConfig.setLevel(StaffSpellConfig.CATASTRAVIA, level);
-        var slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            if (StaffSpellConfig.CATASTRAVIA.equals(slots.get(i).id())) {
-                StaffSpellConfig.select(ctx.getSource().getPlayerOrException(), i);
-                int lv = com.mak.frieren.item.Catastravia.clampLevel(slots.get(i).level());
-                ctx.getSource().sendSuccess(() -> Component.literal("Катастровия — светы правосудия · уровень " + lv
-                        + " · дальность " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Catastravia.reach(lv)) + " бл."
-                        + " · урон " + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Catastravia.damage(lv))
-                        + "×" + com.mak.frieren.item.Catastravia.arrows(lv) + " = "
-                        + String.format(java.util.Locale.ROOT, "%.0f", com.mak.frieren.item.Catastravia.totalDamage(lv))
-                        + " · взрыв " + String.format(java.util.Locale.ROOT, "%.1f", com.mak.frieren.item.Catastravia.radius(lv)) + " бл."
-                        + " · мана " + (int) com.mak.frieren.item.Catastravia.mana(lv)
-                        + " · КД " + com.mak.frieren.item.Catastravia.cooldownSeconds(lv) + " с"
-                        + " · ПКМ с посохом"), false);
-                return 1;
-            }
-        }
-        return 0;
+                                .executes(FrierenCommands::staffInfo))));
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> outfitNode() {
@@ -798,44 +359,66 @@ public final class FrierenCommands {
             com.mak.frieren.client.StaffRenderConfig.load();
             com.mak.frieren.client.StaffModel.reload();
         }
-        StaffSpellConfig.reload();
         FrierenText.reload();
         FrierenAi.reload();
         ctx.getSource().sendSuccess(() -> Component.translatable("frieren.command.reloaded"), false);
         return 1;
     }
 
-    private static int staffList(CommandContext<CommandSourceStack> ctx) {
-        StaffSpellConfig.load();
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "Заклинания посоха (" + StaffSpellConfig.path() + "):"), false);
-
-        java.util.List<StaffSpellConfig.Slot> slots = StaffSpellConfig.spells();
-        for (int i = 0; i < slots.size(); i++) {
-            final int index = i;
-            final StaffSpellConfig.Slot slot = slots.get(i);
-            final String mark = index == StaffSpellConfig.selectedIndex(ctx.getSource().getPlayer()) ? " › " : "   ";
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    mark + (index + 1) + ". " + slot.label() + "  [" + slot.id() + "  lvl " + slot.level() + "]"), false);
+    private static int loadout(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var source = ctx.getSource();
+        var player = source.getPlayerOrException();
+        if (!player.getMainHandItem().is(FrierenItems.STAFF.get())) {
+            source.sendFailure(dev.xelking.frieren.Frieren.tr("need_staff"));
+            return 0;
         }
-        return slots.size();
+        if (!player.isAlive() || player.isSpectator() || FrierenEvents.isDowned(player.getUUID())
+                || player.isUsingItem() || StaffMagic.casting(player)) {
+            source.sendFailure(Component.translatable("frieren.loadout.busy"));
+            return 0;
+        }
+        var codes = StringArgumentType.getString(ctx, "codes").strip().split(" +");
+        var ids = new java.util.ArrayList<String>();
+        if (codes.length == Catalog.START.size()) {
+            for (String code : codes) {
+                var spell = Catalog.ALL.stream().filter(entry -> entry.code().equalsIgnoreCase(code)).findFirst().orElse(null);
+                if (spell == null || ids.contains(spell.id())) break;
+                if (!State.knows(player, spell)) {
+                    source.sendFailure(Component.translatable("frieren.loadout.locked", spell.name()));
+                    return 0;
+                }
+                ids.add(spell.id());
+            }
+        }
+        if (!State.equipLoadout(player, ids)) {
+            source.sendFailure(Component.translatable("frieren.loadout.invalid"));
+            return 0;
+        }
+        return staffList(ctx);
+    }
+
+    private static int staffList(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        var player = ctx.getSource().getPlayerOrException();
+        var stack = player.getMainHandItem();
+        if (!stack.is(FrierenItems.STAFF.get())) {
+            ctx.getSource().sendFailure(dev.xelking.frieren.Frieren.tr("need_staff"));
+            return 0;
+        }
+        var spells = Catalog.read(stack);
+        for (int i = 0; i < spells.size(); i++) {
+            var spell = Catalog.BY_ID.get(spells.get(i));
+            var line = Component.literal((i + 1) + ". " + spell.code() + " · ").append(spell.name());
+            ctx.getSource().sendSuccess(() -> line, false);
+        }
+        return spells.size();
     }
 
     private static int staffReload(CommandContext<CommandSourceStack> ctx) {
-        StaffSpellConfig.reload();
         // Also re-reads config/frieren/staff/staff.json, so a remodelled staff
         // shows up on the next frame instead of needing a new jar.
         if (hasLocalRenderer(ctx.getSource())) com.mak.frieren.client.StaffModel.reload();
         ctx.getSource().sendSuccess(() -> Component.literal(
-                "Список заклинаний и модель посоха перезагружены."), false);
-        return 1;
-    }
-
-    private static int staffNext(CommandContext<CommandSourceStack> ctx) {
-        StaffSpellConfig.load();
-        StaffSpellConfig.Slot slot = StaffSpellConfig.cycle(ctx.getSource().getPlayer());
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                slot == null ? "Заклинаний в посохе нет." : "Выбрано: " + slot.label()), false);
+                "Модель посоха перезагружена."), false);
         return 1;
     }
 
@@ -913,17 +496,6 @@ public final class FrierenCommands {
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "Посох, первое лицо: scale=" + scale + " offset=(" + x + ", " + y + ", " + z
                         + ") rot=(" + rx + ", " + ry + ", " + rz + ")"), false);
-        return 1;
-    }
-
-    private static int staffSelect(CommandContext<CommandSourceStack> ctx) {
-        StaffSpellConfig.load();
-        int index = IntegerArgumentType.getInteger(ctx, "slot") - 1;
-        ServerPlayer player = ctx.getSource().getPlayer();
-        StaffSpellConfig.select(player, index);
-        StaffSpellConfig.Slot slot = StaffSpellConfig.current(player);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                slot == null ? "Заклинаний в посохе нет." : "Выбрано: " + slot.label()), false);
         return 1;
     }
 

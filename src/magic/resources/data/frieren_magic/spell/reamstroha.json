@@ -1,0 +1,44 @@
+{
+  "school": "spell_power:frost",
+  "type": "ACTIVE",
+  "range": 22,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.45,
+      "animation": {
+        "id": "spell_engine:one_handed_projectile_charge"
+      },
+      "movement_speed": 0.75
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_projectile_release"
+    },
+    "sound": {
+      "id": "frieren_magic:water",
+      "volume": 0.62,
+      "pitch": 1.06,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "frieren_magic:weave"
+    }
+  },
+  "impacts": [],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

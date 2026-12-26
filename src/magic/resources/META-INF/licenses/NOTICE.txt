@@ -1,0 +1,4 @@
+Frieren Dawn Sans is a static weight-450 instance derived from Manrope.
+The family and PostScript names were changed for this distribution.
+Upstream: https://github.com/google/fonts/tree/main/ofl/manrope
+License: SIL Open Font License 1.1; see OFL-Manrope.txt.

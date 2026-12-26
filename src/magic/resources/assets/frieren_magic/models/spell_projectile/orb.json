@@ -1,0 +1,8 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "base": "frieren_magic:item/prism",
+    "particle": "frieren_magic:item/prism"
+  },
+  "elements": []
+}

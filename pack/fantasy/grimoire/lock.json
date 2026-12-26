@@ -1,0 +1,27 @@
+{
+  "remove": [
+    "frierenvoid",
+    "irons-lib",
+    "irons-spellbooks"
+  ],
+  "add": [
+    {
+      "id": "spell-engine",
+      "version": "1.10.9+1.21.1-neoforge",
+      "file": "spell_engine-neoforge-1.10.9+1.21.1.jar",
+      "version_id": "IYoY9AHA",
+      "project_id": "XvoWJaA2",
+      "url": "https://cdn.modrinth.com/data/XvoWJaA2/versions/IYoY9AHA/spell_engine-neoforge-1.10.9%2B1.21.1.jar",
+      "sha512": "5b8006be48584abe2354f94ebea066d8f128da052039adcf8bd51247c984462b7755d45dd5dc5e0360afe964973fccc2eb652025cb1e493d036792c05700aec2"
+    },
+    {
+      "id": "spell-power",
+      "version": "1.6.0+1.21.1-neoforge",
+      "file": "spell_power-neoforge-1.6.0+1.21.1.jar",
+      "version_id": "RFCD8Aio",
+      "project_id": "8ooWzSQP",
+      "url": "https://cdn.modrinth.com/data/8ooWzSQP/versions/RFCD8Aio/spell_power-neoforge-1.6.0%2B1.21.1.jar",
+      "sha512": "b4f9ae2524783a2f1d4f16da73543f1073e17e7cb66a36235c4b54e74495d3b73892a342478cc760ec4c2bcf046578f3077af31013b48b04a9bde7facd48e281"
+    }
+  ]
+}

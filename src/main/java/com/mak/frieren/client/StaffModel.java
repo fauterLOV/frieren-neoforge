@@ -1,9 +1,5 @@
 package com.mak.frieren.client;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mak.frieren.FrierenMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,12 +13,17 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.loading.FMLPaths;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 
 /**
  * Her staff, straight out of the Blockbench mesh.
@@ -42,6 +43,8 @@ public final class StaffModel {
     /** The texture shipped in the jar. */
     private static final ResourceLocation JAR_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "textures/entity/staff.png");
+    private static final ResourceLocation INVENTORY_ICON =
+            ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "textures/item/staff_icon.png");
 
     /** Where a disk texture is registered. Fixed, so reloads do not leak ids. */
     private static final ResourceLocation DISK_TEXTURE =
@@ -50,31 +53,15 @@ public final class StaffModel {
     private static final ResourceLocation JAR_MESH =
             ResourceLocation.fromNamespaceAndPath(FrierenMod.MOD_ID, "staff/staff.json");
 
-    /**
-     * How tall the staff should be in blocks. The mesh is rescaled to this
-     * whatever its own units are, so a re-export cannot silently change the size.
-     */
-    private static final float TARGET_HEIGHT = 2.56F;
-
     public static final float BOTTOM = 0.0F;
     public static final float GRIP = 0.0F;
 
     private static StaffModel instance;
     private static boolean dirty;
 
-    /** Gem centre along +Y, in model units. The beam starts here. */
-    private float gemY;
-
-    /** Blocks per model unit, derived from the mesh extent. */
-    private float unit;
-
+    private StaffMesh mesh;
     private ResourceLocation texture = JAR_TEXTURE;
-    private String source = "jar";
-
-    private float[] body = new float[0];
-    private float[] head = new float[0];
-    private float[] gem = new float[0];
-    private float textureSize = 128.0F;
+    private String source = "missing";
 
     private StaffModel() {}
 
@@ -104,51 +91,17 @@ public final class StaffModel {
         dirty = true;
     }
 
-    public float unit() { return unit; }
-    public float gemY() { return gemY; }
+    public float unit() { return mesh == null ? StaffMesh.HEIGHT / 37.23F : mesh.unit(); }
+    public float gemY() { return mesh == null ? 23.389436F : mesh.gemY(); }
+    Vector3f gemCentre() { return mesh == null ? new Vector3f(0, gemY() * unit(), 0) : mesh.gemCentre(); }
+    float centreY() { return mesh == null ? 0 : mesh.centreY(); }
     public ResourceLocation texture() { return texture; }
 
     /** Finite wooden shaft, excluding the ring/crystal; used by the hand solve. */
-    public float shaftBottom() { return shaftExtent(false); }
-    public float shaftTop() { return shaftExtent(true); }
-
-    private float shaftExtent(boolean top) {
-        float value = top ? -Float.MAX_VALUE : Float.MAX_VALUE;
-        for (int i = 1; i < body.length; i += 5) {
-            value = top ? Math.max(value, body[i]) : Math.min(value, body[i]);
-        }
-        return body.length == 0 ? (top ? 1.0F : -0.4F) : value * unit;
-    }
-
-    /** Where the mesh came from, for /frieren staff info. */
+    public float shaftBottom() { return mesh == null || mesh.body().empty() ? -.4F : mesh.body().minY() * unit(); }
+    public float shaftTop() { return mesh == null || mesh.body().empty() ? 1F : mesh.body().maxY() * unit(); }
     public String source() { return source; }
-
-    /** Height in blocks, for the info line. */
-    public float heightBlocks() { return (top() - bottom()) * unit; }
-
-    private float top() {
-        float max = -Float.MAX_VALUE;
-        boolean first = true;
-        for (float[] group : new float[][]{body, head, gem}) {
-            for (int i = 1; i < group.length; i += 5) {
-                max = first ? group[i] : Math.max(max, group[i]);
-                first = false;
-            }
-        }
-        return first ? 0.0F : max;
-    }
-
-    private float bottom() {
-        float min = Float.MAX_VALUE;
-        boolean first = true;
-        for (float[] group : new float[][]{body, head, gem}) {
-            for (int i = 1; i < group.length; i += 5) {
-                min = first ? group[i] : Math.min(min, group[i]);
-                first = false;
-            }
-        }
-        return first ? 0.0F : min;
-    }
+    public float heightBlocks() { return mesh == null ? 0 : StaffMesh.HEIGHT; }
 
     private static Path configMesh() {
         return FMLPaths.CONFIGDIR.get().resolve("frieren").resolve("staff").resolve("staff.json");
@@ -159,68 +112,38 @@ public final class StaffModel {
     }
 
     private static StaffModel load() {
-        StaffModel model = new StaffModel();
-
         Path override = configMesh();
-        boolean fromDisk = Files.exists(override);
-
-        try (InputStream in = fromDisk ? Files.newInputStream(override)
-                : StaffModel.class.getResourceAsStream("/assets/frieren/staff/staff.json")) {
-
-            if (in == null) {
-                FrierenMod.LOG.warn("Staff mesh is missing from the jar");
-                model.unit = TARGET_HEIGHT / 130.4F;
-                model.gemY = 79.8F;
-                return model;
+        StaffModel model = new StaffModel();
+        if (Files.exists(override)) {
+            try {
+                byte[] bytes = Files.readAllBytes(override);
+                // Earlier packs shipped a verbatim copy of the old model in config.
+                // A user export, even with the same file name, still takes precedence.
+                String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+                if (hash.equals("4b07629511df3aab4b212d84c03b3400115726a61313e98e54368ad139234890")) {
+                    FrierenMod.LOG.info("Using updated staff in place of unmodified legacy copy {}", override);
+                } else {
+                    model.mesh = StaffMesh.read(new StringReader(new String(bytes, StandardCharsets.UTF_8)));
+                    model.source = override.toString();
+                }
+            } catch (Exception e) {
+                FrierenMod.LOG.warn("Invalid staff mesh {}, using last good or bundled mesh", override, e);
+                if (instance != null && instance.mesh != null) return instance;
             }
-
-            model.source = fromDisk ? override.toString() : "jar:" + JAR_MESH;
-
-            try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-                model.textureSize = root.has("texture") ? root.get("texture").getAsFloat() : 128.0F;
-
-                model.body = read(root, "body");
-                model.head = read(root, "head");
-                model.gem = read(root, "gem");
-            }
-        } catch (Exception e) {
-            FrierenMod.LOG.warn("Could not read the staff mesh, keeping the last good one", e);
-            if (instance != null) return instance;
         }
-
-        model.unit = model.deriveUnit();
-        model.gemY = model.deriveGemY();
+        if (model.mesh == null) {
+            try (InputStream in = StaffModel.class.getResourceAsStream("/assets/frieren/staff/staff.json")) {
+                if (in == null) throw new IOException("Missing " + JAR_MESH);
+                model.mesh = StaffMesh.read(new InputStreamReader(in, StandardCharsets.UTF_8));
+                model.source = "jar:" + JAR_MESH;
+            } catch (Exception e) {
+                FrierenMod.LOG.warn("Could not load the bundled staff mesh", e);
+                return instance == null ? model : instance;
+            }
+        }
         model.texture = model.resolveTexture();
-
-        FrierenMod.LOG.info("Staff mesh: {} ({} blocks, unit={})",
-                model.source, String.format(java.util.Locale.ROOT, "%.2f", model.heightBlocks()),
-                String.format(java.util.Locale.ROOT, "%.5f", model.unit));
-
+        FrierenMod.LOG.info("Staff mesh: {} ({} blocks, unit={})", model.source, model.heightBlocks(), model.unit());
         return model;
-    }
-
-    /**
-     * Blocks per unit. The mesh is rescaled so it is always TARGET_HEIGHT tall,
-     * which is what keeps a re-export from silently growing or shrinking her.
-     */
-    private float deriveUnit() {
-        float extent = top() - bottom();
-        if (extent < 1.0F) return TARGET_HEIGHT / 130.4F;
-        return TARGET_HEIGHT / extent;
-    }
-
-    /** Gem centre, so the beam follows a remodelled staff instead of a constant. */
-    private float deriveGemY() {
-        if (gem.length == 0) return 79.8F;
-
-        float min = Float.MAX_VALUE;
-        float max = -Float.MAX_VALUE;
-        for (int i = 1; i < gem.length; i += 5) {
-            min = Math.min(min, gem[i]);
-            max = Math.max(max, gem[i]);
-        }
-        return (min + max) * 0.5F;
     }
 
     /**
@@ -243,14 +166,18 @@ public final class StaffModel {
         }
     }
 
-    private static float[] read(JsonObject root, String key) {
-        if (!root.has(key)) return new float[0];
-
-        JsonArray array = root.getAsJsonArray(key);
-        float[] data = new float[array.size()];
-        int index = 0;
-        for (JsonElement value : array) data[index++] = value.getAsFloat();
-        return data;
+    /** External mesh and atlas overrides still show their own 3D preview. */
+    boolean renderIcon(PoseStack pose, MultiBufferSource buffer, int light, int overlay) {
+        if (!source.startsWith("jar:") || !JAR_TEXTURE.equals(texture)) return false;
+        VertexConsumer icon = buffer.getBuffer(RenderType.entityCutoutNoCull(INVENTORY_ICON));
+        for (int corner = 0; corner < 4; corner++) {
+            float x = corner == 1 || corner == 2 ? 1 : 0;
+            float y = corner >= 2 ? 1 : 0;
+            icon.addVertex(pose.last().pose(), x, y, .5F)
+                    .setColor(0xFFFFFFFF).setUv(x, 1 - y).setOverlay(overlay).setLight(light)
+                    .setNormal(pose.last(), 0, 0, 1);
+        }
+        return true;
     }
 
     /** Draws the staff at the current pose origin, standing on the Y axis. */
@@ -266,31 +193,27 @@ public final class StaffModel {
      * shaft takes the extra thinning now.
      */
     public void renderWith(PoseStack pose, MultiBufferSource buffer, int light, float shaftThickness) {
-        if (body.length == 0 && head.length == 0) return;
-
-        if (body.length > 0) {
+        if (mesh == null) return;
+        if (!mesh.body().empty()) {
             pose.pushPose();
-            pose.scale(shaftThickness, 1.0F, shaftThickness);
-            draw(pose, buffer, light, body);
+            float width = shaftThickness * mesh.shaftScale();
+            pose.scale(width, 1.0F, width);
+            draw(pose, buffer, light, mesh.body());
             pose.popPose();
         }
-
-        if (head.length > 0) {
-            draw(pose, buffer, light, head);
-
-            if (gem.length > 0) {
-                draw(pose, buffer, light, gem);
-            }
-        }
+        draw(pose, buffer, light, mesh.head());
+        draw(pose, buffer, light, mesh.gem());
     }
 
-    private void draw(PoseStack pose, MultiBufferSource buffer, int light, float[] quads) {
-        if (quads.length == 0) return;
-
+    private void draw(PoseStack pose, MultiBufferSource buffer, int light, StaffMesh.Part part) {
+        if (part.empty()) return;
+        float[] quads = part.vertices();
+        float unit = mesh.unit();
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(texture));
         Matrix4f matrix = pose.last().pose();
 
         for (int i = 0; i < quads.length; i += 20) {
+            var normal = part.normals()[i / 20];
             for (int vertex = 0; vertex < 4; vertex++) {
                 int b = i + vertex * 5;
 
@@ -299,10 +222,10 @@ public final class StaffModel {
                                 quads[b + 1] * unit,
                                 quads[b + 2] * unit)
                         .setColor(1.0F, 1.0F, 1.0F, 1.0F)
-                        .setUv(quads[b + 3] / textureSize, quads[b + 4] / textureSize)
+                        .setUv(quads[b + 3], quads[b + 4])
                         .setOverlay(OverlayTexture.NO_OVERLAY)
                         .setLight(light)
-                        .setNormal(0.0F, 1.0F, 0.0F);
+                        .setNormal(pose.last(), normal.x, normal.y, normal.z);
             }
         }
     }

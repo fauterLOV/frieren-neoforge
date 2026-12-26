@@ -1,0 +1,50 @@
+{
+  "school": "spell_power:soul",
+  "type": "ACTIVE",
+  "range": 5,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 1.2,
+      "animation": {
+        "id": "spell_engine:one_handed_area_charge"
+      },
+      "movement_speed": 0.75,
+      "start_sound": {
+        "id": "frieren_magic:omen",
+        "volume": 0.32,
+        "pitch": 0.78,
+        "randomness": 0.033
+      }
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_area_release"
+    },
+    "sound": {
+      "id": "frieren_magic:chains",
+      "volume": 0.57,
+      "pitch": 1.06,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "frieren_magic:weave"
+    }
+  },
+  "impacts": [],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  }
+}

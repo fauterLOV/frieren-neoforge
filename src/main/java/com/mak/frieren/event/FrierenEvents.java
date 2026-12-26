@@ -4,7 +4,7 @@ import com.mak.frieren.FrierenMod;
 import com.mak.frieren.config.FrierenConfig;
 import com.mak.frieren.entity.FrierenEntity;
 import com.mak.frieren.entity.FrierenSpawner;
-import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.item.StaffMagic;
 import com.mak.frieren.item.StaffTeleportSpell;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,12 +14,10 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.Locale;
@@ -46,11 +44,6 @@ public final class FrierenEvents {
 
     private FrierenEvents() {}
 
-    @SubscribeEvent
-    public static void onServerStarting(net.neoforged.neoforge.event.server.ServerStartingEvent event) {
-        com.mak.frieren.config.StaffSpellConfig.load();
-    }
-
     /** One companion per world, placed beside whoever arrives first. */
     @SubscribeEvent
     public static void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -58,6 +51,7 @@ public final class FrierenEvents {
 
         // A rejoin used to be able to slip a second copy past the old AABB check.
         FrierenSpawner.dedupe(player.serverLevel());
+        StaffMagic.importLearnedSpells(player);
         StaffTeleportSpell.remind(player);
 
         if (!FrierenConfig.spawnOnWorldStart()) return;
@@ -75,11 +69,7 @@ public final class FrierenEvents {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            StaffFlightSpell.tick(player);
             StaffTeleportSpell.tick(player);
-        }
-        for (ServerLevel level : event.getServer().getAllLevels()) {
-            com.mak.frieren.compat.Compat.tickProxies(level);
         }
         if (event.getServer().getTickCount() % 200 != 0) return;
 
@@ -132,7 +122,6 @@ public final class FrierenEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            StaffFlightSpell.stop(player);
             StaffTeleportSpell.cancel(player);
         }
     }
@@ -140,7 +129,6 @@ public final class FrierenEvents {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer player) {
-            StaffFlightSpell.stop(player);
             StaffTeleportSpell.cancel(player);
         }
     }
@@ -150,7 +138,6 @@ public final class FrierenEvents {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        StaffFlightSpell.stop(player);
         StaffTeleportSpell.remind(player);
 
         FrierenEntity frieren = nearby(player);

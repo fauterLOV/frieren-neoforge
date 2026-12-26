@@ -1,0 +1,50 @@
+{
+  "school": "spell_power:lightning",
+  "type": "ACTIVE",
+  "range": 30,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.9,
+      "animation": {
+        "id": "spell_engine:one_handed_projectile_charge"
+      },
+      "movement_speed": 0.75,
+      "start_sound": {
+        "id": "frieren_magic:gather",
+        "volume": 0.29,
+        "pitch": 0.922,
+        "randomness": 0.033
+      }
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_projectile_release"
+    },
+    "sound": {
+      "id": "frieren_magic:storm",
+      "volume": 0.8,
+      "pitch": 0.92,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "frieren_magic:weave"
+    }
+  },
+  "impacts": [],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 7.0,
+      "hosting_item": false
+    }
+  }
+}

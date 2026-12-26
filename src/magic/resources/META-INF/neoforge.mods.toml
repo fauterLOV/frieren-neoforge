@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="frieren_magic"
+version="${magic_version}"
+displayName="Grimoire of the North | Гримуар Севера"
+authors="Y_U_S_M_A_N (Xelking)"
+logoFile="northern-grimoire.png"
+description='''A fan-made repertoire of combat spells, folk magic and arcane arts for Spell Engine.'''
+
+[[dependencies.frieren_magic]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+side="BOTH"
+
+[[dependencies.frieren_magic]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.205,21.2)"
+side="BOTH"
+
+[[dependencies.frieren_magic]]
+modId="spell_engine"
+type="required"
+versionRange="[1.10.9,1.11)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.frieren_magic]]
+modId="spell_power"
+type="required"
+versionRange="[1.6.0,2)"
+ordering="AFTER"
+side="BOTH"

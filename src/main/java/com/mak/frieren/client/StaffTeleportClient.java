@@ -62,7 +62,7 @@ public final class StaffTeleportClient {
             this.recall = recall;
         }
     }
-    private static final Map<Player, Effect> EFFECTS = new MapMaker().weakKeys().makeMap();
+    private static final Map<Player, Effect> EFFECTS = ClientFxState.track(new MapMaker().weakKeys().makeMap());
 
     private StaffTeleportClient() {}
 
@@ -106,8 +106,7 @@ public final class StaffTeleportClient {
         float hidden = effect.recall ? 1 - progress : progress;
         // Remember where the shrinking crystal sits in the world; the level pass draws the seal around it.
         float sx = Mth.clamp(1 - hidden, 0.0F, 1.0F);
-        float gy = mesh.gemY() * mesh.unit() * sx + 0.23F * hidden;
-        Vector3f gem = new Vector3f(-2.5F * mesh.unit() * sx, gy, 0.0F).mulPosition(pose.last().pose());
+        Vector3f gem = mesh.gemCentre().mul(sx).add(0, 0.23F * hidden, 0).mulPosition(pose.last().pose());
         Vec3 cam = mc.getEntityRenderDispatcher().camera.getPosition();
         effect.gx = gem.x + cam.x;
         effect.gy = gem.y + cam.y;

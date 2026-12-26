@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "minecraft:amethyst_shard",
+    "minecraft:heart_of_the_sea",
+    "minecraft:gold_ingot",
+    {
+      "id": "#c:rings",
+      "required": false
+    },
+    {
+      "id": "#curios:ring",
+      "required": false
+    },
+    {
+      "id": "#curios:necklace",
+      "required": false
+    }
+  ]
+}

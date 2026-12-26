@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "frieren_magic:item/folio_h"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "frieren_magic:item/folio_b"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "frieren_magic:item/folio_c"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "frieren_magic:item/folio_k"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "frieren_magic:item/folio_p"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "frieren_magic:item/folio_g"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "frieren_magic:item/folio_h"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "frieren_magic:item/folio_s"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "frieren_magic:item/folio_x"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "frieren_magic:item/folio_m"
+    }
+  ]
+}

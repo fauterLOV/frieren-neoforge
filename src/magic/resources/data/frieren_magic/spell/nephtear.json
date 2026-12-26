@@ -1,0 +1,133 @@
+{
+  "school": "spell_power:frost",
+  "type": "ACTIVE",
+  "range": 32,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.55,
+      "animation": {
+        "id": "spell_engine:one_handed_projectile_charge"
+      },
+      "movement_speed": 0.75
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_projectile_release"
+    },
+    "sound": {
+      "id": "frieren_magic:ice",
+      "volume": 0.63,
+      "pitch": 1.08,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "AIM",
+    "aim": {
+      "required": false,
+      "sticky": true
+    }
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 2.25,
+        "extra_launch_count": 2,
+        "extra_launch_delay": 2
+      },
+      "projectile": {
+        "homing_angle": 1,
+        "divergence": 0.6,
+        "client_data": {
+          "light_level": 15,
+          "composite_model": {
+            "models": [
+              {
+                "fx": {
+                  "model_id": "frieren_magic:spell_projectile/nephtear",
+                  "scale": 1.0
+                },
+                "rotate_degrees_per_tick": 12
+              }
+            ]
+          }
+        }
+      },
+      "direction_offsets": [
+        {
+          "yaw": 0,
+          "pitch": 0
+        },
+        {
+          "yaw": -5,
+          "pitch": -3
+        },
+        {
+          "yaw": 5,
+          "pitch": -3
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "CUSTOM",
+        "custom": {
+          "handler": "frieren_magic:contact",
+          "intent": "HARMFUL"
+        }
+      }
+    },
+    {
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 3.8,
+        "damage": {
+          "spell_power_coefficient": 1,
+          "knockback": 0.3
+        }
+      },
+      "sound": {
+        "id": "frieren_magic:splinter",
+        "volume": 0.324,
+        "pitch": 1,
+        "randomness": 0.033
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:snowflake",
+            "batch": {
+              "shape": "SPHERE",
+              "count": 7,
+              "min_speed": 0.03,
+              "max_speed": 0.22
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:slowness",
+          "duration": 3,
+          "amplifier": 1
+        }
+      }
+    }
+  ],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

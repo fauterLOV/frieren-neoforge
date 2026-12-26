@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "entries": [
+    "frieren_magic:folios/homes",
+    "frieren_magic:folios/temples",
+    "frieren_magic:folios/expeditions",
+    "frieren_magic:folios/training",
+    "frieren_magic:folios/fortress",
+    "frieren_magic:folios/archives",
+    "frieren_magic:folios/sages",
+    "frieren_magic:folios/ashes"
+  ]
+}

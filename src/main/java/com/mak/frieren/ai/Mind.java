@@ -113,7 +113,9 @@ public final class Mind {
         if (self.level().isClientSide()) return null;
         List<Mob> candidates = self.level().getEntitiesOfClass(Mob.class,
                 self.getBoundingBox().inflate(16.0D),
-                m -> m.isAlive() && Compat.isMimic(m) && !self.recognizesMimic(m) && self.hasLineOfSight(m)
+                // The grimoire's roaming mimic fights by chasing and biting. It has no captive state.
+                m -> m.isAlive() && Compat.isMimic(m) && !(m instanceof dev.xelking.frieren.Mimic)
+                        && !self.recognizesMimic(m) && self.hasLineOfSight(m)
                         && (!(m instanceof com.mak.frieren.entity.CofferMimic c) || c.disguised()));
 
         Mob best = null;

@@ -1,0 +1,57 @@
+{
+  "grim": {
+    "title": ["Книга призыва Фрирен", "Frieren’s Summoning Book"],
+    "ru": ["В дорожной библиотеке найдётся место и для книги о встречах.", "Если захотите, изготовьте книгу призыва Фрирен из трёх книг, четырёх золотых слитков и двух осколков аметиста. Дневник заметит её в багаже.", "Фрирен можно встретить в мире и без книги. Если она уже путешествует с вами, оставьте книгу на полке. Для изучения чар нужен «Гримуар Севера»."],
+    "en": ["Every travelling library has room for a book about meetings.", "If you like, craft the book that summons Frieren using three books, four gold ingots and two amethyst shards. The journal will notice it in your luggage.", "You can also meet Frieren in the world. If she already travels with you, keep this book on the shelf. Use the Northern Grimoire to learn spells."]
+  },
+  "staff": {
+    "title": ["Посох для дороги", "A Staff for the Road"],
+    "ru": ["На долгом пути посох служит и в бою, и на привале.", "Сделайте посох Фрирен из двух палок, двух золотых слитков и осколка аметиста. Возьмите его в основную руку.", "Откройте гримуар клавишей G и осмотрите шесть ячеек. В начале пути среди них уже есть Зольтраак, полёт и цветочная поляна."],
+    "en": ["Over a long journey a staff serves you in battle and at rest.", "Craft Frieren’s staff with two sticks, two gold ingots and an amethyst shard. Hold it in your main hand.", "Open the grimoire with G and inspect the six slots. Your starting spells already include Zoltraak, Flight and Field of flowers."]
+  },
+  "zolt": {
+    "icon": "minecraft:target",
+    "title": ["Знать, куда целишься", "Know Your Target"],
+    "ru": ["Первый урок боевой магии начинается с осмотра поля.", "Выберите место вдали от домов. Проверьте, нет ли за целью жителей, спутников или домашних животных.", "Если раскладка начальная, удерживайте ПКМ с посохом в руке для Зольтраака. Остальные чары вызываются клавишами 2–6. Отметьте урок после удачного выстрела."],
+    "en": ["Your first lesson in battle magic begins with a look around the field.", "Find a spot far from homes. Make sure there are no villagers, companions or pets beyond the target.", "With the starting setup, hold right-click with your staff to cast Zoltraak. Use keys 2–6 for the other spells. Mark this lesson once you have fired a successful shot."]
+  },
+  "fly": {
+    "icon": "minecraft:feather",
+    "task": ["check"],
+    "title": ["Место для посадки", "Somewhere to Land"],
+    "ru": ["Сверху дорога кажется короче. До первой посадки.", "Выберите ровное место, примените «Полёт» с посохом и удерживайте прыжок для подъёма. Для первого урока хватит пары блоков над землёй.", "Следите за запасом сил. Спуститесь с помощью приседания и повторите заклинание у земли, чтобы завершить полёт."],
+    "en": ["The road seems shorter from above. At least until the first landing.", "Find level ground, cast Flight with your staff and hold jump to rise. Stay just a couple of blocks above the ground for your first lesson.", "Watch your reserves. Sneak to descend and cast the spell again near the ground to finish your flight."]
+  },
+  "mimic": {
+    "task": ["kill", "frieren:coffer_mimic", 1, "frieren_journey:mimics"],
+    "title": ["Слишком удачная находка", "Too Good a Find"],
+    "ru": ["Иногда у шкатулки есть зубы. Если встретите кофр-мимика или пещерного мимика и решитесь принять бой, одолейте одного из них.", "В тёмной пещере ниже Y=32 изучите подозрительный сундук заклинанием «Михайт» с расстояния 2–10 блоков. Розовый знак предупреждает об опасности. Даже мятная галочка иногда обманчива.", "У пещерного мимика можно найти потерянную страницу. Если предпочтёте обойти его, поищите страницу в сундуке библиотеки крепости. Эта охота необязательна."],
+    "en": ["Some treasure chests have teeth. If you encounter a coffer mimic or a cave mimic and choose to fight, defeat either one.", "In dark caves below Y=32, cast Mïkhait on a suspicious chest from 2–10 blocks away. A pink mark warns of danger. Even a mint checkmark can sometimes mislead you.", "A cave mimic can drop a lost page. If you prefer to sneak past it, look for a page in a stronghold library chest. This hunt is optional."]
+  },
+  "f1": {
+    "icon": "frieren_magic:grimoire",
+    "task": ["item", "frieren_magic:grimoire"],
+    "title": ["Гримуар Севера", "Northern Grimoire"],
+    "ru": ["Розовые лепестки на старой странице наводят на мысль о весне.", "Изготовьте «Гримуар Севера». Положите розовые лепестки и кусочек золота в верхний ряд, книгу и осколок аметиста под ними.", "Держите гримуар в багаже. Изучайте чары за опыт по клавише G или нажмите ПКМ с потерянной страницей в руке, чтобы выучить её чары бесплатно. Дубликаты можно подарить другу."],
+    "en": ["Pink petals pressed between old pages bring spring to mind.", "Craft the Northern Grimoire. Place pink petals and a gold nugget in the top row with a book and an amethyst shard directly underneath.", "Keep the grimoire in your inventory. Press G to learn spells with experience, or right-click with a lost page in hand to learn its spell for free. Give duplicates to a friend."]
+  },
+  "f2": {
+    "icon": "minecraft:oxeye_daisy",
+    "task": ["check"],
+    "title": ["Один цветок", "A Single Flower"],
+    "ru": ["У подножия старого дерева осталось место для одной ромашки.", "Откройте гримуар, найдите «Один цветок» и изучите его за один уровень опыта. С посохом в основной руке назначьте чары в любую ячейку, кроме «Цветочной поляны».", "Оставьте вторую руку свободной, направьте посох на землю и сотворите цветок. Отметьте урок, когда увидите ромашку."],
+    "en": ["At the foot of an old tree there is space for a single daisy.", "Open the grimoire, find A single flower and spend one experience level to learn it. Hold the staff in your main hand and assign the spell to any slot except Field of flowers.", "Leave your offhand empty, aim at the soil and cast the spell. Mark the lesson once you see a daisy."]
+  },
+  "f3": {
+    "icon": "minecraft:cornflower",
+    "task": ["item", "minecraft:cornflower"],
+    "title": ["Цвет у дороги", "Colour by the Road"],
+    "ru": ["Цветы на обочине могут подсказать, каким будет сад.", "Найдите василёк и положите его в инвентарь. Дождитесь записи в дневнике.", "Возьмите василёк во вторую руку. Маленький цветок служит образцом для чар. Посох оставьте в основной руке."],
+    "en": ["Roadside flowers offer a glimpse of the garden to come.", "Find a cornflower and put it in your inventory. Wait for the journal to record it.", "Move the cornflower to your offhand. A small flower serves as the pattern for the spell. Keep the staff in your main hand."]
+  },
+  "cast3": {
+    "title": ["Оставить цветущий луг", "Leave a Blooming Meadow"],
+    "ru": ["Путник уходит. Цветы остаются.", "С васильком во второй руке выберите «Цветочную поляну». Направьте посох на свободный участок дёрна вдали от чужих грядок и примените заклинание.", "Оглядитесь и отметьте появившиеся васильки. В другой раз попробуйте оставить вторую руку пустой. Тогда на поляне вырастут маки."],
+    "en": ["The traveller leaves. The flowers stay.", "Keep the cornflower in your offhand and choose Field of flowers. Aim at a clear patch of grass blocks away from anyone’s crops and cast the spell.", "Look around and mark the entry when the cornflowers appear. Another day, try leaving your offhand empty to grow poppies instead."]
+  }
+}

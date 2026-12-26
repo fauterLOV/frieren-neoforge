@@ -16,7 +16,7 @@ footer span{max-width:78ch}
 @media(max-width:660px){header,footer{flex-direction:column;padding:12px;gap:10px}small{display:none}footer span{font-size:12px}button{padding:8px 12px}}
 </style>
 <main>
-<header><h1><small>ПРОВОЖАЮЩАЯ В ПОСЛЕДНИЙ ПУТЬ ФРИРЕН · 3D</small>Фрирен с посохом и кейсом</h1>
+<header><h1><small>ПРОВОЖАЮЩАЯ В ПОСЛЕДНИЙ ПУТЬ ФРИРЕН · 3D</small><span id="subject">Фрирен с посохом и кейсом</span></h1>
 <nav aria-label="Модель"><button aria-pressed="true" id="both">Фрирен</button><button aria-pressed="false" id="rod">Посох</button></nav></header>
 <section><canvas tabindex="0" aria-label="3D-модель. Перетаскивание поворачивает, колесо или кнопки «−» и «+» меняют масштаб, Shift и перетаскивание сдвигают."></canvas><div id="error">Загрузка…</div></section>
 <footer><span id="hint">Перетаскивание — поворот · Колесо — масштаб к курсору · Shift + перетаскивание или правая кнопка — сдвиг · Двойной щелчок — сброс</span>
@@ -29,9 +29,8 @@ const $=id=>document.getElementById(id);
 const inFrame=window.self!==window.top;
 const MIN_ZOOM=.6, MAX_ZOOM=3.2, HOME_YAW=-.33, HOME_PITCH=.12;
 // This small reader targets the unindexed, world-space triangles produced by export.py.
-async function load(){
-  const embedded='__GLB__';
-  const bytes=embedded.startsWith('_')?new Uint8Array(await (await fetch('Frieren-with-staff.glb')).arrayBuffer()):Uint8Array.from(atob(embedded),c=>c.charCodeAt(0));
+async function load(embedded,filename){
+  const bytes=embedded.startsWith('_')?new Uint8Array(await (await fetch(filename)).arrayBuffer()):Uint8Array.from(atob(embedded),c=>c.charCodeAt(0));
   const size=new DataView(bytes.buffer).getUint32(12,true);
   const gltf=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+size)));
   function view(index){const v=gltf.bufferViews[index],start=28+size+v.byteOffset;return bytes.subarray(start,start+v.byteLength)}
@@ -43,21 +42,20 @@ async function load(){
   }));
   return gltf.meshes.map(m=>{
     const p=m.primitives[0],a=p.attributes;
-    return {rod:m.name.startsWith('staff_'),pos:attr(a.POSITION),uv:attr(a.TEXCOORD_0),tex:textures[p.material]};
+    return {pos:attr(a.POSITION),uv:attr(a.TEXCOORD_0),tex:textures[p.material]};
   });
 }
-let meshes,solo=false,yaw=HOME_YAW,pitch=HOME_PITCH,zoom=1,panX=0,panY=0,frame,depth,queued=false;
+let models,meshes,solo=location.hash==='#rod',yaw=HOME_YAW,pitch=HOME_PITCH,zoom=1,panX=0,panY=0,frame,depth,queued=false;
 let fit=null; // кэш подгонки: считается один раз для домашнего ракурса и размера холста
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(){yaw=HOME_YAW;pitch=HOME_PITCH;zoom=1;panX=0;panY=0;request()}
+function reset(){yaw=solo?0:HOME_YAW;pitch=solo?0:HOME_PITCH;zoom=1;panX=0;panY=0;request()}
 function request(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function computeFit(){
   const cw=canvas.clientWidth,ch=canvas.clientHeight;
   if(!meshes||!cw||!ch||!canvas.width){fit=null;return}
-  const c=Math.cos(HOME_YAW),s=Math.sin(HOME_YAW),u=Math.cos(HOME_PITCH),v=Math.sin(HOME_PITCH);
+  const c=Math.cos(solo?0:HOME_YAW),s=Math.sin(solo?0:HOME_YAW),u=Math.cos(solo?0:HOME_PITCH),v=Math.sin(solo?0:HOME_PITCH);
   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,radius=0;
   for(const m of meshes){
-    if(solo&&!m.rod)continue;
     const a=m.pos;
     for(let i=0;i<a.length;i+=3){
       const x=c*a[i]+s*a[i+2],z=-s*a[i]+c*a[i+2],y=-u*a[i+1]+v*z;
@@ -95,7 +93,6 @@ function draw(){
   const sc=fit.baseScale*zoom,panBx=panX*fit.k,panBy=panY*fit.k,cx=w/2,cy=h/2;
   const projected=[];
   for(const m of meshes){
-    if(solo&&!m.rod)continue;
     const a=m.pos,p=new Float32Array(a.length);
     for(let i=0;i<a.length;i+=3){
       const x=c*a[i]+s*a[i+2],z=-s*a[i]+c*a[i+2],y=-u*a[i+1]+v*z;
@@ -108,7 +105,8 @@ function draw(){
       const x=p[j],y=p[j+1],z=p[j+2],a=p[j+3]-x,b=p[j+4]-y,e=p[j+5]-z,d=p[j+6]-x,f=p[j+7]-y,g=p[j+8]-z;
       const nz=a*f-b*d;if(Math.abs(nz)<1e-6)continue;
       const nx=b*g-e*f,ny=e*d-a*g;
-      const light=.67+.38*Math.abs(-.38*nx-.57*ny+.73*nz)/Math.hypot(nx,ny,nz);
+      const length=Math.hypot(nx,ny,nz);
+      const light=solo ? .795+.205*Math.abs(nz)/length : .69+.38*Math.abs(-.38*nx-.57*ny+.73*nz)/length;
       const left=Math.max(0,Math.floor(x+Math.min(0,a,d))),right=Math.min(w,Math.ceil(x+Math.max(0,a,d)));
       const top=Math.max(0,Math.floor(y+Math.min(0,b,f))),bottom=Math.min(h,Math.ceil(y+Math.max(0,b,f)));
       for(let row=top;row<bottom;row++)for(let col=left;col<right;col++){
@@ -186,9 +184,21 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'||e.key==='0'){e.preventDefault();reset()}
 });
 $('minus').onclick=()=>zoomBy(.8);$('plus').onclick=()=>zoomBy(1.25);$('reset').onclick=reset;
-for(const id of ['both','rod'])$(id).onclick=()=>{solo=id==='rod';$('both').setAttribute('aria-pressed',!solo);$('rod').setAttribute('aria-pressed',solo);computeFit();reset()};
+function selectModel(rod){
+  solo=rod;
+  $('both').setAttribute('aria-pressed',!solo);
+  $('rod').setAttribute('aria-pressed',solo);
+  $('subject').textContent=solo?'Посох Фрирен':'Фрирен с посохом и кейсом';
+  if(models)meshes=models[solo?1:0];
+  computeFit();reset();
+}
+for(const id of ['both','rod'])$(id).onclick=()=>{
+  selectModel(id==='rod');
+  try{history.replaceState(null,'',solo?'#rod':'#both')}catch{}
+};
+window.addEventListener('hashchange',()=>selectModel(location.hash==='#rod'));
 if(inFrame)$('hint').textContent='Перетаскивание — поворот · Кнопки «−» и «+» или два пальца — масштаб · Shift + перетаскивание — сдвиг · Двойной щелчок — сброс';
 new ResizeObserver(resize).observe(canvas);
-load().then(data=>{meshes=data;$('error').remove();computeFit();reset()}).catch(err=>{$('error').textContent='Откройте файл Frieren-3D.html из релиза.';console.error(err)});
+Promise.all([load('__GLB__','Frieren-with-staff.glb'),load('__STAFF_GLB__','Staff.glb')]).then(data=>{models=data;$('error').remove();selectModel(solo)}).catch(err=>{$('error').textContent='Откройте файл Frieren-3D.html из релиза.';console.error(err)});
 </script>
 </html>

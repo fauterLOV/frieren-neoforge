@@ -1,0 +1,44 @@
+{
+  "school": "spell_power:arcane",
+  "type": "ACTIVE",
+  "range": 28,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.45,
+      "animation": {
+        "id": "spell_engine:one_handed_area_charge"
+      },
+      "movement_speed": 0.75
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_area_release"
+    },
+    "sound": {
+      "id": "frieren_magic:trace",
+      "volume": 0.48,
+      "pitch": 1.02,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CUSTOM",
+    "custom": {
+      "handler": "frieren_magic:weave"
+    }
+  },
+  "impacts": [],
+  "cost": {
+    "exhaust": 0,
+    "durability": 0,
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

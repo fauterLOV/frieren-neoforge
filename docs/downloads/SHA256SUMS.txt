@@ -1,0 +1,2 @@
+2803f2ab8e22cc059c1175e4c913633b860e49a8ca0da95788bf502fd3a952b2  frieren-1.5.0-beta.37.jar
+3bb2ae5e7c6c468f4ede56afebe8c4d7c060a94184c34bf8af43e8afdc8ac2e2  frieren_magic-1.0.1.jar

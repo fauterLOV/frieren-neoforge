@@ -10,6 +10,14 @@ Textures taken verbatim from Frieren Spells 1.11.7
 - `assets/frieren/textures/entity/zoltraak_circle.png` (addon: `assets/frierenvoid/textures/spell/zoltraak_circle.png`)
 - `assets/frieren/textures/entity/zoltraak_glow.png` (addon: `assets/frierenvoid/textures/spell/zoltraak_glow.png`)
 
+The shared beam pass also ports the following MIT shader sources into the
+`frieren` namespace. The white beam keeps the addon profile and adds a small
+ivory/navy palette adaptation so the spell belongs to the Frieren skin and
+the rest of this mod:
+
+- `assets/frieren/shaders/core/zoltraak_beam.{json,vsh,fsh}`
+- `assets/frieren/shaders/core/black_zoltraak_beam.{json,vsh,fsh}`
+
 ```
 MIT License
 
@@ -36,5 +44,28 @@ SOFTWARE.
 
 ## Iron's Spells 'n Spellbooks
 
-Several of our spell effect textures and scroll bases are reworked from Iron's
-Spells 'n Spellbooks CC assets by `tools/spell_textures.py`.
+Earlier versions of the companion mod used reworked spell effects and scroll
+bases from Iron's Spells 'n Spellbooks. This historical credit applies to those
+assets. The spell icons in Northern Grimoire are by Y_U_S_M_A_N (Xelking).
+
+## Northern Grimoire (Frieren Magic) by Y_U_S_M_A_N (Xelking)
+
+The companion mod is by fauterLOV1. The separate frieren_magic module adapts
+Frieren Magic 1.0.0 by Y_U_S_M_A_N (Xelking). The original implementation,
+artwork, sounds and catalogue retain their respective ownership. This edition
+connects the staff to Spell Engine, adapts registry IDs and replaces the spell
+visuals. Publication of the adapted JAR, icons and catalogue on this project’s
+site is by separate permission from the author. The original installation
+bundle and third-party dependencies are not distributed here. This notice
+grants no further redistribution rights.
+
+The grimoire includes Cormorant (Copyright 2015 the Cormorant Project Authors)
+and Frieren Dawn Sans, derived from Manrope (Copyright 2018 The Manrope Project
+Authors). The grimoire JAR contains the SIL Open Font License 1.1 texts and
+attribution in META-INF/licenses/Cormorant-OFL.txt, META-INF/licenses/OFL-Manrope.txt
+and META-INF/licenses/NOTICE.txt.
+
+Spell Engine, Spell Power Attributes, Cloth Config, Curios and Player Animator
+are installed separately and retain their respective licenses. File versions
+are listed in [DEPENDENCIES.md](DEPENDENCIES.md). The previous asset credits
+remain applicable even when the original spell mods are absent from the profile.

@@ -13,6 +13,7 @@ public final class StaffGripGeometrySmoke {
     private static int checks;
 
     public static void main(String[] args) {
+        com.mak.frieren.client.StaffMeshSmoke.verify();
         float maxGap = 0;
         for (boolean slim : new boolean[]{false, true}) {
             verifyTransition(slim);
@@ -88,6 +89,10 @@ public final class StaffGripGeometrySmoke {
             for (float phase : new float[]{0,.25F,.5F,.75F,1}) {
                 Matrix4f aimed = StaffPoseMath.aimAtView(held,grip,phase);
                 check(aimed.isFinite(), "first-person finite");
+                var rendered = StaffGripPose.firstPerson(aimed, false, phase, 0, .85F, 1F, .35F).staff();
+                check(StaffPoseMath.axis(rendered).distance(StaffPoseMath.axis(aimed))<1e-5F,
+                        "opening correction changed aim");
+                if (phase==1) check(rendered.equals(aimed,1e-5F), "full aim must preserve the wrist roll");
                 check(aimed.getTranslation(new Vector3f()).distance(grip)<1e-6F, "view aim moves main palm");
                 if (phase==1) check(StaffPoseMath.axis(aimed).distance(new Vector3f(0,0,-1))<1e-5F,
                         "first-person rotation composed in wrong coordinate frame");

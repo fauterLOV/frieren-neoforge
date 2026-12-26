@@ -1,0 +1,230 @@
+{
+  "gather": {
+    "subtitle": "subtitles.frieren_magic.gather",
+    "sounds": [
+      "frieren_magic:magic/gather"
+    ]
+  },
+  "omen": {
+    "subtitle": "subtitles.frieren_magic.omen",
+    "sounds": [
+      "frieren_magic:magic/omen"
+    ]
+  },
+  "gleam": {
+    "subtitle": "subtitles.frieren_magic.gleam",
+    "sounds": [
+      "frieren_magic:magic/gleam"
+    ]
+  },
+  "zoltraak": {
+    "subtitle": "subtitles.frieren_magic.zoltraak",
+    "sounds": [
+      "frieren_magic:magic/zoltraak"
+    ]
+  },
+  "eclipse": {
+    "subtitle": "subtitles.frieren_magic.eclipse",
+    "sounds": [
+      "frieren_magic:magic/eclipse"
+    ]
+  },
+  "impact": {
+    "subtitle": "subtitles.frieren_magic.impact",
+    "sounds": [
+      "frieren_magic:magic/impact"
+    ]
+  },
+  "ward": {
+    "subtitle": "subtitles.frieren_magic.ward",
+    "sounds": [
+      "frieren_magic:magic/ward"
+    ]
+  },
+  "parry": {
+    "subtitle": "subtitles.frieren_magic.parry",
+    "sounds": [
+      "frieren_magic:magic/parry"
+    ]
+  },
+  "break": {
+    "subtitle": "subtitles.frieren_magic.break",
+    "sounds": [
+      "frieren_magic:magic/break"
+    ]
+  },
+  "silk": {
+    "subtitle": "subtitles.frieren_magic.silk",
+    "sounds": [
+      "frieren_magic:magic/silk"
+    ]
+  },
+  "cut": {
+    "subtitle": "subtitles.frieren_magic.cut",
+    "sounds": [
+      "frieren_magic:magic/cut"
+    ]
+  },
+  "stone": {
+    "subtitle": "subtitles.frieren_magic.stone",
+    "sounds": [
+      "frieren_magic:magic/stone"
+    ]
+  },
+  "water": {
+    "subtitle": "subtitles.frieren_magic.water",
+    "sounds": [
+      "frieren_magic:magic/water"
+    ]
+  },
+  "ice": {
+    "subtitle": "subtitles.frieren_magic.ice",
+    "sounds": [
+      "frieren_magic:magic/ice"
+    ]
+  },
+  "splinter": {
+    "subtitle": "subtitles.frieren_magic.splinter",
+    "sounds": [
+      "frieren_magic:magic/splinter"
+    ]
+  },
+  "petals": {
+    "subtitle": "subtitles.frieren_magic.petals",
+    "sounds": [
+      "frieren_magic:magic/petals"
+    ]
+  },
+  "gale": {
+    "subtitle": "subtitles.frieren_magic.gale",
+    "sounds": [
+      "frieren_magic:magic/gale"
+    ]
+  },
+  "fire": {
+    "subtitle": "subtitles.frieren_magic.fire",
+    "sounds": [
+      "frieren_magic:magic/fire"
+    ]
+  },
+  "storm": {
+    "subtitle": "subtitles.frieren_magic.storm",
+    "sounds": [
+      "frieren_magic:magic/storm"
+    ]
+  },
+  "wings": {
+    "subtitle": "subtitles.frieren_magic.wings",
+    "sounds": [
+      "frieren_magic:magic/wings"
+    ]
+  },
+  "lift": {
+    "subtitle": "subtitles.frieren_magic.lift",
+    "sounds": [
+      "frieren_magic:magic/lift"
+    ]
+  },
+  "star": {
+    "subtitle": "subtitles.frieren_magic.star",
+    "sounds": [
+      "frieren_magic:magic/star"
+    ]
+  },
+  "pulse": {
+    "subtitle": "subtitles.frieren_magic.pulse",
+    "sounds": [
+      "frieren_magic:magic/pulse"
+    ]
+  },
+  "chains": {
+    "subtitle": "subtitles.frieren_magic.chains",
+    "sounds": [
+      "frieren_magic:magic/chains"
+    ]
+  },
+  "dissolve": {
+    "subtitle": "subtitles.frieren_magic.dissolve",
+    "sounds": [
+      "frieren_magic:magic/dissolve"
+    ]
+  },
+  "passage": {
+    "subtitle": "subtitles.frieren_magic.passage",
+    "sounds": [
+      "frieren_magic:magic/passage"
+    ]
+  },
+  "dream": {
+    "subtitle": "subtitles.frieren_magic.dream",
+    "sounds": [
+      "frieren_magic:magic/dream"
+    ]
+  },
+  "scales": {
+    "subtitle": "subtitles.frieren_magic.scales",
+    "sounds": [
+      "frieren_magic:magic/scales"
+    ]
+  },
+  "gold": {
+    "subtitle": "subtitles.frieren_magic.gold",
+    "sounds": [
+      "frieren_magic:magic/gold"
+    ]
+  },
+  "curse": {
+    "subtitle": "subtitles.frieren_magic.curse",
+    "sounds": [
+      "frieren_magic:magic/curse"
+    ]
+  },
+  "grace": {
+    "subtitle": "subtitles.frieren_magic.grace",
+    "sounds": [
+      "frieren_magic:magic/grace"
+    ]
+  },
+  "trace": {
+    "subtitle": "subtitles.frieren_magic.trace",
+    "sounds": [
+      "frieren_magic:magic/trace"
+    ]
+  },
+  "hush": {
+    "subtitle": "subtitles.frieren_magic.hush",
+    "sounds": [
+      "frieren_magic:magic/hush"
+    ]
+  },
+  "kettle": {
+    "subtitle": "subtitles.frieren_magic.kettle",
+    "sounds": [
+      "frieren_magic:magic/kettle"
+    ]
+  },
+  "hearth": {
+    "subtitle": "subtitles.frieren_magic.hearth",
+    "sounds": [
+      "frieren_magic:magic/hearth"
+    ]
+  },
+  "clean": {
+    "subtitle": "subtitles.frieren_magic.clean",
+    "sounds": [
+      "frieren_magic:magic/clean"
+    ]
+  },
+  "page": {
+    "subtitle": "subtitles.frieren_magic.page",
+    "sounds": [
+      "frieren_magic:magic/page"
+    ]
+  },
+  "spark": {
+    "subtitle": "subtitles.frieren_magic.spark",
+    "sounds": [
+      "frieren_magic:magic/spark"
+    ]
+  }
+}

@@ -8,7 +8,7 @@ import org.joml.Vector3f;
 public final class StaffGripPose {
     // Bundled mesh body bounds, in blocks before the holder's uniform scale.
     public static final float SHAFT_MIN = -0.55F;
-    public static final float SHAFT_MAX = 1.11F;
+    public static final float SHAFT_MAX = 1.085F;
     public record Pose(Quaternionf right, Quaternionf left, Matrix4f staff,
                        Vector3f rightPalm, Vector3f leftPalm, float supportGap) {}
     public record ViewPose(Matrix4f staff, Vector3f support) {}
@@ -33,11 +33,20 @@ public final class StaffGripPose {
     }
 
     static float restPitch(float flight, float draw) {
-        float ground = -(float)Math.PI / 2 + .63F * (1 - draw);
+        float ground = -(float)Math.PI / 2 + .50F + .18F * (1 - draw);
         return ground + (-.26F - ground) * flight;
     }
 
-    static float restYaw(float flight) { return -.55F - .71F * flight; }
+    static float restYaw(float flight) { return .57F - 1.83F * flight; }
+
+    /** Mesh +X is the wrap, -X the open arc. At rest Rx(-PI) reverses Y and Z,
+     * so cancel the carry heading before turning the wrap toward the holder. */
+    static float ringRoll(float flight, float weight, float yaw) {
+        // As the shaft levels, lower the wrap below the sight line. Keep the
+        // rotation continuous even if the camera passes through straight ahead.
+        float start = (float) (Math.PI / 2) + restYaw(flight) - yaw;
+        return start + ((float) (Math.PI * 1.5) - start) * weight;
+    }
 
     static float restGrip(float size, float flight) {
         float ground = Math.min(.15F, SHAFT_MIN + .77F / size);
@@ -87,8 +96,8 @@ public final class StaffGripPose {
         Vector3f rightTarget = centre.fma(radius, forward);
         Vector3f leftTarget = new Vector3f(rightTarget).fma(spacing, axis);
         float lift = 4 * draw * (1 - draw);
-        Quaternionf restRight = new Quaternionf().rotationZYX(.08F + .15F * lift, -.18F * lift,
-                -.12F * draw - .49F * lift);
+        Quaternionf restRight = new Quaternionf().rotationZYX(.11F + .12F * lift, -.18F * lift,
+                -.74F * draw - .25F * lift);
         Quaternionf restLeft = new Quaternionf().rotationZYX(-0.06F, 0, -0.05F);
         Vector3f reach = rightTarget.sub(rightShoulder);
         if (luggage) {
@@ -109,8 +118,7 @@ public final class StaffGripPose {
             restGrip += (1 - flight) * Math.min(0, SHAFT_MIN + clearance / (-axis.y * size) - restGrip);
         }
         float gripAlong = restGrip + ((luggage ? -.08F : SHAFT_MIN + .045F / size) - restGrip) * weight;
-        // Turn the ring edge-on to the ground as the staff levels out.
-        staffRotation.rotateY(-1.35F * weight - .85F * carry);
+        staffRotation.rotateY(ringRoll(flight, weight, yaw));
         Matrix4f staff = new Matrix4f().translation(rightPalm).rotate(staffRotation)
                 .scale(size).translate(0, -gripAlong, 0);
         Vector3f delta = new Vector3f(leftPalm).sub(rightPalm);
@@ -129,15 +137,31 @@ public final class StaffGripPose {
     public static ViewPose firstPerson(Matrix4f held, boolean slim, float phase, float flight,
                                        float scale, float viewScale, float groundSupport) {
         Vector3f grip = held.getTranslation(new Vector3f());
+        // Carry the open arc forward at rest. Keep the wrist roll supplied by
+        // aimAtView at full draw: it already points the shaft down the reticle,
+        // and shows the crystal and wrap in profile rather than edge-on.
+        Vector3f shaft = StaffPoseMath.axis(held);
         Quaternionf rotation = held.getUnnormalizedRotation(new Quaternionf());
-        float gripLocal = 0;
+        if (phase < 1 && flight < 1) {
+            Vector3f back = new Vector3f(1, 0, 0).cross(shaft);
+            if (back.lengthSquared() > 1e-6F) {
+                back.normalize();
+                Vector3f face = new Vector3f(back).cross(shaft);
+                Quaternionf carry = new Quaternionf().setFromNormalized(new org.joml.Matrix3f(back, shaft, face));
+                rotation = carry.slerp(rotation, StaffPoseMath.ease(phase));
+            }
+        }
+        // Hold higher on the wood while idle. The gold cap stays in the frame
+        // at normal FOV without shrinking the aimed staff or moving the hand.
+        float gripLocal = Math.clamp(1.90F - 1.19F / viewScale, .08F, .94F)
+                * (1 - StaffPoseMath.ease(phase)) * (1 - flight);
         float distance = groundSupport * viewScale;
         if (flight > 0) {
             Pose air = thirdPerson(slim, phase, 0, 0, scale, true);
             var view = new Matrix4f().scaling(-1, -1, 1).mul(air.staff());
             rotation.slerp(view.getUnnormalizedRotation(new Quaternionf()), flight);
             // The right palm is NOT at mesh zero in the third-person rig.
-            gripLocal = new Matrix4f(air.staff()).invert().transformPosition(new Vector3f(air.rightPalm())).y * flight;
+            gripLocal += new Matrix4f(air.staff()).invert().transformPosition(new Vector3f(air.rightPalm())).y * flight;
             distance += (air.rightPalm().distance(air.leftPalm()) - distance) * flight;
         }
         var staff = new Matrix4f().translation(grip).rotate(rotation).scale(viewScale + (scale - viewScale) * flight)

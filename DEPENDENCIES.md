@@ -2,9 +2,12 @@
 
 ## Базовая установка
 
-Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net/) **21.1.268**. В метаданных мода указан минимум 21.1.248, но Curios из таблицы требует как минимум 21.1.265. Для полной сборки рекомендуется 21.1.268.
+Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net/) **21.1.268**. Для версии со Spell Engine установи оба мода и пять библиотек из проверенного комплекта. В [тестовом профиле Dragons + «Гримуар Севера»](pack/fantasy/grimoire/README.md) они уже есть.
 
-«Телепорт посоха», «Цветочное поле» и ручной выбор наряда доступны в базовой установке. Для полёта, Зольтраака и барьера нужны моды ниже.
+- **Frieren: The Last Journey 1.5.0-beta.36** (`frieren`) — спутница, посох и интеграция с магией. Зависит от «Гримуара Севера».
+- **Гримуар Севера 1.0.0+journey.2** (`frieren_magic`) — отдельный мод заклинаний на Spell Engine.
+
+Оригинальный `frieren-magic-neoforge-1.21.1-1.0.0.jar` использует идентификатор `frieren` и конфликтует с основным модом. Для игры нужен именно вариант с идентификатором `frieren_magic`. Одного переименования файла недостаточно.
 
 ## Сезонная одежда
 
@@ -20,20 +23,23 @@ Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net
 
 В дополнительной руке чемодан виден со стороны, а от первого лица остаётся только значок слота. С занятым чемоданом слотом игрок и спутница держат посох одной рукой. При посадке на землю спутница ставит чемодан рядом визуально. Для проверки на ближайшей спутнице с пустой второй рукой: `/execute as @e[type=frieren:frieren,sort=nearest,limit=1,distance=..6] unless items entity @s weapon.offhand * run item replace entity @s weapon.offhand with frieren:suitcase`.
 
-## Полный набор для магии
+## Магия на Spell Engine
 
-Выбирай файлы для **1.21.1 / NeoForge**. На сервере и клиентах используй одинаковые версии. Библиотеки из таблицы устанавливаются отдельно.
+Установи версии для **NeoForge 1.21.1** на клиенте и сервере. Приведены версии, закреплённые для этой сборки.
 
-| Мод | Версия | Зачем нужен |
+| Мод | Версия | Назначение |
 | --- | --- | --- |
-| [Iron’s Spells ’n Spellbooks](https://modrinth.com/mod/irons-spells-n-spellbooks/version/Gzh2DpBL) | 3.16.4 | Мана и магия посоха |
-| Frieren Spells — Iron’s Spells Addon (`frierenvoid`) | 1.11.7 | Зольтраак и защитная магия |
-| [Curios API](https://modrinth.com/mod/curios/version/8lywiRts) | 9.6.1 | Требуется Iron’s Spells |
-| [GeckoLib](https://modrinth.com/mod/geckolib/version/k7D9pAsm) | 4.9.6 | Требуется Iron’s Spells и Iron’s Lib |
-| [Iron’s Lib](https://modrinth.com/mod/irons-lib/version/26w23ufT) (`irons_lib`) | 2.4.0 | Требуется Iron’s Spells |
-| [Player Animator](https://modrinth.com/mod/playeranimator/version/HJZB6bmA) | 2.0.4+1.21.1 | Требуется Iron’s Spells и клиенту Frieren Spells |
+| [Spell Engine](https://modrinth.com/mod/spell-engine/version/IYoY9AHA) | 1.10.9 | Применение заклинаний и привязка к посоху |
+| [Spell Power Attributes](https://modrinth.com/mod/spell-power/version/RFCD8Aio) | 1.6.0 | Атрибуты магии |
+| [Cloth Config](https://modrinth.com/mod/cloth-config/version/hKRoaPL6) | 15.0.166 | Настройки Spell Engine |
+| [Player Animator](https://modrinth.com/mod/playeranimator/version/HJZB6bmA) | 2.0.4+1.21.1 | Анимации заклинаний и спутницы |
+| [Curios API](https://modrinth.com/mod/curios/version/8lywiRts) | 9.6.1 | Совместимость экипировки, требуется для Cataclysm |
 
-Файлы аддона и библиотеки: `frierenvoid-1.21.1-neoforge-1.11.7.jar`, `irons_lib-1.21.1-2.4.0.jar`. Аддон 1.11.7 рассчитан на Iron’s Spells от 3.16.3 до 3.17 **не включительно**.
+Все пять файлов из локального комплекта FrierenMagic-1.21.1-1.0.0-mods.zip совпадают по SHA-512 с закреплёнными библиотеками профиля. У Curios различаются имена файлов, достаточно одной копии. В метаданных Spell Engine 1.10.9 для NeoForge Curios указан как необязательный. В Dragons он нужен Cataclysm. Для этой версии Curios требуется NeoForge 21.1.265 или новее.
+
+Tiny Config 3.1.0 встроен в обе библиотеки магии. Отдельный JAR не нужен. [GeckoLib 4.9.6](https://modrinth.com/mod/geckolib/version/k7D9pAsm) остаётся для Dragon Mounts Remastered, Aquamirae, The Graveyard и Mowzie’s Mobs. Для загрузки потерянных страниц, звуков и пещерного мимика дополнительные библиотеки не нужны.
+
+Из нового профиля исключены Frieren Spells (frierenvoid), Iron’s Spells ’n Spellbooks (irons_spellbooks) и Iron’s Lib (irons_lib). При проверке обязательных зависимостей остальных модов и их вложенных библиотек ссылок на исключённую тройку не найдено. Для старых миров с предметами этих модов сохрани прежний экземпляр.
 
 ## Анимации спутницы в 1.5.0-beta.3
 
@@ -46,11 +52,4 @@ Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net
 
 ## Для разработчиков
 
-Gradle Wrapper 8.14, NeoForge ModDev 2.0.107, JDK 21. Для компиляции Gradle получает Player Animator и Iron’s Spells через Modrinth Maven. Если сеть недоступна, можно положить в `libs/` точные локальные копии:
-
-```text
-irons_spellbooks-1.21.1-3.16.4.jar
-player-animation-lib-forge-2.0.4+1.21.1.jar
-```
-
-`compileOnly` не устанавливает библиотеки в игру. Для `runClient` с магией положи полный набор в `run/mods/`. Сам проект загружается из исходников, второй экземпляр `frieren-*.jar` в `run/mods/` не нужен.
+Gradle Wrapper 8.14, NeoForge ModDev 2.0.107, JDK 21. Список зависимостей компиляции см. в [build.gradle](build.gradle), требования загрузчика — в [neoforge.mods.toml](src/main/resources/META-INF/neoforge.mods.toml). Зависимости `compileOnly` не добавляются автоматически в игровой профиль. Для `runClient` устанавливай в `run/mods/` только те библиотеки из таблицы, которых нет в конфигурации запуска. Сам проект загружается из исходников.

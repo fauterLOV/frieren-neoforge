@@ -53,7 +53,7 @@ public final class FrierenConfig {
                 .define("canDie", false);
 
         spellChargesEnabled = b
-                .comment("Require a 'Zoltraak Charge' item to cast magic when Iron's Spells is not installed.")
+                .comment("Require one Zoltraak Charge from the owner's inventory per companion shot.")
                 .define("spellChargesEnabled", true);
 
         mimics = b
@@ -65,7 +65,7 @@ public final class FrierenConfig {
                 .define("spawnOnWorldStart", true);
 
         b.push("defense");
-        autoDefense = b.comment("Automatically use Defensive Magic when Frieren Spells is available.")
+        autoDefense = b.comment("Let the companion automatically raise her defensive barrier.")
                 .define("enabled", true);
         strongEnemyHealth = b.comment("Maximum health in HP that qualifies a mob for piercing the extra close-range guard. Bosses always qualify.")
                 .defineInRange("strongEnemyHealth", 100D, 1D, 1000000D);

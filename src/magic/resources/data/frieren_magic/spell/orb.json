@@ -1,0 +1,116 @@
+{
+  "school": "spell_power:arcane",
+  "type": "ACTIVE",
+  "range": 24,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.5,
+      "animation": {
+        "id": "spell_engine:one_handed_projectile_charge"
+      },
+      "movement_speed": 0.75
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_projectile_release"
+    },
+    "sound": {
+      "id": "frieren_magic:pulse",
+      "volume": 0.68,
+      "pitch": 1.08,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "AIM",
+    "aim": {
+      "required": false,
+      "sticky": true
+    }
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.81,
+        "extra_launch_count": 0,
+        "extra_launch_delay": 1
+      },
+      "projectile": {
+        "homing_angle": 1,
+        "divergence": 0,
+        "client_data": {
+          "light_level": 15,
+          "composite_model": {
+            "models": [
+              {
+                "fx": {
+                  "model_id": "frieren_magic:spell_projectile/orb",
+                  "scale": 0.78
+                },
+                "rotate_degrees_per_tick": 12
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 9,
+        "damage": {
+          "spell_power_coefficient": 1,
+          "knockback": 1.4
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:cherry_leaves",
+            "batch": {
+              "shape": "SPHERE",
+              "count": 7,
+              "min_speed": 0.03,
+              "max_speed": 0.22
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  },
+  "area_impact": {
+    "radius": 3.6,
+    "sound": {
+      "id": "frieren_magic:pulse",
+      "volume": 0.68,
+      "pitch": 0.83,
+      "randomness": 0.033
+    },
+    "visuals": {
+      "particles": [
+        {
+          "id": "minecraft:cherry_leaves",
+          "batch": {
+            "shape": "SPHERE",
+            "count": 24,
+            "min_speed": 0.22,
+            "max_speed": 0.48
+          }
+        }
+      ]
+    }
+  }
+}

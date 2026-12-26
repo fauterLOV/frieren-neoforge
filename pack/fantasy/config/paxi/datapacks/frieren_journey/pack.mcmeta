@@ -1,0 +1,18 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "The Last Journey • Dragons | Совместимость модов"
+  },
+  "filter": {
+    "block": [
+      {
+        "namespace": "create",
+        "path": "recipe/sequenced_assembly/(high_sensitivity_)?(black_and_white|color)_film_developing\\.json"
+      },
+      {
+        "namespace": "supplementaries",
+        "path": "faucet_interactions/etcetera_rubber_from_logs\\.json"
+      }
+    ]
+  }
+}

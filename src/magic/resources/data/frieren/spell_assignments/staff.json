@@ -1,0 +1,12 @@
+{
+  "access": "CONTAINED",
+  "max_spell_count": 6,
+  "spell_ids": [
+    "frieren_magic:zoltraak",
+    "frieren_magic:barrier",
+    "frieren_magic:flight",
+    "frieren_magic:heal",
+    "frieren_magic:meadow",
+    "frieren_magic:sense"
+  ]
+}

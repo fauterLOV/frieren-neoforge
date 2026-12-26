@@ -57,7 +57,7 @@ public final class MikheitVisuals {
         }
     }
 
-    private static final List<Seal> ACTIVE = new ArrayList<>();
+    private static final List<Seal> ACTIVE = ClientFxState.track(new ArrayList<>());
     private static int nextSeed = 1;
 
     /** Seal layers drawn so far; the client smoke test uses it to prove the pass ran. */

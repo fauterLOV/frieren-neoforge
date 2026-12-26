@@ -92,19 +92,18 @@ def rod(held, floor=0.):
     arrays = {k: np.array(staff[k], dtype=float).reshape(-1, 4, 5) for k in ('body', 'head', 'gem')}
     ys = np.concatenate([a[:, :, 1] for a in arrays.values()])
     factor = 2.56 * .85 / np.ptp(ys)
+    arrays['body'][:, :, [0, 2]] *= staff.get('shaftScale', 1.) * .5
     if held:
         rotation = rotate([0, -5, -12])
         axis = rotation[:, 1]
         hand = arm([5.5, 13, 0]) * scale
         # Slide along the shaft, keeping the hand on its centreline.
-        tip = arrays['body'][:, :, :3] * [factor * .5, factor, factor * .5]
+        tip = arrays['body'][:, :, :3] * factor
         bottom = (tip @ rotation[1]).min() + hand[1]
         origin = hand + axis * ((floor - bottom) / axis[1])
     for part, quads in arrays.items():
         for q in quads:
             p = q[:, :3] * factor
-            if part == 'body':
-                p[:, [0, 2]] *= .5
             if held:
                 p = p @ rotation.T + origin
             yield 'staff_' + part, 1, p, q[:, 3:] / staff['texture']
@@ -184,4 +183,5 @@ if __name__ == '__main__':
     export('Staff', rod(False))
     template = (HERE / 'viewer.html').read_text(encoding='utf8')
     data = b64encode((HERE / 'Frieren-with-staff.glb').read_bytes()).decode('ascii')
-    (HERE / 'Frieren-3D.html').write_text(template.replace('__GLB__', data), encoding='utf8')
+    standalone = b64encode((HERE / 'Staff.glb').read_bytes()).decode('ascii')
+    (HERE / 'Frieren-3D.html').write_text(template.replace('__GLB__', data).replace('__STAFF_GLB__', standalone), encoding='utf8')

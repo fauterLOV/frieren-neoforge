@@ -4,7 +4,8 @@ import com.google.common.collect.MapMaker;
 import com.mak.frieren.FrierenMod;
 import com.mak.frieren.entity.FrierenEntity;
 import com.mak.frieren.item.FrierenItems;
-import com.mak.frieren.item.StaffFlightSpell;
+import com.mak.frieren.item.StaffMagic;
+import com.mak.frieren.util.StaffAimState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,10 @@ public final class StaffMotion {
         boolean holding;
         if (actor instanceof Player player) {
             holding = actor.getMainHandItem().is(FrierenItems.STAFF.get());
-            flying = holding && StaffFlightSpell.active(player) && !player.onGround();
+            flying = holding && player.getAbilities().flying && !player.onGround();
+            // Observe the synced wind-up without handling input or submitting a second cast.
+            if (holding && StaffMagic.casting(player)) StaffAimState.shot(player);
+            if (!holding) StaffAimState.clear(player);
         } else if (actor instanceof FrierenEntity mage) {
             flying = mage.isAirborne() || mage.testPose() == FrierenEntity.TestPose.FLY;
             holding = mage.hasStaffOut();

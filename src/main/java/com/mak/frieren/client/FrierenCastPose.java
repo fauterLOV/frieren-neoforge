@@ -36,9 +36,8 @@ public record FrierenCastPose(FrierenPoseMath.ArmPose rear, FrierenPoseMath.ArmP
         float start = StaffGripPose.restPitch(flight, draw);
         float angle = start + (pitch - start) * t;
         float heading = StaffGripPose.restYaw(flight);
-        float roll = -.85F * flight;
         Quaternionf rotation = new Quaternionf().rotationY(heading + (-side - heading) * t)
-                .rotateX(angle - (float) Math.PI / 2).rotateY(roll + (-1.35F - roll) * t);
+                .rotateX(angle - (float) Math.PI / 2).rotateY(StaffGripPose.ringRoll(flight, t, yaw));
         Vector3f axis = new Vector3f(0, 1, 0).rotate(rotation);
 
         float span = Math.min(GRIP_SPAN, size * 16F * 1.05F);

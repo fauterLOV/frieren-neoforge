@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.scores.Team;
 
 import java.util.List;
 
@@ -29,6 +30,8 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
 
     private static final float BUBBLE_SCALE = 0.0225F;
     private static final int BUBBLE_WIDTH = 150;
+    /** Nameplates use world space, independently of her smaller model and seated offset. */
+    private PoseStack.Pose nameTagPose;
 
     public FrierenRenderer(EntityRendererProvider.Context ctx, boolean slim) {
         super(ctx, new FrierenModel(ctx.bakeLayer(slim ? FrierenModel.SLIM_LAYER : FrierenModel.CLASSIC_LAYER), slim), 0.5F);
@@ -81,6 +84,47 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
     }
 
     @Override
+    protected boolean shouldShowName(FrierenEntity entity) {
+        Minecraft minecraft = Minecraft.getInstance();
+        var viewer = minecraft.player;
+        if (viewer == null || !Minecraft.renderNames() || entity == minecraft.getCameraEntity()
+                || entity.isVehicle() || entity.captor() != null) return false;
+        double range = entity.isDiscrete() ? 32.0D : 64.0D;
+        if (entityRenderDispatcher.distanceToSqr(entity) >= range * range) return false;
+
+        // Match the living/player nameplate rules without MobRenderer's
+        // custom-name-and-crosshair requirement. Entity.getDisplayName supplies
+        // the localized name or a name tag's custom text, including team styling.
+        boolean visible = !entity.isInvisibleTo(viewer);
+        Team team = entity.getTeam();
+        Team viewerTeam = viewer.getTeam();
+        if (team == null) return visible;
+        return switch (team.getNameTagVisibility()) {
+            case ALWAYS -> visible;
+            case NEVER -> false;
+            case HIDE_FOR_OTHER_TEAMS -> viewerTeam == null ? visible
+                    : team.isAlliedTo(viewerTeam) && (team.canSeeFriendlyInvisibles() || visible);
+            case HIDE_FOR_OWN_TEAM -> (viewerTeam == null || !team.isAlliedTo(viewerTeam)) && visible;
+        };
+    }
+
+    @Override
+    protected void renderNameTag(FrierenEntity entity, Component text, PoseStack pose,
+                                 MultiBufferSource buffers, int light, float partialTicks) {
+        if (nameTagPose == null) return;
+        PoseStack unscaled = new PoseStack();
+        unscaled.last().pose().set(nameTagPose.pose());
+        unscaled.last().normal().set(nameTagPose.normal());
+        if (entity.testPose() == FrierenEntity.TestPose.SIT
+                || (entity.testPose() == FrierenEntity.TestPose.OFF && entity.isKneeling())) {
+            unscaled.translate(0, -FrierenPoseMath.sittingDrop() * SCALE, 0);
+        }
+        // Vanilla retains the readable font size, configured background opacity,
+        // sneaking depth behavior and NeoForge nameplate distance hooks.
+        super.renderNameTag(entity, text, unscaled, buffers, light, partialTicks);
+    }
+
+    @Override
     public void render(FrierenEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         var chest = entity.captor();
@@ -89,6 +133,8 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
             if (entity.isSpeaking()) renderBubble(entity, poseStack, buffer, packedLight);
             return;
         }
+        PoseStack.Pose previousNameTagPose = nameTagPose;
+        nameTagPose = poseStack.last();
         poseStack.pushPose();
         poseStack.scale(SCALE, SCALE, SCALE);
         if (entity.isSwallowed()) {
@@ -122,6 +168,7 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
         } finally {
             StaffItemRenderer.popHolder();
             poseStack.popPose();
+            nameTagPose = previousNameTagPose;
         }
 
         if (entity.isSpeaking()) {
@@ -141,7 +188,12 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
                 Component.literal(entity.speech()), BUBBLE_WIDTH);
 
         pose.pushPose();
-        pose.translate(0.0D, entity.getBbHeight() * SCALE + 0.55D, 0.0D);
+        double base = entity.getBbHeight() + .55D;
+        if (entity.testPose() == FrierenEntity.TestPose.SIT
+                || (entity.testPose() == FrierenEntity.TestPose.OFF && entity.isKneeling())) {
+            base -= FrierenPoseMath.sittingDrop() * SCALE;
+        }
+        pose.translate(0.0D, base, 0.0D);
         pose.mulPose(minecraft.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-BUBBLE_SCALE, -BUBBLE_SCALE, BUBBLE_SCALE);
 
@@ -149,7 +201,8 @@ public class FrierenRenderer extends HumanoidMobRenderer<FrierenEntity, PlayerMo
         int textColor = ((int) (255 * fade) << 24) | 0xF2EEDF;
         int background = ((int) (0x8C * fade) << 24);
 
-        float y = 0.0F;
+        // Stack upwards from the nameplate, including for multi-line dialogue.
+        float y = -10.0F * lines.size();
         for (FormattedCharSequence line : lines) {
             float width = minecraft.font.width(line);
             minecraft.font.drawInBatch(line, -width / 2.0F, y, textColor, false,

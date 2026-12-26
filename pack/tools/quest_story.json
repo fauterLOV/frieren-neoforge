@@ -129,8 +129,8 @@
     },
     "dragon": {
       "title": ["На расстоянии взгляда", "At a Safe Distance"],
-      "ru": ["Увидеть дракона и понять его движения полезнее, чем первым делом поднять оружие.", "Понаблюдайте за взрослым драконом с безопасного расстояния: оцените размах, укрытия и путь для отступления.", "Подойдёт и взрослый дракон, выращенный в путешествии вами или вашим попутчиком с его согласия. Искать несуществующее обязательное дикое логово, убивать дракона или тревожить детёнышей не нужно."],
-      "en": ["Watching a dragon and understanding its movement is wiser than immediately drawing a weapon.", "Observe an adult dragon from a safe distance, noting its size, cover and an escape route.", "An adult raised by you or a consenting companion also qualifies. No mandatory wild lair, dragon kill or disturbance of hatchlings is required."]
+      "ru": ["Увидеть дракона и понять его движения полезнее, чем первым делом поднять оружие.", "Понаблюдайте за взрослым драконом с безопасного расстояния: оцените размах, укрытия и путь для отступления.", "В землях за пределами обжитых дорог встречаются драконьи гнёзда. Заметив обугленную или промёрзшую землю, остановитесь на возвышенности. Подойдёт и взрослый дракон, которого вы вырастили сами. Для записи в дневнике бой не нужен."],
+      "en": ["Watching a dragon and understanding its movement is wiser than immediately drawing a weapon.", "Observe an adult dragon from a safe distance, noting its size, cover and an escape route.", "Dragon roosts lie beyond the settled roads. When you see scorched or frozen ground, stop on a ridge. A dragon you raised also qualifies. No fight is required to record the sighting."]
     },
     "ride": {
       "title": ["Доверие большого спутника", "A Great Companion's Trust"],

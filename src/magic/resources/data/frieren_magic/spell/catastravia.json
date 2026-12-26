@@ -1,0 +1,145 @@
+{
+  "school": "spell_power:arcane",
+  "type": "ACTIVE",
+  "range": 40,
+  "tier": 1,
+  "active": {
+    "cast": {
+      "duration": 0.8,
+      "animation": {
+        "id": "spell_engine:one_handed_projectile_charge"
+      },
+      "movement_speed": 0.75,
+      "start_sound": {
+        "id": "frieren_magic:gather",
+        "volume": 0.29,
+        "pitch": 1.037,
+        "randomness": 0.033
+      }
+    }
+  },
+  "release": {
+    "animation": {
+      "id": "spell_engine:one_handed_projectile_release"
+    },
+    "sound": {
+      "id": "frieren_magic:star",
+      "volume": 0.66,
+      "pitch": 1.09,
+      "randomness": 0.033
+    }
+  },
+  "target": {
+    "type": "AIM",
+    "aim": {
+      "required": false,
+      "sticky": true
+    }
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 2.6,
+        "extra_launch_count": 6,
+        "extra_launch_delay": 1
+      },
+      "projectile": {
+        "homing_angle": 12,
+        "divergence": 3.5,
+        "client_data": {
+          "light_level": 15,
+          "composite_model": {
+            "models": [
+              {
+                "fx": {
+                  "model_id": "frieren_magic:spell_projectile/catastravia",
+                  "scale": 1.0
+                },
+                "rotate_degrees_per_tick": 12
+              }
+            ]
+          }
+        }
+      },
+      "direction_offsets": [
+        {
+          "yaw": 0,
+          "pitch": 0
+        },
+        {
+          "yaw": -19,
+          "pitch": -9
+        },
+        {
+          "yaw": 19,
+          "pitch": -9
+        },
+        {
+          "yaw": -12,
+          "pitch": -21
+        },
+        {
+          "yaw": 12,
+          "pitch": -21
+        },
+        {
+          "yaw": -26,
+          "pitch": 2
+        },
+        {
+          "yaw": 26,
+          "pitch": 2
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "CUSTOM",
+        "custom": {
+          "handler": "frieren_magic:contact",
+          "intent": "HARMFUL"
+        }
+      }
+    },
+    {
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 2.9,
+        "damage": {
+          "spell_power_coefficient": 1,
+          "knockback": 0.15
+        }
+      },
+      "sound": {
+        "id": "frieren_magic:impact",
+        "volume": 0.317,
+        "pitch": 1,
+        "randomness": 0.033
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:end_rod",
+            "batch": {
+              "shape": "SPHERE",
+              "count": 7,
+              "min_speed": 0.03,
+              "max_speed": 0.22
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "exhaust": 0,
+    "durability": 1,
+    "cooldown": {
+      "duration": 6.0,
+      "hosting_item": false
+    }
+  }
+}

@@ -1,9 +1,7 @@
 package com.mak.frieren.item;
 
 import com.mak.frieren.FrierenMod;
-import com.mak.frieren.compat.Compat;
 import com.mak.frieren.entity.CofferMimic;
-import com.mak.frieren.event.FrierenEvents;
 import com.mak.frieren.network.MikheitFxPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -12,15 +10,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,9 +24,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,9 +33,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * Mikheit — the chest analysis spell from episode 23.
@@ -53,16 +42,9 @@ import java.util.WeakHashMap;
  * none), so the label matches what the player finds on opening. A disguised
  * CofferMimic is an entity, not a container — the spell brands it instead.
  *
- * The reading is 99% accurate in both directions, as in the anime: one roll
- * in a hundred swaps chest and mimic.
  */
 @EventBusSubscriber(modid = FrierenMod.MOD_ID)
 public final class Mikheit {
-    public static final String SPELL_ID = "frieren:mikheit";
-    public static final float MANA = 15F;
-    public static final int COOLDOWN_TICKS = 60;
-    public static final int RANGE = 5;
-    public static final float ACCURACY = 0.99F;
     public static final int LABEL_TICKS = 100;
     /** Lifetime of the analysis seal drawn on nearby clients. */
     public static final int FX_TICKS = 30;
@@ -70,73 +52,11 @@ public final class Mikheit {
     /** Entity tag on every floating reading, so tests and addons can find it. */
     public static final String LABEL_TAG = "frieren_mikheit_label";
 
-    /** Server tick when the player may cast again. */
-    private static final Map<ServerPlayer, Long> READY_AT = new WeakHashMap<>();
     /** Labels waiting to be removed; touched only on the server thread. */
-    private static final List<Label> LABELS = new ArrayList<>();
+    private static final List<Label> LABELS = com.mak.frieren.spell.SpellState.track(new ArrayList<>());
 
     private record Label(ServerLevel level, Display.TextDisplay text, long expire) {}
-    private record Target(ChestBlockEntity chest, CofferMimic mimic) {}
-
     private Mikheit() {}
-
-    public static void cast(ServerPlayer player, InteractionHand hand) {
-        if (!player.isAlive() || player.isSpectator() || FrierenEvents.isDowned(player.getUUID())) return;
-        if (Sorganeil.isBound(player)) {
-            player.displayClientMessage(Component.translatable("frieren.sorganeil.bound"), true);
-            return;
-        }
-        ServerLevel level = player.serverLevel();
-        long now = level.getGameTime();
-        Long ready = READY_AT.get(player);
-        if (ready != null && now < ready) {
-            player.displayClientMessage(Component.translatable("frieren.mikheit.cooldown",
-                    String.format(Locale.ROOT, "%.1f", (ready - now) / 20F)), true);
-            return;
-        }
-        Target target = findTarget(player, level);
-        if (target == null) {
-            player.displayClientMessage(Component.translatable("frieren.mikheit.nothing"), true);
-            return;
-        }
-        if (!player.isCreative() && !com.mak.frieren.mana.FrierenMana.spend(player, MANA)) {
-            player.displayClientMessage(Component.translatable("frieren.mikheit.no_mana", (int) MANA), true);
-            return;
-        }
-        READY_AT.put(player, now + COOLDOWN_TICKS);
-        if (hand != null) player.swing(hand, true);
-
-        boolean truthful = player.getRandom().nextFloat() < ACCURACY;
-        if (target.mimic != null) {
-            if (truthful) {
-                revealMimic(level, target.mimic);
-                player.displayClientMessage(Component.translatable("frieren.mikheit.result.mimic")
-                        .withStyle(ChatFormatting.RED), false);
-            } else {
-                // The 1%: a mimic reads as a chest with unreadable contents.
-                showLabel(level, mimicLabelPos(target.mimic), chestLabel(0));
-                effects(level, target.mimic.getBoundingBox().getCenter(), false);
-                player.displayClientMessage(Component.translatable("frieren.mikheit.result.misread"), false);
-            }
-            return;
-        }
-        if (!truthful) {
-            // The 1%: a real chest is branded a mimic.
-            showLabel(level, chestLabelPos(level, target.chest), Component.translatable("frieren.mikheit.label.mimic")
-                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-            effects(level, Vec3.atCenterOf(target.chest.getBlockPos()), true);
-            player.displayClientMessage(Component.translatable("frieren.mikheit.result.mimic")
-                    .withStyle(ChatFormatting.RED), false);
-            return;
-        }
-        List<ItemStack> items = revealChest(level, target.chest, player);
-        int count = items.stream().mapToInt(ItemStack::getCount).sum();
-        if (items.isEmpty()) {
-            player.displayClientMessage(Component.translatable("frieren.mikheit.result.chest.empty"), false);
-        } else {
-            player.displayClientMessage(Component.translatable("frieren.mikheit.result.chest", count, summary(items)), false);
-        }
-    }
 
     /** Labels a disguised mimic as a mimic: red name above, sparks, alert sound. */
     public static void revealMimic(ServerLevel level, CofferMimic mimic) {
@@ -155,38 +75,6 @@ public final class Mikheit {
         for (ChestBlockEntity half : halves) center = center.add(Vec3.atCenterOf(half.getBlockPos()));
         effects(level, center.scale(1.0 / halves.size()), false);
         return items;
-    }
-
-    private static Target findTarget(ServerPlayer player, ServerLevel level) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getViewVector(1F);
-        Vec3 end = eye.add(look.scale(RANGE + 1.5));
-        double best = Double.MAX_VALUE;
-        Target result = null;
-
-        AABB search = player.getBoundingBox().inflate(RANGE + 1.5);
-        for (CofferMimic mimic : level.getEntitiesOfClass(CofferMimic.class, search, m -> m.isAlive() && m.disguised())) {
-            Vec3 hit = mimic.getBoundingBox().inflate(0.15).clip(eye, end).orElse(null);
-            if (hit == null) continue;
-            double d = eye.distanceToSqr(hit);
-            if (d < best) {
-                best = d;
-                result = new Target(null, mimic);
-            }
-        }
-
-        BlockHitResult block = level.clip(new ClipContext(eye, eye.add(look.scale(RANGE)),
-                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-        if (block.getType() == HitResult.Type.BLOCK) {
-            BlockPos pos = block.getBlockPos();
-            if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest
-                    && level.getBlockState(pos).getBlock() instanceof ChestBlock
-                    && level.mayInteract(player, pos) && chest.canOpen(player)) {
-                double d = eye.distanceToSqr(block.getLocation());
-                if (d < best) result = new Target(chest, null);
-            }
-        }
-        return result;
     }
 
     /**
@@ -255,17 +143,6 @@ public final class Mikheit {
         return merged;
     }
 
-    private static Component summary(List<ItemStack> items) {
-        MutableComponent out = Component.empty();
-        for (int i = 0; i < items.size(); i++) {
-            if (i > 0) out.append(Component.literal(", "));
-            ItemStack stack = items.get(i);
-            out.append(stack.getHoverName().copy());
-            if (stack.getCount() > 1) out.append(Component.literal(" ×" + stack.getCount()));
-        }
-        return out;
-    }
-
     private static MutableComponent chestLabel(int count) {
         MutableComponent text = Component.translatable("frieren.mikheit.label.chest")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
@@ -279,10 +156,6 @@ public final class Mikheit {
 
     private static Vec3 mimicLabelPos(CofferMimic mimic) {
         return mimic.position().add(0, mimic.getBbHeight() + 0.55, 0);
-    }
-
-    private static Vec3 chestLabelPos(ServerLevel level, ChestBlockEntity chest) {
-        return chestLabelPos(halves(level, chest));
     }
 
     private static Vec3 chestLabelPos(List<ChestBlockEntity> halves) {

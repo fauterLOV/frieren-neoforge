@@ -1,0 +1,36 @@
+{
+  "parent": "dungeons_arise:wda_root",
+  "display": {
+    "title": {
+      "translate": "advancement.dungeons_arise.find_fishing_hut.title",
+      "fallback": "На тихой воде"
+    },
+    "description": {
+      "translate": "advancement.dungeons_arise.find_fishing_hut.desc",
+      "fallback": "Найдите рыбацкую хижину"
+    },
+    "icon": {
+      "id": "minecraft:fishing_rod"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "discover": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "dungeons_arise:fishing_hut"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

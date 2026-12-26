@@ -4,14 +4,9 @@
   "priority": 900,
   "package": "com.mak.frieren.mixin",
   "compatibilityLevel": "JAVA_21",
-  "plugin": "com.mak.frieren.mixin.FrierenMixinPlugin",
-  "mixins": [
-    "DefenseImpactMixin",
-    "ZoltraakBeamMixin"
-  ],
+  "mixins": [],
   "client": [
     "ContactRenderMixin",
-    "DefenseRendererMixin",
     "PlayerAimPoseMixin"
   ],
   "injectors": {

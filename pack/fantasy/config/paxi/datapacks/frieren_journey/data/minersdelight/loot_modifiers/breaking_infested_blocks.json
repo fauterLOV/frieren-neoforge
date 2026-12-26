@@ -1,0 +1,21 @@
+{
+  "type": "farmersdelight:add_item",
+  "item": "minersdelight:silverfish_eggs",
+  "count": 1,
+  "conditions": [
+    {
+      "condition": "minersdelight:block_tag",
+      "tag": "minersdelight:infested_blocks"
+    },
+    {
+      "condition": "minecraft:match_tool",
+      "predicate": {
+        "items": "#minecraft:pickaxes"
+      }
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.35
+    }
+  ]
+}

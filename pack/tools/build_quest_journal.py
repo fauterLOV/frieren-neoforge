@@ -79,7 +79,7 @@ LABELS = {
 }
 
 
-def page(ch, number):
+def page(ch, number, labels=LABELS):
     visual = G.VISUALS[ch['filename']]
     accent = visual['accent']
     img = paper((W, H), number)
@@ -110,7 +110,7 @@ def page(ch, number):
         d.line((106, py + 8, W - 85, py + 8), fill='#DED9CC', width=2)
     for q in ch['quests']:
         x, y = xy(q['x'], q['y'])
-        for i, text in enumerate(wrap(d, LABELS[q['key']], font(24, bold=True), 255)):
+        for i, text in enumerate(wrap(d, labels[q['key']], font(24, bold=True), 255)):
             d.text((x, y + 102 + i*29), text, font=font(24, bold=True), fill=INK, anchor='mt')
     d.line((100, 1112, W - 85, 1112), fill='#D1C7B5', width=2)
     for cx, name, label in [(115, 'circle', 'открытие'), (370, 'hexagon', 'веха'), (570, 'diamond', 'побочный путь')]:
@@ -155,7 +155,22 @@ def preview(ch, background):
     return img
 
 
+def grimoire_page():
+    """Build only the alternate chapter with its current printed quest labels."""
+    labels = {**LABELS, 'f1': 'Гримуар Севера', 'f2': 'Один цветок', 'f3': 'Василёк'}
+    chapter = next(ch for ch in G.CHAPTERS if ch['filename'] == '02_flower')
+    target = PACK / 'fantasy/grimoire/02_flower.png'
+    page(chapter, 2, labels).save(target, optimize=True)
+    print('Built', target)
+
+
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--grimoire', action='store_true', help='only build the alternate Grimoire chapter')
+    if parser.parse_args().grimoire:
+        grimoire_page()
+        return
     ART.mkdir(parents=True, exist_ok=True)
     PREVIEW.mkdir(parents=True, exist_ok=True)
     paper((128, 128), 17).save(ART / 'paper_tile.png', optimize=True)

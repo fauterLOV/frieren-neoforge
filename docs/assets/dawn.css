@@ -1,0 +1,68 @@
+.tools { display: flex; align-items: center; gap: 14px }
+#theme { width: 44px; height: 44px; color: var(--gold) }
+#theme:hover { color: var(--ink) }
+:root[data-theme=dawn] {
+  color-scheme: light;
+  --paper: #1f2540;
+  --muted: #4b516f;
+  --ink: #fbf6ec;
+  --panel: #fffdf8;
+  --gold: #964561;
+  --line: #1f254022;
+  --indigo: #232c4d;
+  --rose: #f6bdd1;
+  --warm: #f5eddd;
+  --shadow: 0 15px 34px -22px #1f254055, 0 2px 5px #1f254009;
+}
+[data-theme=dawn] :focus-visible { outline-color: #435794 }
+[data-theme=dawn] ::selection { background: var(--rose); color: var(--paper) }
+[data-theme=dawn] .bar { border-color: #22315626 }
+[data-theme=dawn] .brand svg, [data-theme=dawn] .rule { color: #ad7d37 }
+[data-theme=dawn] .hero { --cover: url('journey/banner-dawn.png') }
+[data-theme=dawn] :is(#description,#price,.command input) { color: var(--muted) }
+[data-theme=dawn] .button { background: var(--indigo); color: #fffdf8; border-radius: 14px; box-shadow: var(--shadow) }
+[data-theme=dawn] .button:hover { background: #3e4b77 }
+[data-theme=dawn] :is(.glass,.outline,.circle,#theme) { color: var(--indigo); border-color: #1f254039; background: #fffdf891 }
+[data-theme=dawn] :is(.glass,.outline,.circle,#theme):not(:disabled):hover { color: var(--indigo); background: #fffdf8; border-color: var(--gold) }
+[data-theme=dawn] :is(.search,select,.command input,.slot,dialog,.spell) { border-radius: 14px; background: var(--panel); border-color: var(--line); box-shadow: var(--shadow) }
+[data-theme=dawn] :is(.search:focus-within,.slot:hover,.slot[aria-pressed=true],.spell:hover) { background: #fff5f8; border-color: var(--gold) }
+[data-theme=dawn] .spell b { background: #f9e5eb; border-radius: 0 14px 0 8px; padding-inline: 8px }
+[data-theme=dawn] #staff { border-radius: 24px; background: linear-gradient(118deg,#f9e6e9,#f6eddf 58%,#e8eaf6); border-color: var(--line) }
+[data-theme=dawn] #companion { background: radial-gradient(ellipse at 27% 42%,#fff9eb,transparent 46%),linear-gradient(140deg,#dfedf7,#f8e9ec 76%,#f5eddd) }
+[data-theme=dawn] .character::before { border-color: #bc8d4c90; outline-color: #bc8d4c40 }
+[data-theme=dawn] .character img { filter: drop-shadow(0 18px 25px #1f25402e) }
+[data-theme=dawn] dialog { border-radius: 22px }
+[data-theme=dawn] dialog::backdrop { background: #11173385 }
+[data-theme=dawn] .art-frame { border-radius: 14px; box-shadow: var(--shadow) }
+@media (max-width: 1050px) {
+  .tools { gap: 8px }
+  .bar .small { padding-inline: 14px }
+  [data-theme=dawn] .intro .button { padding-inline: 15px; font-size: 14px }
+}
+@media (max-width: 930px) {
+  .tools { margin-left: auto }
+  .bar { gap: 11px }
+  nav { gap: 14px; font-size: 13px }
+  .bar .brand { gap: 6px; letter-spacing: .08em }
+}
+@media (max-width: 850px) {
+  [data-theme=dawn] nav { background: var(--panel); box-shadow: var(--shadow) }
+  [data-theme=dawn] .intro .button { font-size: 13px; padding-inline: 12px; gap: 7px }
+}
+@media (max-width: 700px) {
+  #theme { width: 38px; height: 38px }
+  .bar .small { padding-inline: 10px }
+}
+@media (max-width: 410px) {
+  .bar { gap: 4px }
+  .bar .small svg { display: none }
+  [data-theme=dawn] .intro .button { padding-inline: 9px; font-size: 12px }
+  .tools { gap: 6px }
+  .brand { font-size: 18px }
+  .bar .small { font-size: 11px; padding-inline: 8px }
+  #menu { width: 33px }
+}
+@media (max-width: 355px) {
+  .bar .brand svg { display: none }
+  .intro .button svg { display: none }
+}

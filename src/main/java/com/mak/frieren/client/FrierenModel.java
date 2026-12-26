@@ -198,12 +198,16 @@ public class FrierenModel extends PlayerModel<FrierenEntity> {
                 if (!freshPose) holdWalkPose(ageInTicks * testSwing, testSwing);
             }
             switch (forced) {
-                case STAND -> holdStandPose();
+                case STAND -> { }
                 case WALK -> { }
                 case SIT -> holdSittingPose();
                 case CAST -> holdCastPose(1.0F);
                 case FLY -> holdAirbornePose();
                 default -> { }
+            }
+            if ((forced == FrierenEntity.TestPose.STAND || testWalk)
+                    && entity.getMainHandItem().is(com.mak.frieren.item.FrierenItems.STAFF.get())) {
+                holdStaffPose(0, 0, 0, 0, 1);
             }
             syncClothing();
             return;
