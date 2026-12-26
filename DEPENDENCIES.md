@@ -2,10 +2,10 @@
 
 ## Базовая установка
 
-Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net/) **21.1.268**. Для версии со Spell Engine установи оба мода и пять библиотек из проверенного комплекта. В [тестовом профиле Dragons + «Гримуар Севера»](pack/fantasy/grimoire/README.md) они уже есть.
+Minecraft **Java Edition 1.21.1**, **Java 21**, [NeoForge](https://neoforged.net/) **21.1.268**. Установи оба мода и [библиотеки для Spell Engine](#магия-на-spell-engine). В [тестовом профиле Dragons + «Гримуар Севера»](pack/fantasy/grimoire/README.md) используется отдельный комплект с более ранними версиями модов.
 
-- **Frieren: The Last Journey 1.5.0-beta.36** (`frieren`) — спутница, посох и интеграция с магией. Зависит от «Гримуара Севера».
-- **Гримуар Севера 1.0.0+journey.2** (`frieren_magic`) — отдельный мод заклинаний на Spell Engine.
+- **Frieren: The Last Journey 1.5.0-beta.37** (`frieren`) — спутница, посох и интеграция с магией. Зависит от «Гримуара Севера».
+- **Гримуар Севера 1.0.1** (`frieren_magic`) — отдельный мод заклинаний на Spell Engine.
 
 Оригинальный `frieren-magic-neoforge-1.21.1-1.0.0.jar` использует идентификатор `frieren` и конфликтует с основным модом. Для игры нужен именно вариант с идентификатором `frieren_magic`. Одного переименования файла недостаточно.
 

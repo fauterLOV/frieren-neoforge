@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="assets/journey.css">
   <link rel="stylesheet" href="assets/dawn.css">
   <script defer src="assets/catalog.js"></script>
-  <script defer src="assets/journey.js"></script>
+  <script defer src="assets/journey.js?v=37"></script>
 </head>
 <body id="top">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -101,8 +101,8 @@
     <section id="companion">
       <div class="wrap section portrait">
         <div class="character">
-          <img loading="lazy" src="models/Frieren.png" width="550" height="700" alt="Фрирен с посохом и чемоданом">
-          <img loading="lazy" hidden src="models/Back.png" width="550" height="700" alt="Фрирен в дорожном наряде со спины">
+          <img loading="lazy" src="models/Frieren.png?v=37" width="550" height="700" alt="Фрирен с посохом и чемоданом">
+          <img loading="lazy" hidden src="models/Back.png?v=37" width="550" height="700" alt="Фрирен в дорожном наряде со спины">
           <button class="turn-model text"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10c0-3 4-5 9-5s9 2 9 5-4 5-9 5H4m4 4-4-4 4-4"/></svg><span>Вид со спины</span></button>
         </div>
         <div><p class="eyebrow">Спутница</p><h2>В пути <em>с Фрирен</em></h2>
@@ -120,8 +120,9 @@
         <details><summary>Как открыть старые материалы?</summary><p>Видео, сезонные наряды и инструкции для версии с Iron’s Spells остались в <a href="archive.html">архиве beta.35.1</a>. Для нового профиля используйте инструкции на этой странице.</p></details>
       </section>
       <section id="install"><p class="eyebrow">Minecraft Java Edition</p><h2>Установка</h2>
-        <p>Для Minecraft 1.21.1 с NeoForge 21.1.268 и Java 21 <strong>скачайте оба JAR-файла</strong>. Поместите их вместе с зависимостями в папку <code>mods</code> нового профиля.</p>
-        <div class="downloads" role="group" aria-label="Оба файла тестовой сборки">
+        <p>Для Minecraft 1.21.1 с NeoForge 21.1.268 и Java 21 нужны <strong>Frieren 1.5.0-beta.37</strong> и <strong>Гримуар Севера 1.0.1</strong>. Поместите оба JAR-файла вместе с зависимостями в папку <code>mods</code> нового профиля.</p>
+        <p id="source-build">Готовые файлы beta.37 пока не опубликованы. Оба мода можно <a class="text" href="https://github.com/fauterLOV/frieren-neoforge#сборка-из-исходников">собрать из исходников</a>.</p>
+        <div class="downloads" role="group" aria-label="Оба файла тестовой сборки" hidden>
           <a href="downloads/frieren-1.5.0-beta.37.jar" download>
             <svg aria-hidden="true"><use href="#sigil"/></svg>
             <span><strong>Frieren</strong><small>Основной мод · 1.5.0-beta.37</small></span>
@@ -133,6 +134,12 @@
             <span>Скачать <svg aria-hidden="true"><use href="#download"/></svg></span>
           </a>
         </div>
+        <script>
+          if (location.protocol === 'file:') {
+            document.getElementById('source-build').hidden = true;
+            document.querySelector('.downloads').hidden = false;
+          }
+        </script>
         <details><summary>Зависимости и совместимость</summary><p>Скачайте библиотеки для NeoForge и Minecraft 1.21.1 по ссылкам ниже. Не добавляйте старый аддон с тем же идентификатором.</p>
           <ul><li><a href="https://modrinth.com/mod/spell-engine/version/IYoY9AHA">Spell Engine 1.10.9</a></li><li><a href="https://modrinth.com/mod/spell-power/version/RFCD8Aio">Spell Power Attributes 1.6.0</a></li><li><a href="https://modrinth.com/mod/cloth-config/version/hKRoaPL6">Cloth Config 15.0.166</a></li><li><a href="https://modrinth.com/mod/playeranimator/version/HJZB6bmA">Player Animator 2.0.4+1.21.1</a></li><li><a href="https://modrinth.com/mod/curios/version/8lywiRts">Curios API 9.6.1 для Dragons</a></li></ul>
         </details>
@@ -142,7 +149,7 @@
       </section>
     </div>
   </main>
-  <footer class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#sigil"/></svg>Frieren</a><small>Автор проекта — fauterLOV1 · Гримуар Севера — Y_U_S_M_A_N (Xelking)<br>Игровые рендеры показывают подготовку заклинаний.</small><div class="footer-links"><a class="text" href="archive.html">Архив сайта</a><a class="text" href="https://github.com/fauterLOV/frieren-neoforge">GitHub ↗</a></div></footer>
+  <footer class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#sigil"/></svg>Frieren</a><small>Автор проекта — fauterLOV1 · Гримуар Севера — Y_U_S_M_A_N<br>Игровые рендеры показывают подготовку заклинаний.</small><div class="footer-links"><a class="text" href="archive.html">Архив сайта</a><a class="text" href="https://github.com/fauterLOV/frieren-neoforge">GitHub ↗</a></div></footer>
   <dialog id="detail" aria-labelledby="spell-name">
     <form method="dialog"><button class="circle" aria-label="Закрыть">×</button></form>
     <p class="eyebrow" id="spell-code"></p>

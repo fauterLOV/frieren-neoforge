@@ -241,7 +241,7 @@ function showArt(spell) {
     if (!image.isConnected) return;
     artStatus.textContent = '';
     image.hidden = false;
-    artLink.href = spell[source];
+    artLink.href = spell.preview;
     artLink.setAttribute('aria-label', image.alt + '. Открыть в новой вкладке');
   };
   image.onerror = () => {
